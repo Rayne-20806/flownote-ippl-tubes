@@ -1,0 +1,23 @@
+/* ==============================================================================
+   FlowNote v2.0 - Auth Stylesheet (auth.css)
+   Khusus styling halaman Login & Register (UC-08) sesuai tema resmi
+   ============================================================================== */
+
+.auth-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background-color: var(--color-background);
+}
+
+.auth-card {
+    background: var(--color-card-bg);
+    border: 1px solid var(--color-border);
+    padding: 2.5rem;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    width: 100%;
+    max-width: 420px;
+}
+

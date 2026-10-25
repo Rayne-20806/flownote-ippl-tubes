@@ -1,0 +1,24 @@
+-- ==============================================================================
+-- FlowNote v2.0 - DDL Script: CREATE TABLE (18 Tables)
+-- File ini disiapkan untuk Penugasan Pekan 5 (Implementasi Basis Data)
+-- Berisi pembuatan tabel, Primary Key (PK), Foreign Key (FK), dan tipe data relasional
+-- ==============================================================================
+
+-- 1. Pengguna
+-- 2. MahasiswaDosen
+-- 3. Admin
+-- 4. Notebook
+-- 5. Catatan
+-- 6. Tag
+-- 7. TugasTodo
+-- 8. JadwalKalender
+-- 9. ProdukDigital
+-- 10. Keranjang
+-- 11. TransaksiPoS
+-- 12. Voucher
+-- 13. Pertemanan
+-- 14. AksesCatatanDibagi
+-- 15. LogBackup
+-- 16. EditorTeks
+-- 17. LampiranMedia
+-- 18. Konfigurasi

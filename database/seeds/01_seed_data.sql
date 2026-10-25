@@ -1,0 +1,5 @@
+-- ==============================================================================
+-- FlowNote v2.0 - DML Script: INSERT INTO (5 Relational Dummy Records per Table)
+-- File ini disiapkan untuk Penugasan Pekan 5 (Data Dummy Relasional)
+-- Berisi 5 record dummy per tabel yang saling berelasi logis
+-- ==============================================================================

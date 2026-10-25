@@ -1,0 +1,18 @@
+# ==============================================================================
+# FlowNote v2.0 - Python Dependencies
+# Dependensi utama untuk Backend Controller, MySQL Connector, dan Security
+# ==============================================================================
+
+# Web Framework (Controller Layer & REST API)
+Flask>=3.0.0
+Werkzeug>=3.0.0
+
+# Database Driver (MySQL Relational Entity)
+PyMySQL>=1.1.0
+cryptography>=42.0.0
+
+# Environment & Configuration Management
+python-dotenv>=1.0.0
+
+# Security & Password Hashing
+bcrypt>=4.1.0

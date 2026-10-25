@@ -1,0 +1,20 @@
+@import url('theme.css');
+
+/* ==============================================================================
+   FlowNote v2.0 - Global Stylesheet (main.css)
+   Menggunakan variabel CSS resmi dari theme.css untuk standarisasi layout & reset
+   ============================================================================== */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-family-base);
+    color: var(--color-text-main);
+    background-color: var(--color-background);
+    line-height: 1.5;
+}
+
