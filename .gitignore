@@ -1,0 +1,26 @@
+# Lingkungan Virtual & Dependensi Python
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database Lokal & Berkas Dump
+*.sqlite3
+*.db
+
+# Kredensial & Lingkungan Sensitif
+.env
+*.env
+config.local.py
+
+# Konfigurasi IDE / Editor
+.vscode/
+.idea/
+*.swp
+
+# Log & Berkas Sementara Sistem Operasi
+*.log
+Thumbs.db
+.DS_Store
