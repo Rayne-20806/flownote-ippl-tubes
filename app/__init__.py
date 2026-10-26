@@ -19,8 +19,8 @@ def create_app():
     )
     app.config.from_object(Config)
 
-    # Registrasi Blueprints / Controllers (Akan dihubungkan bertahap pada Pekan 6)
-    # from app.controllers.auth_controller import auth_bp
-    # app.register_blueprint(auth_bp)
+    # Registrasi Blueprints / Controllers
+    from app.controllers.auth_controller import auth_bp
+    app.register_blueprint(auth_bp)
 
     return app

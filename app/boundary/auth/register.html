@@ -1,21 +1,264 @@
-<!--
-  FlowNote v2.0 - Boundary (Antarmuka): Halaman Register (UC-08)
-  Form registrasi akun baru (Mahasiswa/Dosen)
--->
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar Akun - FlowNote v2.0</title>
-    <link rel="stylesheet" href="/static/css/main.css">
+    <title>Daftar Akun Baru - FlowNote v2.0</title>
+    <link rel="stylesheet" href="/static/css/theme.css">
     <link rel="stylesheet" href="/static/css/auth.css">
 </head>
-<body class="auth-page">
-    <main class="auth-card">
-        <h2>Buat Akun FlowNote</h2>
-        <!-- Form registrasi pengguna baru -->
-    </main>
-    <script src="/static/js/auth.js"></script>
+<body class="auth-body">
+    <div class="auth-split-wrapper">
+        <!-- ================= PANEL KIRI (BRANDING) ================= -->
+        <section class="panel-branding">
+            <div>
+                <!-- Header Branding -->
+                <div class="brand-header">
+                    <div class="brand-logo-group">
+                        <div class="brand-logo-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                            </svg>
+                        </div>
+                        <div class="brand-titles">
+                            <span class="brand-title">FlowNote v2.0</span>
+                            <span class="brand-subtitle">Ruang Kolaborasi & Catatan Akademik</span>
+                        </div>
+                    </div>
+                    <div class="pill-terakreditasi">
+                        <span class="dot"></span> Terakreditasi
+                    </div>
+                </div>
+
+                <!-- Tag Portal & Heading -->
+                <div class="tag-portal">
+                    <span>🎓 Portal Riset Akademik</span>
+                </div>
+
+                <h1 class="branding-hero-heading">Fokus Murni untuk Riset & Karya Ilmiah</h1>
+                <p class="branding-hero-desc">Penyimpanan catatan terstruktur, sitasi otomatis, dan sinkronisasi lintas perangkat yang didesain khusus bagi mahasiswa dan peneliti institusi.</p>
+
+                <!-- Box Ilustrasi Buku & Pena -->
+                <div class="illustration-box">
+                    <img src="/static/images/auth-illustration.jpg" alt="Ilustrasi Riset & Catatan Akademik" onerror="this.onerror=null; this.src='/static/images/auth-illustration.png';">
+                </div>
+
+                <!-- Kutipan Akademik -->
+                <div class="branding-quote">
+                    <p>“Menulis dan menyusun catatan adalah perpanjangan organik dari metode berpikir kritis.”</p>
+                    <span>— Akademika</span>
+                </div>
+            </div>
+
+            <!-- Statistik 3 Kolom -->
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-num">50+</div>
+                    <div class="stat-label">Univ. Mitra</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num">256-bit</div>
+                    <div class="stat-label">Enkripsi</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num">99.9%</div>
+                    <div class="stat-label">SLA Akses</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PANEL KANAN (FORM REGISTER) ================= -->
+        <main class="panel-form">
+            <div class="form-header">
+                <h2>Selamat Datang di FlowNote</h2>
+                <p>Platform Produktivitas Akademik</p>
+            </div>
+
+            <!-- Tab Navigasi (Login | Daftar Akun Baru) -->
+            <nav class="auth-tabs" aria-label="Autentikasi">
+                <a href="/login" class="auth-tab-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                        <polyline points="10 17 15 12 10 7"></polyline>
+                        <line x1="15" y1="12" x2="3" y2="12"></line>
+                    </svg>
+                    Login
+                </a>
+                <a href="/register" class="auth-tab-link active">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="8.5" cy="7" r="4"></circle>
+                        <line x1="20" y1="8" x2="20" y2="14"></line>
+                        <line x1="23" y1="11" x2="17" y2="11"></line>
+                    </svg>
+                    Daftar Akun Baru
+                </a>
+            </nav>
+
+            {% if error %}
+            <div class="auth-error-alert">
+                <span>ⓘ</span> {{ error }}
+            </div>
+            {% endif %}
+
+            <!-- Form Registrasi Akun Baru -->
+            <form id="formRegister" method="POST" action="/register">
+                <!-- Field: Nama Lengkap -->
+                <div class="form-group">
+                    <div class="form-label-row">
+                        <label for="namaLengkap" class="form-label">Nama Lengkap *</label>
+                    </div>
+                    <div class="input-container">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                                <line x1="7" y1="8" x2="7" y2="8.01"></line>
+                                <line x1="11" y1="8" x2="17" y2="8"></line>
+                                <line x1="7" y1="12" x2="17" y2="12"></line>
+                                <line x1="7" y1="16" x2="13" y2="16"></line>
+                            </svg>
+                        </span>
+                        <input 
+                            type="text" 
+                            name="namaLengkap" 
+                            id="namaLengkap" 
+                            class="input-control" 
+                            placeholder="contoh: Dr. Rian Pratama, M.Kom atau Siti Rahma" 
+                            value="{{ namaLengkap|default('') }}"
+                            required 
+                            autofocus
+                        >
+                    </div>
+                </div>
+
+                <!-- Field: NIM / NIP -->
+                <div class="form-group">
+                    <div class="form-label-row">
+                        <label for="nomorInduk" class="form-label">NIM / NIP *</label>
+                    </div>
+                    <div class="input-container">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 11c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3z"></path>
+                                <path d="M19 19c0-3.87-3.13-7-7-7s-7 3.13-7 7"></path>
+                            </svg>
+                        </span>
+                        <input 
+                            type="text" 
+                            name="nomorInduk" 
+                            id="nomorInduk" 
+                            class="input-control" 
+                            placeholder="contoh: 1921008 atau 198504122010121001" 
+                            value="{{ nomorInduk|default('') }}"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <!-- Field: Email Kampus -->
+                <div class="form-group">
+                    <div class="form-label-row">
+                        <label for="email" class="form-label">Email Kampus *</label>
+                    </div>
+                    <div class="input-container">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                        </span>
+                        <input 
+                            type="email" 
+                            name="email" 
+                            id="email" 
+                            class="input-control" 
+                            placeholder="contoh: nama@univ.ac.id" 
+                            value="{{ email|default('') }}"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <!-- Field: Password Baru -->
+                <div class="form-group">
+                    <div class="form-label-row">
+                        <label for="regPassword" class="form-label">Password Baru *</label>
+                    </div>
+                    <div class="input-container">
+                        <span class="input-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </span>
+                        <input 
+                            type="password" 
+                            name="password" 
+                            id="regPassword" 
+                            class="input-control" 
+                            placeholder="Minimal 8 karakter alfanumerik" 
+                            minlength="8"
+                            required
+                        >
+                        <button type="button" class="btn-toggle-pwd" id="btnToggleRegPwd" aria-label="Lihat Password">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Checkbox Ketentuan & Privasi -->
+                <div class="form-checkbox-row">
+                    <input type="checkbox" name="agree" id="agree" required>
+                    <label for="agree">Saya menyetujui Ketentuan Layanan & Kebijakan Privasi Riset</label>
+                </div>
+
+                <!-- Tombol Submit Primary Burgundy -->
+                <button type="submit" class="btn-primary-auth" id="btnRegister">
+                    + Daftar
+                </button>
+            </form>
+
+            <!-- Separator Garis Pemisah -->
+            <div class="auth-divider">
+                <span>Atau Daftar dengan Institusi</span>
+            </div>
+
+            <!-- Tombol Daftar dengan SSO Kampus -->
+            <button type="button" class="btn-sso-auth" onclick="alert('Pendaftaran melalui SSO Kampus (EduID) sedang disinkronkan.');">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="21" x2="21" y2="21"></line>
+                    <line x1="6" y1="18" x2="6" y2="11"></line>
+                    <line x1="10" y1="18" x2="10" y2="11"></line>
+                    <line x1="14" y1="18" x2="14" y2="11"></line>
+                    <line x1="18" y1="18" x2="18" y2="11"></line>
+                    <polygon points="12 2 20 7 4 7"></polygon>
+                </svg>
+                Daftar dengan SSO Kampus (EduID / Google Workspace)
+            </button>
+
+            <!-- Footer Panel -->
+            <footer class="auth-footer">
+                <span>Pusat Bantuan: <a href="mailto:help@flownote.ac.id">help@flownote.ac.id</a></span>
+                <span>Versi Keamanan 2.0.4</span>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Script Interaktif untuk Password Toggle -->
+    <script>
+        const btnToggleRegPwd = document.getElementById('btnToggleRegPwd');
+        const inputRegPwd = document.getElementById('regPassword');
+
+        if (btnToggleRegPwd && inputRegPwd) {
+            btnToggleRegPwd.addEventListener('click', () => {
+                const isPassword = inputRegPwd.getAttribute('type') === 'password';
+                inputRegPwd.setAttribute('type', isPassword ? 'text' : 'password');
+            });
+        }
+    </script>
 </body>
 </html>

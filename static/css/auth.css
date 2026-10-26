@@ -1,23 +1,536 @@
 /* ==============================================================================
    FlowNote v2.0 - Auth Stylesheet (auth.css)
-   Khusus styling halaman Login & Register (UC-08) sesuai tema resmi
+   Khusus styling halaman Login & Register (UC-01 & UC-02) sesuai panduan resmi
    ============================================================================== */
 
-.auth-page {
+:root {
+    --color-burgundy: #7B3F4B;      /* Tombol utama, tab aktif, teks highlight */
+    --color-cream: #F7F3ED;         /* Latar belakang utama / body */
+    --color-text: #292525;          /* Teks utama, heading */
+    --color-muted-rose: #B98C94;    /* Teks sekunder, tab tidak aktif, placeholder, border input */
+    --color-warm-beige: #D8C7B8;    /* Latar belakang sekunder, border panel */
+    --color-card: #FFFCF8;          /* Latar belakang form/panel kanan dan kiri */
+    --color-burgundy-hover: #63323c;
+    --color-input-bg: #FFFFFF;
+    --color-input-border: #E2D7CC;
+    --color-error: #9B3B48;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body.auth-body {
+    background-color: var(--color-cream);
+    color: var(--color-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
-    background-color: var(--color-background);
+    padding: 2.5rem 1.5rem;
 }
 
-.auth-card {
-    background: var(--color-card-bg);
-    border: 1px solid var(--color-border);
-    padding: 2.5rem;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
+/* --- DUA KOLOM SPLIT SCREEN --- */
+.auth-split-wrapper {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 2.25rem;
     width: 100%;
-    max-width: 420px;
+    max-width: 1120px;
+    margin: 0 auto;
 }
 
+@media (max-width: 960px) {
+    .auth-split-wrapper {
+        grid-template-columns: 1fr;
+        max-width: 580px;
+    }
+}
+
+/* ==============================================================================
+   PANEL KIRI (BRANDING & PORTAL RISET)
+   ============================================================================== */
+.panel-branding {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 20px;
+    padding: 2.5rem 2.5rem 2.25rem 2.5rem;
+    box-shadow: 0 8px 24px rgba(41, 37, 37, 0.04);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.brand-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.brand-logo-group {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.brand-logo-icon {
+    width: 38px;
+    height: 38px;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    font-weight: bold;
+}
+
+.brand-titles {
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.2;
+}
+
+.brand-subtitle {
+    font-size: 0.65rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--color-muted-rose);
+}
+
+.pill-terakreditasi {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(216, 199, 184, 0.35);
+    color: var(--color-burgundy);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.3rem 0.75rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-warm-beige);
+}
+
+.pill-terakreditasi .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-burgundy);
+}
+
+.tag-portal {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(247, 243, 237, 0.8);
+    border: 1px solid var(--color-warm-beige);
+    color: var(--color-muted-rose);
+    font-size: 0.72rem;
+    letter-spacing: 0.8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 0.35rem 0.85rem;
+    border-radius: 9999px;
+    margin-bottom: 1.25rem;
+}
+
+.branding-hero-heading {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.25;
+    margin-bottom: 0.85rem;
+}
+
+.branding-hero-desc {
+    font-size: 0.92rem;
+    color: var(--color-text);
+    opacity: 0.82;
+    line-height: 1.55;
+    margin-bottom: 1.75rem;
+}
+
+.illustration-box {
+    background-color: #F8F5EE;
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 14px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.75rem;
+    overflow: hidden;
+}
+
+.illustration-box img {
+    max-width: 100%;
+    height: auto;
+    max-height: 260px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.branding-quote {
+    border-left: 2.5px solid var(--color-burgundy);
+    padding-left: 1rem;
+    margin-bottom: 1.75rem;
+}
+
+.branding-quote p {
+    font-size: 0.88rem;
+    font-style: italic;
+    color: var(--color-text);
+    opacity: 0.85;
+    line-height: 1.45;
+}
+
+.branding-quote span {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    margin-top: 0.35rem;
+    font-style: normal;
+    font-weight: 600;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 12px;
+    background-color: rgba(247, 243, 237, 0.4);
+    padding: 1rem 0.5rem;
+    text-align: center;
+}
+
+.stat-item {
+    border-right: 1px solid var(--color-warm-beige);
+}
+
+.stat-item:last-child {
+    border-right: none;
+}
+
+.stat-num {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.1;
+    margin-bottom: 0.2rem;
+}
+
+.stat-label {
+    font-size: 0.72rem;
+    color: var(--color-text);
+    opacity: 0.7;
+    font-weight: 500;
+}
+
+/* ==============================================================================
+   PANEL KANAN (FORM LOGIN & REGISTER)
+   ============================================================================== */
+.panel-form {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 20px;
+    padding: 2.75rem 2.5rem;
+    box-shadow: 0 8px 24px rgba(41, 37, 37, 0.04);
+    display: flex;
+    flex-direction: column;
+}
+
+.form-header {
+    margin-bottom: 1.75rem;
+}
+
+.form-header h2 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.2;
+    margin-bottom: 0.35rem;
+}
+
+.form-header p {
+    font-size: 0.92rem;
+    color: var(--color-muted-rose);
+    font-weight: 500;
+}
+
+/* Tab Switcher */
+.auth-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--color-warm-beige);
+    margin-bottom: 2rem;
+}
+
+.auth-tab-link {
+    flex: 1;
+    text-align: center;
+    padding: 0.75rem 0.5rem;
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--color-muted-rose);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-bottom: 2.5px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.auth-tab-link:hover {
+    color: var(--color-burgundy);
+}
+
+.auth-tab-link.active {
+    color: var(--color-burgundy);
+    font-weight: 700;
+    border-bottom-color: var(--color-burgundy);
+}
+
+/* Form Styles */
+.form-group {
+    margin-bottom: 1.25rem;
+}
+
+.form-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+}
+
+.form-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--color-text);
+}
+
+.forgot-link {
+    font-size: 0.8rem;
+    color: var(--color-muted-rose);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.forgot-link:hover {
+    color: var(--color-burgundy);
+    text-decoration: underline;
+}
+
+.input-container {
+    display: flex;
+    align-items: center;
+    background-color: var(--color-input-bg);
+    border: 1px solid var(--color-input-border);
+    border-radius: 10px;
+    padding: 0.2rem 0.85rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-container:focus-within {
+    border-color: var(--color-burgundy);
+    box-shadow: 0 0 0 3px rgba(123, 63, 75, 0.12);
+}
+
+.input-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-muted-rose);
+    margin-right: 0.65rem;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.input-control {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.92rem;
+    color: var(--color-text);
+    padding: 0.65rem 0;
+    font-family: inherit;
+}
+
+.input-control::placeholder {
+    color: #C2B0B5;
+    font-size: 0.88rem;
+}
+
+.btn-toggle-pwd {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--color-muted-rose);
+    display: flex;
+    align-items: center;
+    padding: 0.4rem;
+    font-size: 1rem;
+}
+
+.btn-toggle-pwd:hover {
+    color: var(--color-burgundy);
+}
+
+/* Error Alert */
+.auth-error-alert {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--color-error);
+    font-size: 0.84rem;
+    margin-top: 0.55rem;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.auth-success-alert {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #2F6F4E;
+    background: #E8F5EE;
+    border: 1px solid #C2E2CE;
+    padding: 0.65rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 1.25rem;
+    font-weight: 500;
+}
+
+/* Checkbox */
+.form-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 1.1rem 0 1.5rem 0;
+}
+
+.form-checkbox-row input[type="checkbox"] {
+    accent-color: var(--color-burgundy);
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+}
+
+.form-checkbox-row label {
+    font-size: 0.88rem;
+    color: var(--color-text);
+    cursor: pointer;
+    line-height: 1.35;
+}
+
+/* Action Buttons */
+.btn-primary-auth {
+    width: 100%;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 0.88rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: background-color 0.2s, transform 0.1s;
+    font-family: inherit;
+}
+
+.btn-primary-auth:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.btn-primary-auth:active {
+    transform: scale(0.99);
+}
+
+/* Divider */
+.auth-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 1.75rem 0;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--color-warm-beige);
+}
+
+.auth-divider span {
+    padding: 0 0.85rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--color-muted-rose);
+}
+
+/* SSO Button */
+.btn-sso-auth {
+    width: 100%;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 10px;
+    padding: 0.82rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    transition: background-color 0.2s, border-color 0.2s;
+    font-family: inherit;
+}
+
+.btn-sso-auth:hover {
+    background-color: #F8F5EE;
+    border-color: var(--color-muted-rose);
+}
+
+/* Footer Info */
+.auth-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 2rem;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+.auth-footer a {
+    color: var(--color-muted-rose);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.auth-footer a:hover {
+    color: var(--color-burgundy);
+    text-decoration: underline;
+}
