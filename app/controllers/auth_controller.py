@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 import bcrypt
 import pymysql
@@ -44,8 +45,14 @@ class AuthController:
                 salt = bcrypt.gensalt(rounds=12)
                 passwordHash = bcrypt.hashpw(password.encode('utf-8'), salt).decode('utf-8')
 
-                # 3. Generate ID Pengguna unik (format: USR-XXXXXX)
-                idPengguna = f"USR{uuid.uuid4().hex[:6].upper()}"
+                # 3. Tetapkan ID Pengguna unik (gunakan NIM/NIP jika ada, atau UUID)
+                idPengguna = nomorInduk if nomorInduk else f"USR{uuid.uuid4().hex[:6].upper()}"
+
+                # Pastikan idPengguna belum terdaftar
+                check_id_sql = "SELECT idPengguna FROM Pengguna WHERE idPengguna = %s LIMIT 1;"
+                cursor.execute(check_id_sql, (idPengguna,))
+                if cursor.fetchone():
+                    return False
 
                 # 4. Insert ke tabel Pengguna
                 insert_user_sql = """
@@ -218,7 +225,8 @@ def register():
     email = request.form.get('email', '').strip()
     password = request.form.get('password', '')
 
-    if not namaLengkap or not email or not password:
+    # 1. Validasi Kekosongan Bidang (Required Fields)
+    if not namaLengkap or not nomorInduk or not email or not password:
         return render_template(
             'auth/register.html',
             error="Semua field wajib diisi.",
@@ -227,10 +235,59 @@ def register():
             email=email
         ), 400
 
+    # 2. Validasi Format Nama Lengkap (hanya huruf, spasi, tanda baca gelar)
+    if not re.match(r"^[a-zA-Z\s\.,']+$", namaLengkap):
+        return render_template(
+            'auth/register.html',
+            error="Nama lengkap hanya boleh berisi karakter huruf, spasi, dan gelar akademik.",
+            namaLengkap=namaLengkap,
+            nomorInduk=nomorInduk,
+            email=email
+        ), 400
+
+    # 3. Validasi NIM/NIP (hanya angka, panjang 7-20 digit)
+    if not nomorInduk.isdigit():
+        return render_template(
+            'auth/register.html',
+            error="NIM/NIP hanya boleh berisi karakter angka.",
+            namaLengkap=namaLengkap,
+            nomorInduk=nomorInduk,
+            email=email
+        ), 400
+
+    if len(nomorInduk) < 7 or len(nomorInduk) > 20:
+        return render_template(
+            'auth/register.html',
+            error="NIM/NIP harus memiliki panjang antara 7 hingga 20 digit angka.",
+            namaLengkap=namaLengkap,
+            nomorInduk=nomorInduk,
+            email=email
+        ), 400
+
+    # 4. Validasi Format Email Kampus Resmi (.ac.id atau .edu)
+    if not re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.(ac\.id|edu)$", email.lower()):
+        return render_template(
+            'auth/register.html',
+            error="Email harus menggunakan alamat email resmi institusi kampus (berakhiran .ac.id atau .edu).",
+            namaLengkap=namaLengkap,
+            nomorInduk=nomorInduk,
+            email=email
+        ), 400
+
+    # 5. Validasi Kekuatan Kata Sandi (minimal 8 karakter, kombinasi huruf dan angka)
     if len(password) < 8:
         return render_template(
             'auth/register.html',
             error="Password harus memiliki minimal 8 karakter.",
+            namaLengkap=namaLengkap,
+            nomorInduk=nomorInduk,
+            email=email
+        ), 400
+
+    if not (re.search(r"[A-Za-z]", password) and re.search(r"\d", password)):
+        return render_template(
+            'auth/register.html',
+            error="Password wajib mengandung kombinasi karakter huruf dan angka.",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
             email=email

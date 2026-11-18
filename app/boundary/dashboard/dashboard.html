@@ -3,10 +3,550 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - FlowNote v2.0</title>
+    <title>Beranda - FlowNote v2.0</title>
+    <!-- CSS Tema Resmi & Tata Letak Dashboard -->
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
 </head>
-<body>
-    <h1>Selamat Datang di Beranda FlowNote</h1>
-    <p>Testing Login Berhasil.</p>
+<body class="dashboard-body">
+
+    <!-- ==============================================================================
+         SIDEBAR KIRI (NAVIGASI UTAMA)
+         ============================================================================== -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-top">
+            <!-- Logo Sistem -->
+            <a href="/dashboard" class="sidebar-logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+                <span class="sidebar-logo-text">FlowNote v2.0</span>
+            </a>
+
+            <!-- Tombol Utama "+ Tambah Catatan" -->
+            <button class="btn-new-note" type="button" onclick="alert('Membuka modal Tambah Catatan Baru...');">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Tambah Catatan</span>
+            </button>
+
+            <!-- Navigasi Menu -->
+            <nav class="sidebar-nav" aria-label="Menu Utama">
+                <!-- 1. Beranda (Active State) -->
+                <a href="/dashboard" class="nav-item active">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                        </svg>
+                        <span>Beranda</span>
+                    </div>
+                </a>
+
+                <!-- 2. Notebook (Dropdown) -->
+                <a href="#" class="nav-item">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                        </svg>
+                        <span>Notebook</span>
+                    </div>
+                    <span class="chevron-icon">▼</span>
+                </a>
+
+                <!-- 3. Catatan -->
+                <a href="#" class="nav-item">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <span>Catatan</span>
+                    </div>
+                </a>
+
+                <!-- 4. To-Do List -->
+                <a href="#" class="nav-item">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="9 12 11 14 15 10"></polyline>
+                        </svg>
+                        <span>To-Do List</span>
+                    </div>
+                </a>
+
+                <!-- 5. Kalender -->
+                <a href="#" class="nav-item">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span>Kalender</span>
+                    </div>
+                </a>
+
+                <!-- 6. Tag (Dropdown) -->
+                <a href="#" class="nav-item">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                            <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                        </svg>
+                        <span>Tag</span>
+                    </div>
+                    <span class="chevron-icon">▼</span>
+                </a>
+
+                <!-- 7. Digital Store -->
+                <a href="#" class="nav-item">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        </svg>
+                        <span>Digital Store</span>
+                    </div>
+                </a>
+
+                <!-- 8. Komunitas -->
+                <a href="#" class="nav-item">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span>Komunitas</span>
+                    </div>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Sidebar Bawah (Pengaturan) -->
+        <div class="sidebar-bottom">
+            <a href="#" class="nav-item">
+                <div class="nav-item-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>Pengaturan</span>
+                </div>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ==============================================================================
+         AREA UTAMA (TOPBAR + KONTEN DASHBOARD)
+         ============================================================================== -->
+    <div class="dashboard-main-wrapper">
+        <!-- Topbar -->
+        <header class="dashboard-topbar">
+            <!-- Search Bar Luas -->
+            <div class="topbar-search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" placeholder="Cari catatan, tag, atau dokumen...">
+            </div>
+
+            <!-- Grup Aksi Kanan -->
+            <div class="topbar-actions">
+                <!-- Icon Notifikasi -->
+                <button class="topbar-icon-btn" aria-label="Notifikasi">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                </button>
+
+                <!-- Icon Bantuan -->
+                <button class="topbar-icon-btn" aria-label="Bantuan">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </button>
+
+                <!-- Avatar Profil Pengguna -->
+                <a href="/logout" title="Klik untuk Keluar (Logout)" class="topbar-avatar" style="text-decoration: none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="dashboard-content">
+            <!-- 1. Header Greeting & Date Pill -->
+            <div class="content-greeting-row">
+                <div>
+                    <div class="greeting-label">Ruang Belajar & Riset</div>
+                    <h1 class="greeting-title">Good Morning, Student!</h1>
+                    <p class="greeting-desc">Siap untuk produktif dan fokus menyelesaikan riset hari ini?</p>
+                </div>
+                <div class="greeting-date-pill">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span>19 October 2026 <span class="sub">• Semester Ganjil</span></span>
+                </div>
+            </div>
+
+            <!-- 2. Panel Kutipan (Quote Banner) -->
+            <div class="quote-banner">
+                <div class="quote-left">
+                    <span class="quote-mark">“</span>
+                    <div>
+                        <p class="quote-text">"Kerapian pemikiran tercermin dari disiplin pencatatan setiap sintesis kecil."</p>
+                        <span class="quote-author">— Catatan Metodologi Riset Akademik</span>
+                    </div>
+                </div>
+                <div class="quote-target-badge">
+                    Target Harian: 4 Sesi Pomodoro
+                </div>
+            </div>
+
+            <!-- 3. Seksi Catatan Terakhir (Grid 3 Kartu) -->
+            <section class="section-recent-notes">
+                <div class="section-header-row">
+                    <div class="section-title-group">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                        </svg>
+                        <h2 class="section-title">Catatan Terakhir</h2>
+                        <span class="badge-active-count">3 file aktif</span>
+                    </div>
+                    <a href="#" class="link-see-all">
+                        <span>Lihat Semua</span>
+                        <span>→</span>
+                    </a>
+                </div>
+
+                <div class="recent-notes-grid">
+                    <!-- Kartu 1: Riset Metodologi Penelitian -->
+                    <article class="note-card">
+                        <div>
+                            <div class="note-card-top">
+                                <span class="note-tag-pill">• Kuliah</span>
+                                <button class="btn-bookmark" aria-label="Bookmark">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="note-card-main">
+                                <svg class="note-doc-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                                </svg>
+                                <div>
+                                    <h3 class="note-card-title">Riset Metodologi Penelitian Bab 2</h3>
+                                    <p class="note-card-desc">Tinjauan literatur komparatif terhadap model evaluasi antarmuka</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="note-card-footer">
+                            <span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                Diperbarui 15 menit lalu
+                            </span>
+                            <a href="#" class="link-open-note">Buka</a>
+                        </div>
+                    </article>
+
+                    <!-- Kartu 2: Catatan Arsitektur Perangkat Lunak -->
+                    <article class="note-card">
+                        <div>
+                            <div class="note-card-top">
+                                <span class="note-tag-pill">• Tugas</span>
+                                <button class="btn-bookmark" aria-label="Bookmark">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="note-card-main">
+                                <svg class="note-doc-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="16 18 22 12 16 6"></polyline>
+                                    <polyline points="8 6 2 12 8 18"></polyline>
+                                </svg>
+                                <div>
+                                    <h3 class="note-card-title">Catatan Arsitektur Perangkat Lunak</h3>
+                                    <p class="note-card-desc">Pola Clean Architecture vs Microservices pada implementasi...</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="note-card-footer">
+                            <span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                Diperbarui 2 jam lalu
+                            </span>
+                            <a href="#" class="link-open-note">Buka</a>
+                        </div>
+                    </article>
+
+                    <!-- Kartu 3: Draft Paper HCI -->
+                    <article class="note-card">
+                        <div>
+                            <div class="note-card-top">
+                                <span class="note-tag-pill">• Riset Skripsi</span>
+                                <button class="btn-bookmark active" aria-label="Bookmark">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="note-card-main">
+                                <svg class="note-doc-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                                </svg>
+                                <div>
+                                    <h3 class="note-card-title">Draft Paper: Human-Computer Interaction</h3>
+                                    <p class="note-card-desc">Analisis beban kognitif pada pembacaan naskah akademik di...</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="note-card-footer">
+                            <span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                Kemarin, 19:40
+                            </span>
+                            <a href="#" class="link-open-note">Buka</a>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- 4. Seksi Bawah (3 Kolom: Tugas Tertunda, Agenda Terdekat, Statistik) -->
+            <section class="bottom-three-grid">
+                <!-- Kolom 1: Tugas Tertunda (To-Do List) -->
+                <div class="card-panel">
+                    <div>
+                        <div class="panel-head">
+                            <div class="panel-head-left">
+                                <div class="panel-head-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="9 11 12 14 22 4"></polyline>
+                                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="panel-head-title">Tugas Tertunda</h3>
+                                    <p class="panel-head-subtitle">Prioritas akademik minggu ke-8</p>
+                                </div>
+                            </div>
+                            <span class="panel-badge-pink">4 Belum Selesai</span>
+                        </div>
+
+                        <div class="todo-item-list">
+                            <!-- Tugas 1 -->
+                            <div class="todo-item">
+                                <input type="checkbox" id="todo1">
+                                <div class="todo-content">
+                                    <label for="todo1" class="todo-title">Submit Laporan Progres Bab 3 Skripsi</label>
+                                    <div class="todo-meta">
+                                        <span class="todo-tag-high">Tinggi</span>
+                                        <span>🕒 Hari Ini, 23:59</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tugas 2 -->
+                            <div class="todo-item">
+                                <input type="checkbox" id="todo2">
+                                <div class="todo-content">
+                                    <label for="todo2" class="todo-title">Review Bahan Bacaan Jurnal IEEE Access</label>
+                                    <div class="todo-meta">
+                                        <span>📅 Besok, 12:00</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tugas 3 -->
+                            <div class="todo-item">
+                                <input type="checkbox" id="todo3">
+                                <div class="todo-content">
+                                    <label for="todo3" class="todo-title">Menyusun Slide Presentasi Tim IMK</label>
+                                    <div class="todo-meta">
+                                        <span>📅 21 Okt 2026</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tugas 4 -->
+                            <div class="todo-item">
+                                <input type="checkbox" id="todo4">
+                                <div class="todo-content">
+                                    <label for="todo4" class="todo-title">Sinkronisasi Catatan Kuliah Aljabar Linier</label>
+                                    <div class="todo-meta">
+                                        <span>📅 22 Okt 2026</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-add-todo" type="button" onclick="alert('Membuka dialog tambah tugas to-do baru...');">
+                        + Tambah Tugas Baru
+                    </button>
+                </div>
+
+                <!-- Kolom 2: Agenda Terdekat (Timeline) -->
+                <div class="card-panel">
+                    <div>
+                        <div class="panel-head">
+                            <div class="panel-head-left">
+                                <div class="panel-head-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="panel-head-title">Agenda Terdekat</h3>
+                                    <p class="panel-head-subtitle">Jadwal kuliah & koordinasi</p>
+                                </div>
+                            </div>
+                            <span class="panel-badge-beige">Hari Ini</span>
+                        </div>
+
+                        <!-- Timeline Track -->
+                        <div class="timeline-track">
+                            <!-- Timeline 1 -->
+                            <div class="timeline-item">
+                                <span class="timeline-dot"></span>
+                                <span class="timeline-time-badge">10:00 AM - 11:40 AM</span>
+                                <h4 class="timeline-title">Kuliah IPPL</h4>
+                                <div class="timeline-location">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                                        <line x1="9" y1="22" x2="9" y2="22.01"></line>
+                                    </svg>
+                                    <span>Ruang Lab Komputasi A3 / Daring</span>
+                                </div>
+                            </div>
+
+                            <!-- Timeline 2 -->
+                            <div class="timeline-item">
+                                <span class="timeline-dot"></span>
+                                <span class="timeline-time-badge">14:00 PM - 15:30 PM</span>
+                                <h4 class="timeline-title">Meeting Kelompok</h4>
+                                <div class="timeline-location">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="9" cy="7" r="4"></circle>
+                                    </svg>
+                                    <span>Perpustakaan Lt. 2 & Zoom</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-footer">
+                        <span>Sinkron dengan Google Calendar</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Kolom 3: Statistik (Donut & Progress Bar) -->
+                <div class="card-panel">
+                    <div>
+                        <div class="panel-head">
+                            <div class="panel-head-left">
+                                <div class="panel-head-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                                        <polyline points="17 6 23 6 23 12"></polyline>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="panel-head-title">Statistik</h3>
+                                    <p class="panel-head-subtitle">Performa Belajar</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Donut Progress Ring -->
+                        <div class="stats-center-box">
+                            <div class="donut-chart-container">
+                                <svg width="105" height="105" viewBox="0 0 100 100">
+                                    <!-- Background Circle -->
+                                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#E8DFD5" stroke-width="9"></circle>
+                                    <!-- Progress Circle (75% = 2 * PI * 40 * 0.75 = 188.49 out of 251.32) -->
+                                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#7B3F4B" stroke-width="9"
+                                            stroke-dasharray="251.32" stroke-dashoffset="62.83" stroke-linecap="round"></circle>
+                                </svg>
+                                <div class="donut-text-group">
+                                    <span class="donut-pct">75%</span>
+                                    <span class="donut-sub">Tercapai</span>
+                                </div>
+                            </div>
+
+                            <div class="stats-goal-title">Tugas Minggu Ini</div>
+                            <div class="stats-goal-subtitle">12 dari 16 target tercapai</div>
+
+                            <div class="progress-bar-track">
+                                <div class="progress-bar-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kotak Fokus Belajar Bawah -->
+                    <div class="focus-stat-box">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <div class="focus-stat-texts">
+                            <span class="focus-stat-label">Total fokus belajar</span>
+                            <span class="focus-stat-value">18.5 Jam <span>minggu ini</span></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
 </body>
 </html>

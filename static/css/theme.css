@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500;1,6..72,600&display=swap');
+
 /* ==============================================================================
    FlowNote v2.0 - Official Design System & Theme Variables (theme.css)
    Deklarasi palet warna resmi UI/UX FlowNote v2.0 sesuai dokumen SKPL
@@ -33,4 +35,5 @@
 
     /* --- TYPOGRAPHY --- */
     --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-family-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
 }
