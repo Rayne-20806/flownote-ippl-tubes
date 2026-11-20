@@ -1,19 +1,515 @@
-<!--
-  FlowNote v2.0 - Boundary (Antarmuka): Admin Dashboard & Store Maintenance (UC-15)
-  Antarmuka khusus Admin untuk pemantauan sistem dan manajemen produk Digital Store
--->
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard - FlowNote v2.0</title>
-    <link rel="stylesheet" href="/static/css/main.css">
+    <title>Kelola Produk Digital Store - FlowNote Admin</title>
+
+    <!-- Google Fonts Inter & Newsreader -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500;1,6..72,600&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets Tema & Panel Admin -->
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
 </head>
-<body>
-    <main class="admin-container">
-        <h2>Panel Kendali Administrator</h2>
-    </main>
-    <script src="/static/js/main.js"></script>
+<body class="admin-body">
+
+    <!-- ==============================================================================
+         1. SIDEBAR KIRI ADMIN (Fixed 250px)
+         ============================================================================== -->
+    <aside class="admin-sidebar" aria-label="Sidebar Navigasi Admin">
+        <div>
+            <!-- Header Logo Admin -->
+            <div class="admin-brand-header">
+                <div class="admin-logo-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                </div>
+                <div class="admin-brand-titles">
+                    <span class="admin-brand-title">FlowNote</span>
+                    <span class="admin-brand-subtitle">Admin v2.0</span>
+                </div>
+            </div>
+
+            <!-- Seksi Menu Navigasi Arsip -->
+            <div class="admin-nav-section-title">Navigasi Arsip</div>
+            <ul class="admin-nav-list">
+                <li>
+                    <a href="#" class="admin-nav-item" title="Manajemen Database (UC-14)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                        <span>Manajemen Database</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/store" class="admin-nav-item active" title="Kelola Katalog Store (UC-15)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        </svg>
+                        <span>Kelola Katalog Store</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Footer Sidebar (User Badge + Logout) -->
+        <div class="admin-sidebar-footer">
+            <div class="admin-user-info-group">
+                <div class="admin-footer-avatar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+                <div class="admin-user-meta">
+                    <span class="admin-user-name">Administrator</span>
+                    <span class="admin-user-status">Sesi Terverifikasi</span>
+                </div>
+            </div>
+            <a href="/logout" class="btn-admin-logout" title="Keluar dari Akun Admin">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ==============================================================================
+         2. MAIN WRAPPER (TOPBAR + KONTEN UTAMA)
+         ============================================================================== -->
+    <div class="admin-main-wrapper">
+
+        <!-- Top Navbar Admin (72px Sticky) -->
+        <header class="admin-topbar">
+            <!-- Sisi Kiri: Search Bar Global Admin -->
+            <div class="admin-top-search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" placeholder="Cari entri log, ID katalog, atau query data..." aria-label="Pencarian Log dan Katalog">
+            </div>
+
+            <!-- Sisi Kanan: Status Sistem, Sinkronisasi, Role Pill, & Avatar -->
+            <div class="admin-top-right">
+                <div class="admin-sys-status">
+                    <span class="admin-status-dot"></span>
+                    <span>Sistem: Optimal</span>
+                </div>
+
+                <div class="admin-sync-text">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span>Sinkronisasi: 2m lalu</span>
+                </div>
+
+                <button type="button" class="admin-top-bell" title="Pemberitahuan Sistem">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                </button>
+
+                <div class="admin-top-divider"></div>
+
+                <span class="admin-role-pill">Admin Root</span>
+
+                <div class="admin-avatar-circle" title="Administrator FlowNote">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+            </div>
+        </header>
+
+        <!-- Area Konten Utama Admin (Cream Background) -->
+        <main class="admin-content-area">
+
+            <!-- 1. Header Halaman & Tombol Aksi -->
+            <div class="admin-header-row">
+                <div class="admin-header-left">
+                    <div class="admin-header-eyebrow">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        </svg>
+                        <span>KATALOG RESMI ADMIN</span>
+                    </div>
+                    <h1 class="admin-header-title">Kelola Produk Digital Store</h1>
+                    <p class="admin-header-subtitle">Katalog template resmi, modul catatan akademik, dan pengelolaan harga</p>
+                </div>
+                <div class="admin-header-actions">
+                    <button type="button" class="btn-admin-secondary" onclick="alert('Mengunduh Laporan Rekapitulasi Katalog Digital (PDF)...');">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Unduh Laporan</span>
+                    </button>
+                    <button type="button" class="btn-admin-primary" id="btnOpenAddProduct">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        <span>+ Tambah Produk Baru</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Seksi 3 Stat Cards -->
+            <section class="admin-stats-grid" aria-label="Statistik Katalog">
+                <!-- Card 1: Total Template -->
+                <article class="admin-stat-card">
+                    <div class="admin-stat-top">
+                        <span class="admin-stat-label">TOTAL TEMPLATE</span>
+                        <div class="admin-stat-icon-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="admin-stat-main-row">
+                        <span class="admin-stat-num" id="statTotalTemplates">18</span>
+                        <span class="admin-stat-unit">Produk Terdaftar</span>
+                    </div>
+                    <div class="admin-stat-footer">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <span>4 Kategori Akademik Aktif</span>
+                    </div>
+                </article>
+
+                <!-- Card 2: Produk Aktif / Terpublikasi -->
+                <article class="admin-stat-card">
+                    <div class="admin-stat-top">
+                        <span class="admin-stat-label">PRODUK AKTIF / TERPUBLIKASI</span>
+                        <div class="admin-stat-icon-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                <polyline points="9 12 11 14 15 10"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="admin-stat-main-row">
+                        <span class="admin-stat-num" id="statActiveTemplates">15</span>
+                        <span class="admin-stat-unit">Template Siap Unduh</span>
+                    </div>
+                    <div class="admin-stat-footer">
+                        <span class="stat-bullet">•</span>
+                        <span>Sinkronisasi Live ke Mahasiswa</span>
+                    </div>
+                </article>
+
+                <!-- Card 3: Menunggu Kurasi / Draf -->
+                <article class="admin-stat-card">
+                    <div class="admin-stat-top">
+                        <span class="admin-stat-label">MENUNGGU KURASI / DRAF</span>
+                        <div class="admin-stat-icon-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="admin-stat-main-row">
+                        <span class="admin-stat-num" id="statDraftTemplates">3</span>
+                        <span class="admin-stat-unit">Modul Verifikasi</span>
+                    </div>
+                    <div class="admin-stat-footer">
+                        <span>⏳</span>
+                        <span>Perlu Tinjauan Kurator LPPM</span>
+                    </div>
+                </article>
+            </section>
+
+            <!-- 3. Panel Tabel Katalog Produk -->
+            <section class="admin-table-panel" aria-label="Daftar Produk Digital Store">
+                <!-- Bar Kontrol (Filter Tabs & Search Box) -->
+                <div class="admin-table-controls">
+                    <div class="admin-filter-tabs">
+                        <button type="button" class="admin-tab-btn active" data-filter="all">Semua Produk (18)</button>
+                        <button type="button" class="admin-tab-btn" data-filter="Aktif">Aktif (15)</button>
+                        <button type="button" class="admin-tab-btn" data-filter="Draft">Draft (3)</button>
+                    </div>
+
+                    <div class="admin-table-search-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="adminTableSearch" placeholder="Cari produk berdasarkan ID atau nama." autocomplete="off" aria-label="Cari Produk">
+                    </div>
+                </div>
+
+                <!-- Tabel Data Produk -->
+                <div class="admin-table-responsive">
+                    <table class="admin-data-table" aria-label="Tabel Katalog Admin">
+                        <thead>
+                            <tr>
+                                <th style="width: 12%;">ID PRODUK</th>
+                                <th style="width: 48%;">NAMA TEMPLATE</th>
+                                <th style="width: 18%;">HARGA</th>
+                                <th style="width: 12%;">STATUS</th>
+                                <th style="width: 10%; text-align: center;">AKSI</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody">
+                            <!-- Pre-rendered Default Rows (Matching Desain Gambar 13.2) -->
+                            <tr>
+                                <td><span class="prod-id-badge">PRD-001</span></td>
+                                <td>
+                                    <div class="prod-name-cell">
+                                        <span class="prod-main-title">Ultimate Student Planner</span>
+                                        <span class="prod-sub-desc">Modul Kuliah &amp; Perencanaan Semester Genap</span>
+                                        <span class="prod-meta-info">↓ 842 unduhan • Format: .notion, .fnote</span>
+                                    </div>
+                                </td>
+                                <td><span class="prod-price-cell">Rp 149.000</span></td>
+                                <td><span class="prod-status-badge status-active">• Aktif</span></td>
+                                <td>
+                                    <div class="prod-action-group">
+                                        <button type="button" class="btn-table-action btn-edit" onclick="openEditModal('PRD-001')" title="Edit Produk">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M12 20h9"></path>
+                                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                            </svg>
+                                        </button>
+                                        <button type="button" class="btn-table-action btn-delete" onclick="deleteProduct('PRD-001')" title="Hapus Produk">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><span class="prod-id-badge">PRD-002</span></td>
+                                <td>
+                                    <div class="prod-name-cell">
+                                        <span class="prod-main-title">Minimalist Thesis Tracker</span>
+                                        <span class="prod-sub-desc">Manajemen Bab Skripsi &amp; Sitasi Riset</span>
+                                        <span class="prod-meta-info">↓ 1.205 unduhan • Format: .markdown, .fnote</span>
+                                    </div>
+                                </td>
+                                <td><span class="prod-price-cell">Rp 45.000</span></td>
+                                <td><span class="prod-status-badge status-active">• Aktif</span></td>
+                                <td>
+                                    <div class="prod-action-group">
+                                        <button type="button" class="btn-table-action btn-edit" onclick="openEditModal('PRD-002')" title="Edit Produk">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M12 20h9"></path>
+                                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                            </svg>
+                                        </button>
+                                        <button type="button" class="btn-table-action btn-delete" onclick="deleteProduct('PRD-002')" title="Hapus Produk">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><span class="prod-id-badge">PRD-003</span></td>
+                                <td>
+                                    <div class="prod-name-cell">
+                                        <span class="prod-main-title">Academic Grant Proposal</span>
+                                        <span class="prod-sub-desc">Format Penulisan Hibah Penelitian Dikti/LPPM</span>
+                                        <span class="prod-meta-info">📑 Dalam Kurasi Tahap 2 • Format: .latex, .docx</span>
+                                    </div>
+                                </td>
+                                <td><span class="prod-price-cell">Rp 189.000</span></td>
+                                <td><span class="prod-status-badge status-draft">• Draft</span></td>
+                                <td>
+                                    <div class="prod-action-group">
+                                        <button type="button" class="btn-table-action btn-edit" onclick="openEditModal('PRD-003')" title="Edit Produk">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M12 20h9"></path>
+                                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                            </svg>
+                                        </button>
+                                        <button type="button" class="btn-table-action btn-delete" onclick="deleteProduct('PRD-003')" title="Hapus Produk">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><span class="prod-id-badge">PRD-004</span></td>
+                                <td>
+                                    <div class="prod-name-cell">
+                                        <span class="prod-main-title">Laboratory Observation Journal</span>
+                                        <span class="prod-sub-desc">Praktikum Sains &amp; Pengujian Data Eksperimen</span>
+                                        <span class="prod-meta-info">↓ 430 unduhan • Format: .fnote, .pdf</span>
+                                    </div>
+                                </td>
+                                <td><span class="prod-price-cell">Rp 65.000</span></td>
+                                <td><span class="prod-status-badge status-active">• Aktif</span></td>
+                                <td>
+                                    <div class="prod-action-group">
+                                        <button type="button" class="btn-table-action btn-edit" onclick="openEditModal('PRD-004')" title="Edit Produk">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M12 20h9"></path>
+                                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                            </svg>
+                                        </button>
+                                        <button type="button" class="btn-table-action btn-delete" onclick="deleteProduct('PRD-004')" title="Hapus Produk">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Footer Tabel (Total & Pagination) -->
+                <div class="admin-table-footer">
+                    <span id="adminTableInfo">Menampilkan 4 dari 18 produk terdaftar</span>
+                    <nav class="admin-pagination-group" aria-label="Navigasi Halaman Tabel">
+                        <a href="#" class="admin-page-link" onclick="event.preventDefault();">Sebelumnya</a>
+                        <a href="#" class="admin-page-link active" onclick="event.preventDefault();">1</a>
+                        <a href="#" class="admin-page-link" onclick="event.preventDefault();">2</a>
+                        <a href="#" class="admin-page-link" onclick="event.preventDefault();">3</a>
+                        <a href="#" class="admin-page-link" onclick="event.preventDefault();">Selanjutnya</a>
+                    </nav>
+                </div>
+            </section>
+
+            <!-- 4. Info Banner Protokol Sinkronisasi Bawah -->
+            <section class="admin-info-banner" aria-label="Protokol Sinkronisasi">
+                <div class="admin-info-icon-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                </div>
+                <div class="admin-info-text-group">
+                    <h4 class="admin-info-heading">Protokol Sinkronisasi Digital Store &amp; Integritas Lisensi</h4>
+                    <p class="admin-info-desc">
+                        Seluruh produk bertanda status <strong>Aktif</strong> disinkronkan secara instan ke katalog Digital Store pada aplikasi mahasiswa dan dosen. Verifikasi kepemilikan lisensi, kelengkapan berkas modul, dan kepatuhan sitasi akademik sebelum mengubah status draf menjadi aktif.
+                    </p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==============================================================================
+         3. MODAL POP-UP FORM TAMBAH / EDIT PRODUK (DEFENSIVE FORM PEKAN 9)
+         ============================================================================== -->
+    <div class="admin-modal-backdrop" id="adminProductModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+        <div class="admin-modal-container">
+            <div class="admin-modal-header">
+                <h3 class="admin-modal-title" id="adminModalTitle">Tambah Produk Digital Baru</h3>
+                <button type="button" class="btn-modal-close" id="btnCloseModal" aria-label="Tutup Modal">&times;</button>
+            </div>
+
+            <!-- Formulir dengan novalidate agar validasi defensif custom muncul rapi untuk demo IMK -->
+            <form id="adminProductForm" novalidate>
+                <div class="admin-modal-body">
+                    <!-- 1. Nama Template -->
+                    <div class="admin-form-group">
+                        <label for="adminProdName" class="admin-form-label">
+                            Nama Template <span class="required-star">*</span>
+                        </label>
+                        <input type="text" id="adminProdName" class="admin-form-input" placeholder="Contoh: Comprehensive Research &amp; Thesis Hub" autocomplete="off">
+                        <span id="errProdName" class="form-error-msg" role="alert"></span>
+                    </div>
+
+                    <!-- 2. Deskripsi Singkat -->
+                    <div class="admin-form-group">
+                        <label for="adminProdDesc" class="admin-form-label">
+                            Deskripsi Singkat <span class="required-star">*</span>
+                        </label>
+                        <textarea id="adminProdDesc" class="admin-form-textarea" rows="3" placeholder="Jelaskan modul dan fitur utama template..."></textarea>
+                        <span id="errProdDesc" class="form-error-msg" role="alert"></span>
+                    </div>
+
+                    <!-- 3. Kategori Produk -->
+                    <div class="admin-form-group">
+                        <label for="adminProdCategory" class="admin-form-label">
+                            Kategori Modul <span class="required-star">*</span>
+                        </label>
+                        <select id="adminProdCategory" class="admin-form-select">
+                            <option value="Academic Planner">Academic Planner</option>
+                            <option value="Research &amp; Thesis">Research &amp; Thesis</option>
+                            <option value="Habit &amp; Productivity">Habit &amp; Productivity</option>
+                            <option value="Lab Notebooks">Lab Notebooks</option>
+                        </select>
+                    </div>
+
+                    <!-- 4. Harga Produk (Input Text untuk menguji masukan error) -->
+                    <div class="admin-form-group">
+                        <label for="adminProdPrice" class="admin-form-label">
+                            Harga Produk (Rp) <span class="required-star">*</span>
+                        </label>
+                        <input type="text" id="adminProdPrice" class="admin-form-input" placeholder="Contoh: 75000" autocomplete="off">
+                        <span id="errProdPrice" class="form-error-msg" role="alert"></span>
+                        <span class="form-hint">Masukkan angka nominal saja tanpa titik atau koma.</span>
+                    </div>
+
+                    <!-- 5. Status Publikasi -->
+                    <div class="admin-form-group">
+                        <label for="adminProdStatus" class="admin-form-label">
+                            Status Publikasi <span class="required-star">*</span>
+                        </label>
+                        <select id="adminProdStatus" class="admin-form-select">
+                            <option value="Aktif">Aktif (Live di Store)</option>
+                            <option value="Draft">Draft (Kurasi Internal)</option>
+                        </select>
+                    </div>
+
+                    <!-- 6. Berkas Template Digital -->
+                    <div class="admin-form-group">
+                        <label for="adminProdFile" class="admin-form-label">
+                            Unggah Berkas Template <span class="required-star" id="fileRequiredStar">*</span>
+                        </label>
+                        <input type="file" id="adminProdFile" class="admin-form-input">
+                        <span id="errProdFile" class="form-error-msg" role="alert"></span>
+                        <span class="form-hint" id="fileUploadHintText">Format: .pdf, .fnote, .notion, .markdown, .docx, .latex (Maks. 50 MB)</span>
+                    </div>
+                </div>
+
+                <div class="admin-modal-footer">
+                    <button type="button" class="btn-admin-secondary" id="btnCancelModal">Batal</button>
+                    <button type="submit" class="btn-admin-primary" id="btnSubmitProduct">Publikasikan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script Logika & Validasi Defensive Form Admin -->
+    <script src="/static/js/admin_store.js"></script>
 </body>
 </html>

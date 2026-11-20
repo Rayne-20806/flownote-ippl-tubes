@@ -21,6 +21,10 @@ def create_app():
 
     # Registrasi Blueprints / Controllers
     from app.controllers.auth_controller import auth_bp
+    from app.controllers.store_controller import store_bp
+    from app.controllers.admin_controller import admin_bp
     app.register_blueprint(auth_bp)
+    app.register_blueprint(store_bp)
+    app.register_blueprint(admin_bp)
 
     return app

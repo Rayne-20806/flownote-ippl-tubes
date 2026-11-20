@@ -1,0 +1,1630 @@
+/* ==============================================================================
+   FlowNote v2.0 - Digital Store & PoS Stylesheet (store.css)
+   Khusus tata letak & komponen modul Store, Keranjang, dan Transaksi PoS
+   Sidebar & Topbar distandardisasi secara global melalui layout.css & base.html
+   ============================================================================== */
+
+/* ==============================================================================
+   STORE CONTENT CONTAINER
+   ============================================================================== */
+.store-content {
+    padding: 2rem 2.5rem 3rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    max-width: 1350px;
+    width: 100%;
+}
+
+/* --- HEADER STORE / CART / CHECKOUT --- */
+.store-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.store-header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.store-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.store-title-wrap svg {
+    color: var(--color-burgundy);
+}
+
+.store-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--color-text);
+    letter-spacing: -0.5px;
+}
+
+.store-subtitle {
+    font-size: 0.95rem;
+    color: var(--color-muted-rose);
+}
+
+/* --- WIDGET KERANJANG KANAN ATAS (KATALOG) --- */
+.cart-header-widget {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 0.65rem 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    text-decoration: none;
+    color: var(--color-text);
+    box-shadow: 0 2px 6px rgba(41, 37, 37, 0.04);
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.cart-header-widget:hover {
+    border-color: var(--color-burgundy);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(123, 63, 75, 0.12);
+}
+
+.cart-widget-icon-box {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    background-color: var(--color-badge-beige);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-burgundy);
+}
+
+.cart-badge-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 700;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--color-card);
+}
+
+.cart-widget-texts {
+    display: flex;
+    flex-direction: column;
+}
+
+.cart-widget-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--color-muted-rose);
+    text-transform: uppercase;
+}
+
+.cart-widget-val {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+/* ==============================================================================
+   FILTER & PENCARIAN KATALOG (catalog.html)
+   ============================================================================== */
+.store-filter-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 2px 6px rgba(41, 37, 37, 0.02);
+}
+
+.filter-inputs-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.store-search-field {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.store-search-field:focus-within {
+    border-color: var(--color-burgundy);
+    box-shadow: 0 0 0 3px rgba(123, 63, 75, 0.1);
+}
+
+.store-search-field svg {
+    color: var(--color-muted-rose);
+    flex-shrink: 0;
+}
+
+.store-search-field input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 0.9rem;
+    font-family: inherit;
+    color: var(--color-text);
+}
+
+.store-select-dropdown {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    font-size: 0.88rem;
+    color: var(--color-text);
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.store-select-dropdown:focus {
+    border-color: var(--color-burgundy);
+}
+
+.filter-chips-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.filter-chip {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    border: 1px solid rgba(216, 199, 184, 0.6);
+    border-radius: 9999px;
+    padding: 0.35rem 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+}
+
+.filter-chip:hover {
+    background-color: #e6dbcf;
+    color: var(--color-text);
+}
+
+.filter-chip.active {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border-color: var(--color-burgundy);
+    font-weight: 600;
+}
+
+/* Defensive search alert */
+.defensive-error-banner {
+    background-color: var(--color-error-bg);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    display: none;
+}
+
+/* ==============================================================================
+   GRID PRODUK KATALOG (catalog.html)
+   ============================================================================== */
+.product-catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+}
+
+@media (max-width: 1100px) {
+    .product-catalog-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .product-catalog-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.product-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 6px rgba(41, 37, 37, 0.03);
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(41, 37, 37, 0.08);
+    border-color: rgba(123, 63, 75, 0.3);
+}
+
+.product-thumb-wrapper {
+    position: relative;
+    width: 100%;
+    height: 180px;
+    background-color: #EFE8DF;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.product-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+}
+
+.product-card:hover .product-img {
+    transform: scale(1.03);
+}
+
+.product-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+}
+
+.badge-hot {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+}
+
+.badge-academic {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+}
+
+.badge-free {
+    background-color: #E8F5E9;
+    color: #2E7D32;
+    border: 1px solid #C8E6C9;
+}
+
+.badge-recommend {
+    background-color: #FCE4EC;
+    color: #C2185B;
+}
+
+.badge-science {
+    background-color: #E3F2FD;
+    color: #1565C0;
+}
+
+.badge-scholarship {
+    background-color: #FFF3E0;
+    color: #E65100;
+}
+
+.product-body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: space-between;
+    gap: 0.85rem;
+}
+
+.product-author-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+}
+
+.product-author {
+    color: var(--color-muted-rose);
+    font-weight: 500;
+}
+
+.product-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.star-icon {
+    color: #D97706;
+}
+
+.review-count {
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: var(--color-muted-rose);
+}
+
+.product-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.35;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.product-title:hover {
+    color: var(--color-burgundy);
+}
+
+.product-desc {
+    font-size: 0.84rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.product-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.9rem;
+    margin-top: 0.25rem;
+}
+
+.product-price-box {
+    display: flex;
+    flex-direction: column;
+}
+
+.price-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--color-muted-rose);
+}
+
+.price-value {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: var(--color-burgundy);
+}
+
+.price-free {
+    color: #2E7D32;
+}
+
+.btn-add-cart {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 0.95rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-add-cart:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.btn-download-template {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    border: 1px solid rgba(216, 199, 184, 0.8);
+    border-radius: 8px;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-download-template:hover {
+    background-color: #E2D7CC;
+    color: var(--color-text);
+}
+
+/* Pagination */
+.pagination-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 0.5rem;
+    font-size: 0.86rem;
+    color: var(--color-muted-rose);
+}
+
+.pagination-ctrls {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.page-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-card);
+    color: var(--color-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.page-btn:hover {
+    border-color: var(--color-burgundy);
+    color: var(--color-burgundy);
+}
+
+.page-btn.active {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border-color: var(--color-burgundy);
+}
+
+/* 3-Column Info Section */
+.store-info-section {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+@media (max-width: 900px) {
+    .store-info-section {
+        grid-template-columns: 1fr;
+    }
+}
+
+.store-info-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.store-info-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background-color: var(--color-burgundy-light);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.store-info-texts h4 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.3rem;
+}
+
+.store-info-texts p {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+}
+
+/* ==============================================================================
+   HALAMAN KERANJANG BELANJA (cart.html)
+   ============================================================================== */
+.cart-layout-grid {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr;
+    gap: 1.75rem;
+    align-items: start;
+}
+
+@media (max-width: 960px) {
+    .cart-layout-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cart-table-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(41, 37, 37, 0.02);
+}
+
+.cart-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.cart-table thead th {
+    padding: 1.15rem 1.25rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--color-muted-rose);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--color-border);
+    background-color: #FCF8F2;
+}
+
+.cart-table tbody tr {
+    border-bottom: 1px solid var(--color-border);
+    transition: background-color 0.15s;
+}
+
+.cart-table tbody tr:hover {
+    background-color: #FAF5ED;
+}
+
+.cart-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.cart-table td {
+    padding: 1.25rem;
+    vertical-align: middle;
+}
+
+.cart-product-cell {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.cart-product-thumb {
+    width: 58px;
+    height: 58px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+}
+
+.cart-product-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.cart-product-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.cart-product-author {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+.cart-cat-badge {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    padding: 0.28rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.cart-price-num {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.btn-remove-item {
+    background: transparent;
+    border: none;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+}
+
+.btn-remove-item:hover {
+    background-color: var(--color-error-bg);
+    color: var(--color-error-text);
+}
+
+/* Ringkasan Belanja (Kanan) */
+.cart-summary-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    box-shadow: 0 2px 6px rgba(41, 37, 37, 0.02);
+}
+
+.summary-heading {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    color: var(--color-text);
+}
+
+.summary-voucher-hint {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    line-height: 1.35;
+}
+
+.summary-divider {
+    height: 1px;
+    background-color: var(--color-border);
+    margin: 0.25rem 0;
+}
+
+.summary-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.summary-total-label {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.summary-total-num {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--color-burgundy);
+}
+
+.btn-proceed-checkout {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 0.9rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: block;
+    box-shadow: 0 3px 10px rgba(123, 63, 75, 0.2);
+    transition: background-color 0.15s, transform 0.1s;
+}
+
+.btn-proceed-checkout:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.btn-proceed-checkout.disabled {
+    background-color: #D1C4C6;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.summary-security-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+/* Panel Catatan Belanja Bawah */
+.cart-note-panel {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+    margin-top: 0.5rem;
+}
+
+.note-bulb-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: #FFF9E6;
+    color: #B45309;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.25rem;
+}
+
+.note-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.note-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.note-desc {
+    font-size: 0.85rem;
+    color: var(--color-muted-rose);
+    line-height: 1.5;
+}
+
+.note-pills-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+}
+
+.note-pill {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    border: 1px solid rgba(216, 199, 184, 0.7);
+    border-radius: 9999px;
+    padding: 0.28rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Empty State Keranjang */
+.cart-empty-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 3.5rem 2rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+}
+
+.cart-empty-icon {
+    font-size: 3.2rem;
+    margin-bottom: 0.25rem;
+}
+
+.cart-empty-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+    text-align: center;
+}
+
+.cart-empty-desc {
+    font-size: 0.92rem;
+    color: var(--color-muted-rose);
+    max-width: 460px;
+    margin: 0.35rem auto 0.85rem auto;
+    text-align: center;
+    line-height: 1.65;
+}
+
+.cart-empty-btn {
+    margin-top: 0.25rem;
+    text-decoration: none;
+    width: auto;
+    padding: 0.8rem 1.75rem;
+    border-radius: 8px;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 0.92rem;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cart-empty-btn:hover {
+    background-color: var(--color-burgundy-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(123, 63, 75, 0.2);
+}
+
+/* ==============================================================================
+   HALAMAN TRANSAKSI POS & CHECKOUT (checkout.html)
+   ============================================================================== */
+.breadcrumb-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-muted-rose);
+    margin-bottom: 0.4rem;
+}
+
+.breadcrumb-row a {
+    color: var(--color-muted-rose);
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+.breadcrumb-row a:hover {
+    color: var(--color-burgundy);
+}
+
+.breadcrumb-current {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.checkout-timer-badge {
+    background-color: #FFF2F2;
+    border: 1px solid #FFD1D1;
+    color: #C53030;
+    border-radius: 9999px;
+    padding: 0.45rem 1rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s;
+}
+
+.checkout-timer-badge:hover {
+    background-color: #FFE5E5;
+}
+
+.checkout-timer-badge .timer-dot {
+    width: 8px;
+    height: 8px;
+    background-color: #E53E3E;
+    border-radius: 50%;
+    animation: blink 1s infinite alternate;
+}
+
+@keyframes blink {
+    from { opacity: 0.3; }
+    to { opacity: 1; }
+}
+
+.checkout-timer-badge.expired {
+    background-color: #742A2A;
+    color: #FFFFFF;
+    border-color: #742A2A;
+}
+
+.checkout-timer-badge.expired .timer-dot {
+    background-color: #FEB2B2;
+}
+
+/* Layout 2 Kolom Checkout */
+.checkout-layout-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 1.75rem;
+    align-items: start;
+}
+
+@media (max-width: 1024px) {
+    .checkout-layout-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.checkout-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* Kartu Pemilihan Metode Pembayaran */
+.payment-methods-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.payment-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.payment-title-group h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.payment-title-group p {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+    margin-top: 0.2rem;
+}
+
+.shield-verified-icon {
+    color: var(--color-muted-rose);
+}
+
+.payment-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.payment-option-card {
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    background-color: #FFFFFF;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.payment-option-card:hover {
+    border-color: var(--color-muted-rose);
+}
+
+.payment-option-card.selected {
+    border-color: var(--color-burgundy);
+    background-color: #FFFAFB;
+    box-shadow: 0 0 0 1px var(--color-burgundy);
+}
+
+.payment-opt-main-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.payment-opt-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.payment-radio {
+    accent-color: var(--color-burgundy);
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+}
+
+.payment-icon-box {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background-color: var(--color-burgundy-light);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.payment-name-wrap {
+    display: flex;
+    flex-direction: column;
+}
+
+.payment-name-wrap h4 {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.payment-name-wrap span {
+    font-size: 0.76rem;
+    color: var(--color-muted-rose);
+}
+
+.payment-badge-tag {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    padding: 0.22rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.qris-dynamic-box {
+    background-color: #F8F5F0;
+    border: 1px dashed var(--color-border);
+    border-radius: 8px;
+    padding: 0.75rem 0.95rem;
+    font-size: 0.8rem;
+    color: var(--color-text);
+    line-height: 1.45;
+}
+
+/* Kartu Info E-Receipt Penerima */
+.ereceipt-info-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.ereceipt-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.ereceipt-sso-badge {
+    background-color: var(--color-success-bg);
+    border: 1px solid var(--color-success-border);
+    color: var(--color-success-text);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.ereceipt-email {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.ereceipt-desc {
+    font-size: 0.8rem;
+    color: var(--color-muted-rose);
+    line-height: 1.4;
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.75rem;
+}
+
+.checkout-compliance-link {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: color 0.15s;
+}
+
+.checkout-compliance-link:hover {
+    color: var(--color-burgundy);
+}
+
+/* Kolom Kanan: Ringkasan Transaksi Checkout */
+.checkout-summary-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    box-shadow: 0 2px 6px rgba(41, 37, 37, 0.02);
+}
+
+.checkout-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.checkout-summary-header h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.badge-files-count {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Item Order Checkout */
+.checkout-item-row {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.checkout-item-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.checkout-item-details {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.15rem;
+}
+
+.checkout-item-tag {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--color-muted-rose);
+}
+
+.checkout-item-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.checkout-item-pricing {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+}
+
+.checkout-item-qty {
+    color: var(--color-muted-rose);
+}
+
+.checkout-item-price {
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+/* Form Voucher */
+.voucher-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.voucher-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.voucher-form-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.voucher-input {
+    flex: 1;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.65rem 0.95rem;
+    font-size: 0.88rem;
+    color: var(--color-text);
+    outline: none;
+    font-family: inherit;
+    text-transform: uppercase;
+}
+
+.voucher-input:focus {
+    border-color: var(--color-burgundy);
+}
+
+.btn-apply-voucher {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.65rem 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s;
+}
+
+.btn-apply-voucher:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.voucher-feedback-msg {
+    font-size: 0.82rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 6px;
+    display: none;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.voucher-feedback-msg.msg-error {
+    background-color: var(--color-error-bg);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+}
+
+.voucher-feedback-msg.msg-success {
+    background-color: var(--color-success-bg);
+    border: 1px solid var(--color-success-border);
+    color: var(--color-success-text);
+}
+
+/* Rincian Biaya */
+.cost-breakdown-table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    font-size: 0.88rem;
+}
+
+.cost-row {
+    display: flex;
+    justify-content: space-between;
+    color: var(--color-text);
+}
+
+.cost-discount-row {
+    display: none;
+    justify-content: space-between;
+    color: #2E7D32;
+    font-weight: 600;
+}
+
+.cost-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.cost-total-label {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.cost-total-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-burgundy);
+}
+
+.cost-tax-note {
+    font-size: 0.72rem;
+    color: var(--color-muted-rose);
+    text-align: right;
+    margin-top: -0.35rem;
+}
+
+/* Membership Promo Card */
+.membership-promo-card {
+    background-color: #FAF6F0;
+    border: 1px solid rgba(216, 199, 184, 0.7);
+    border-radius: 10px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.promo-top-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.promo-desc {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    line-height: 1.35;
+}
+
+.promo-action-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 0.25rem;
+}
+
+.promo-badge {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+}
+
+.btn-upgrade-now {
+    background: transparent;
+    border: 1px solid var(--color-burgundy);
+    color: var(--color-burgundy);
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 6px;
+    padding: 0.35rem 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.btn-upgrade-now:hover {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+}
+
+/* Defensive Error Box for Bayar Sekarang */
+.checkout-defensive-error {
+    background-color: var(--color-error-bg);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+    padding: 0.85rem 1.15rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.45;
+    display: none;
+}
+
+.btn-pay-now {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-shadow: 0 4px 14px rgba(123, 63, 75, 0.25);
+    transition: background-color 0.15s, transform 0.1s;
+    font-family: inherit;
+}
+
+.btn-pay-now:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.btn-pay-now:active {
+    transform: scale(0.99);
+}
+
+.checkout-encrypted-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-size: 0.76rem;
+    color: var(--color-muted-rose);
+    margin-top: -0.25rem;
+}
+
+/* ==============================================================================
+   MODAL & TOAST NOTIFICATION
+   ============================================================================== */
+.store-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(41, 37, 37, 0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 1.5rem;
+    backdrop-filter: blur(4px);
+}
+
+.store-modal-content {
+    background-color: var(--color-card);
+    border-radius: 16px;
+    max-width: 620px;
+    width: 100%;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    animation: modalPop 0.2s ease-out;
+}
+
+@keyframes modalPop {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.modal-header h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.btn-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+}
+
+.modal-body {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.modal-product-img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    border-top: 1px solid var(--color-border);
+    background-color: #FAF5ED;
+}
+
+/* Toast Notification */
+.store-toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.store-toast {
+    background-color: #292525;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 0.85rem 1.25rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s ease-out;
+}
+
+.store-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.store-toast.toast-success .toast-dot {
+    background-color: #48BB78;
+}
+
+.store-toast.toast-warning .toast-dot {
+    background-color: #ECC94B;
+}
+
+.store-toast.toast-info .toast-dot {
+    background-color: #63B3ED;
+}
+
+.toast-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}

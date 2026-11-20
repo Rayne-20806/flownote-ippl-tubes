@@ -1,11 +1,42 @@
-<!--
-  FlowNote v2.0 - Component: Top Navigation Bar
-  Menampilkan identitas aplikasi, search bar instan (UC-04), dan profil pengguna
--->
-<header class="top-navbar">
-    <div class="navbar-brand">FlowNote v2.0</div>
-    <div class="navbar-search">
-        <input type="text" placeholder="Cari catatan, konten, atau tag...">
+<!-- ==============================================================================
+     FlowNote v2.0 - Component: Top Navbar Modular (navbar.html)
+     Standardisasi Navigasi Atas, Search Global & Profil Pengguna (CR-07)
+     ============================================================================== -->
+<header class="dashboard-topbar" aria-label="Topbar Global">
+    <!-- Kolom Pencarian Global (Smart Search Bar) -->
+    <div class="topbar-search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" placeholder="Cari catatan, tag, atau dokumen..." aria-label="Cari Dokumen">
     </div>
-    <div class="navbar-user">Profil</div>
+
+    <!-- Ikon Utilitas Kanan: Bantuan, Notifikasi, dan Avatar Profil -->
+    <div class="topbar-actions">
+        <!-- 1. Ikon Bantuan (?) -->
+        <button class="topbar-icon-btn" type="button" aria-label="Bantuan" title="Pusat Bantuan & Dokumentasi">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+        </button>
+
+        <!-- 2. Ikon Notifikasi (Lonceng) -->
+        <button class="topbar-icon-btn" type="button" aria-label="Notifikasi" title="Notifikasi Akademik">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+        </button>
+
+        <!-- 3. Avatar Profil Bulat Solid Burgundy -->
+        <a href="/logout" title="Akun: {{ session.user.namaLengkap if session.user else 'Pengguna' }} (Klik untuk Keluar / Logout)" class="topbar-avatar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+        </a>
+    </div>
 </header>

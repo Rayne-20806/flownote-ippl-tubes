@@ -1,19 +1,365 @@
-<!--
-  FlowNote v2.0 - Boundary (Antarmuka): Katalog Digital Store (UC-09)
-  Antarmuka etalase produk template planner, filter kategori, dan modal detail produk
--->
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Digital Store - FlowNote v2.0</title>
-    <link rel="stylesheet" href="/static/css/main.css">
-</head>
-<body>
-    <main class="store-container">
-        <h2>Katalog Template Digital</h2>
-    </main>
-    <script src="/static/js/main.js"></script>
-</body>
-</html>
+{% extends "base.html" %}
+{% set active_page = 'store' %}
+
+{% block title %}Digital Store - FlowNote v2.0{% endblock %}
+
+{% block extra_css %}
+<!-- Stylesheet Khusus Modul Store & PoS -->
+<link rel="stylesheet" href="/static/css/store.css">
+{% endblock %}
+
+{% block content %}
+<main class="store-content">
+
+    <!-- 1. Header Judul & Widget Keranjang Kanan Atas -->
+    <div class="store-header-row">
+        <div class="store-header-left">
+            <div class="store-title-wrap">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+                <h1 class="store-title">Digital Store</h1>
+            </div>
+            <p class="store-subtitle">Tingkatkan produktivitas dengan template premium pilihan.</p>
+        </div>
+
+        <!-- Widget Keranjang Belanja -->
+        <a href="/store/cart" class="cart-header-widget" id="cartHeaderWidget" title="Lihat Keranjang Belanja">
+            <div class="cart-widget-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+                <span class="cart-badge-count" id="cartWidgetCount">2</span>
+            </div>
+            <div class="cart-widget-texts">
+                <span class="cart-widget-label">KERANJANG</span>
+                <span class="cart-widget-val" id="cartWidgetText">2 Template • Rp 69.000</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- 2. Panel Pencarian & Filter Kategori (Realtime & Defensive) -->
+    <section class="store-filter-panel" aria-label="Filter Katalog">
+        <!-- Banner Error Defensive Uji Negatif -->
+        <div id="searchDefensiveError" class="defensive-error-banner" role="alert">
+            Input pencarian mengandung karakter tidak diizinkan.
+        </div>
+
+        <div class="filter-inputs-row">
+            <!-- Kolom Input Pencarian -->
+            <div class="store-search-field">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="storeSearchInput" placeholder="Cari template planner, resume, jurnal skripsi..." autocomplete="off">
+            </div>
+
+            <!-- Dropdown Kategori -->
+            <select id="categoryFilterSelect" class="store-select-dropdown" aria-label="Pilih Kategori">
+                <option value="all">Semua Kategori</option>
+                <option value="Academic Planner">Academic Planner</option>
+                <option value="Research & Thesis">Research & Thesis</option>
+                <option value="Habit & Productivity">Habit & Productivity</option>
+                <option value="Financial Tracker">Financial Tracker</option>
+                <option value="Lab Notebooks">Lab Notebooks</option>
+            </select>
+
+            <!-- Dropdown Urutan -->
+            <select id="sortFilterSelect" class="store-select-dropdown" aria-label="Urutkan Produk">
+                <option value="popular">Urutkan: Terpopuler</option>
+                <option value="rating">Rating Tertinggi</option>
+                <option value="price-low">Harga: Rendah ke Tinggi</option>
+                <option value="price-high">Harga: Tinggi ke Rendah</option>
+            </select>
+        </div>
+
+        <!-- Barisan Chip Kategori -->
+        <div class="filter-chips-row">
+            <button type="button" class="filter-chip active" data-category="all">Semua (24)</button>
+            <button type="button" class="filter-chip" data-category="Academic Planner">Academic Planner</button>
+            <button type="button" class="filter-chip" data-category="Research & Thesis">Research & Thesis</button>
+            <button type="button" class="filter-chip" data-category="Habit & Productivity">Habit & Productivity</button>
+            <button type="button" class="filter-chip" data-category="Financial Tracker">Financial Tracker</button>
+            <button type="button" class="filter-chip" data-category="Lab Notebooks">Lab Notebooks</button>
+        </div>
+    </section>
+
+    <!-- 3. Grid Katalog Produk (6 Item Layout 3x2) -->
+    <section class="product-catalog-grid" id="productCatalogGrid" aria-label="Daftar Template Digital">
+        <!-- 1. Ultimate Student Planner 2026 -->
+        <article class="product-card">
+            <div class="product-thumb-wrapper" onclick="openProductDetailModal('PRD001')">
+                <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80" alt="Ultimate Student Planner 2026" class="product-img">
+                <span class="product-badge badge-hot">Terlaris #1</span>
+            </div>
+            <div class="product-body">
+                <div class="product-author-row">
+                    <span class="product-author">FlowNote Official</span>
+                    <div class="product-rating">
+                        <span class="star-icon">★</span>
+                        <span class="rating-num">4.9</span>
+                        <span class="review-count">(142)</span>
+                    </div>
+                </div>
+                <h3 class="product-title" onclick="openProductDetailModal('PRD001')" title="Ultimate Student Planner 2026">Ultimate Student Planner...</h3>
+                <p class="product-desc">Sistem manajemen perkuliahan terintegrasi: jadwal mata kuliah, target IPK, pelacak tugas, dan kalender ujian terpadu.</p>
+                <div class="product-footer">
+                    <div class="product-price-box">
+                        <span class="price-label">HARGA</span>
+                        <span class="price-value">Rp 45.000</span>
+                    </div>
+                    <button type="button" class="btn-add-cart" onclick="addToCartHandler('PRD001')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                        <span>+ Tambah</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+
+        <!-- 2. Sistem Manajemen Skripsi & Riset -->
+        <article class="product-card">
+            <div class="product-thumb-wrapper" onclick="openProductDetailModal('PRD002')">
+                <img src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=600&q=80" alt="Sistem Manajemen Skripsi & Riset" class="product-img">
+                <span class="product-badge badge-academic">Akademik</span>
+            </div>
+            <div class="product-body">
+                <div class="product-author-row">
+                    <span class="product-author">Riset Lab Civitas</span>
+                    <div class="product-rating">
+                        <span class="star-icon">★</span>
+                        <span class="rating-num">4.8</span>
+                        <span class="review-count">(89)</span>
+                    </div>
+                </div>
+                <h3 class="product-title" onclick="openProductDetailModal('PRD002')" title="Sistem Manajemen Skripsi & Riset">Sistem Manajemen Skripsi &...</h3>
+                <p class="product-desc">Kanban penulisan Bab 1–5, database sitasi Mendeley/Zotero terpadu, tracker revisi pembimbing, dan draft naskah.</p>
+                <div class="product-footer">
+                    <div class="product-price-box">
+                        <span class="price-label">HARGA</span>
+                        <span class="price-value">Rp 35.000</span>
+                    </div>
+                    <button type="button" class="btn-add-cart" onclick="addToCartHandler('PRD002')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                        <span>+ Tambah</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+
+        <!-- 3. Cornell Note-Taking System Pro -->
+        <article class="product-card">
+            <div class="product-thumb-wrapper" onclick="openProductDetailModal('PRD003')">
+                <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=600&q=80" alt="Cornell Note-Taking System Pro" class="product-img">
+                <span class="product-badge badge-free">Gratis</span>
+            </div>
+            <div class="product-body">
+                <div class="product-author-row">
+                    <span class="product-author">FlowNote Community</span>
+                    <div class="product-rating">
+                        <span class="star-icon">★</span>
+                        <span class="rating-num">4.7</span>
+                        <span class="review-count">(310)</span>
+                    </div>
+                </div>
+                <h3 class="product-title" onclick="openProductDetailModal('PRD003')" title="Cornell Note-Taking System Pro">Cornell Note-Taking System...</h3>
+                <p class="product-desc">Template metode Cornell digital dengan auto-summary index, blok kata kunci terstandar, dan review mingguan.</p>
+                <div class="product-footer">
+                    <div class="product-price-box">
+                        <span class="price-label">HARGA</span>
+                        <span class="price-value price-free">Gratis</span>
+                    </div>
+                    <button type="button" class="btn-download-template" onclick="downloadFreeTemplate('PRD003')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        <span>Unduh Template</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+
+        <!-- 4. Deep Work & Focus Routine Hub -->
+        <article class="product-card">
+            <div class="product-thumb-wrapper" onclick="openProductDetailModal('PRD004')">
+                <img src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=600&q=80" alt="Deep Work & Focus Routine Hub" class="product-img">
+                <span class="product-badge badge-recommend">Rekomendasi</span>
+            </div>
+            <div class="product-body">
+                <div class="product-author-row">
+                    <span class="product-author">FlowNote Official</span>
+                    <div class="product-rating">
+                        <span class="star-icon">★</span>
+                        <span class="rating-num">4.9</span>
+                        <span class="review-count">(67)</span>
+                    </div>
+                </div>
+                <h3 class="product-title" onclick="openProductDetailModal('PRD004')" title="Deep Work & Focus Routine Hub">Deep Work & Focus Routine...</h3>
+                <p class="product-desc">Optimalkan sesi belajar maraton dengan time-blocking 90 menit, log distraksi, analisis energi harian, dan statistik.</p>
+                <div class="product-footer">
+                    <div class="product-price-box">
+                        <span class="price-label">HARGA</span>
+                        <span class="price-value">Rp 24.000</span>
+                    </div>
+                    <button type="button" class="btn-add-cart" onclick="addToCartHandler('PRD004')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                        <span>+ Tambah</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+
+        <!-- 5. Lab Logbook & Scientific Notebook -->
+        <article class="product-card">
+            <div class="product-thumb-wrapper" onclick="openProductDetailModal('PRD005')">
+                <img src="https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=600&q=80" alt="Lab Logbook & Scientific Notebook" class="product-img">
+                <span class="product-badge badge-science">Sains & Riset</span>
+            </div>
+            <div class="product-body">
+                <div class="product-author-row">
+                    <span class="product-author">Dr. Hendra & Team</span>
+                    <div class="product-rating">
+                        <span class="star-icon">★</span>
+                        <span class="rating-num">4.6</span>
+                        <span class="review-count">(45)</span>
+                    </div>
+                </div>
+                <h3 class="product-title" onclick="openProductDetailModal('PRD005')" title="Lab Logbook & Scientific Notebook">Lab Logbook & Scientific...</h3>
+                <p class="product-desc">Protokol eksperimen terstandar, lembar observasi data kuantitatif, kalkulasi error statistik, dan catatan reagen.</p>
+                <div class="product-footer">
+                    <div class="product-price-box">
+                        <span class="price-label">HARGA</span>
+                        <span class="price-value">Rp 30.000</span>
+                    </div>
+                    <button type="button" class="btn-add-cart" onclick="addToCartHandler('PRD005')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                        <span>+ Tambah</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+
+        <!-- 6. Master Scholarship & Grant Tracker -->
+        <article class="product-card">
+            <div class="product-thumb-wrapper" onclick="openProductDetailModal('PRD006')">
+                <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=600&q=80" alt="Master Scholarship & Grant Tracker" class="product-img">
+                <span class="product-badge badge-scholarship">Beasiswa</span>
+            </div>
+            <div class="product-body">
+                <div class="product-author-row">
+                    <span class="product-author">EduAmbassador</span>
+                    <div class="product-rating">
+                        <span class="star-icon">★</span>
+                        <span class="rating-num">4.8</span>
+                        <span class="review-count">(112)</span>
+                    </div>
+                </div>
+                <h3 class="product-title" onclick="openProductDetailModal('PRD006')" title="Master Scholarship & Grant Tracker">Master Scholarship & Grant...</h3>
+                <p class="product-desc">Database beasiswa internasional (LPDP, Chevening, Fulbright), matrik esai, jadwal deadline, dan formulir aplikasi.</p>
+                <div class="product-footer">
+                    <div class="product-price-box">
+                        <span class="price-label">HARGA</span>
+                        <span class="price-value">Rp 29.000</span>
+                    </div>
+                    <button type="button" class="btn-add-cart" onclick="addToCartHandler('PRD006')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                        <span>+ Tambah</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <!-- 4. Baris Navigasi Halaman (Pagination) -->
+    <div class="pagination-row">
+        <span>Menampilkan 1 – 6 dari 24 template digital terverifikasi</span>
+        <div class="pagination-ctrls">
+            <button type="button" class="page-btn" aria-label="Halaman Sebelumnya">&lt;</button>
+            <button type="button" class="page-btn active">1</button>
+            <button type="button" class="page-btn">2</button>
+            <button type="button" class="page-btn">3</button>
+            <button type="button" class="page-btn">4</button>
+            <button type="button" class="page-btn" aria-label="Halaman Berikutnya">&gt;</button>
+        </div>
+    </div>
+
+    <!-- 5. Tiga Kolom Info Fitur & Keamanan di Bagian Bawah -->
+    <section class="store-info-section" aria-label="Keunggulan Template FlowNote">
+        <div class="store-info-card">
+            <div class="store-info-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+            </div>
+            <div class="store-info-texts">
+                <h4>Langsung Tersinkron</h4>
+                <p>Satu klik instalasi langsung masuk ke direktori Notebook FlowNote Anda tanpa unduhan manual.</p>
+            </div>
+        </div>
+
+        <div class="store-info-card">
+            <div class="store-info-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+            </div>
+            <div class="store-info-texts">
+                <h4>Lisensi Resmi</h4>
+                <p>Hak penggunaan akademis seumur hidup untuk riset pribadi, skripsi, dan kolaborasi laboratorium.</p>
+            </div>
+        </div>
+
+        <div class="store-info-card">
+            <div class="store-info-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 14 14"></polyline>
+                </svg>
+            </div>
+            <div class="store-info-texts">
+                <h4>Pembaruan Gratis</h4>
+                <p>Menerima revisi struktur format dan penyesuaian regulasi pedoman akademik berkala secara otomatis.</p>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_modal %}
+<!-- Modal Detail Produk (UC-09) -->
+<div class="store-modal-backdrop" id="productDetailModal" role="dialog" aria-modal="true" aria-labelledby="modalProductTitle">
+    <div class="store-modal-content">
+        <div class="modal-header">
+            <h3 id="modalProductTitle">Detail Template Digital</h3>
+            <button type="button" class="btn-modal-close" onclick="closeProductModal()" aria-label="Tutup Modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <img id="modalProductImg" src="" alt="Pratinjau Template" class="modal-product-img">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span id="modalProductCategory" class="cart-cat-badge">Academic</span>
+                <span id="modalProductRating" style="font-weight: 700; color: #D97706;">★ 4.9</span>
+            </div>
+            <span id="modalProductAuthor" style="font-size: 0.85rem; color: var(--color-muted-rose);"></span>
+            <p id="modalProductDesc" style="font-size: 0.92rem; color: var(--color-text); line-height: 1.5;"></p>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--color-border); padding-top: 0.75rem;">
+                <span style="font-size: 0.85rem; color: var(--color-muted-rose); font-weight: 600;">Investasi Akademik:</span>
+                <span id="modalProductPrice" style="font-size: 1.4rem; font-weight: 800; color: var(--color-burgundy);">Rp 0</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-download-template" onclick="closeProductModal()">Batal</button>
+            <button type="button" class="btn-add-cart" id="modalAddToCartBtn">+ Tambah ke Keranjang</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script Logika Store & PoS -->
+<script src="/static/js/store_pos.js"></script>
+{% endblock %}

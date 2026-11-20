@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FlowNote v2.0{% endblock %}</title>
+
+    <!-- CSS Tema Resmi & Layout Standar Terpadu (CR-07) -->
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+
+    <!-- CSS Tambahan Khusus Modul Halaman -->
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="flownote-app-body {% block body_class %}{% endblock %}">
+
+    <!-- 1. Komponen Sidebar Modular Tunggal (250px) -->
+    {% include "components/sidebar.html" %}
+
+    <!-- 2. Area Konten Kanan -->
+    <div class="dashboard-main-area">
+        <!-- Top Navbar Modular Tunggal (72px) -->
+        {% include "components/navbar.html" %}
+
+        <!-- Konten Utama Halaman -->
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Modal Dialog Tambahan -->
+    {% block extra_modal %}{% endblock %}
+
+    <!-- Script JavaScript Tambahan -->
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>

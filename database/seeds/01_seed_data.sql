@@ -8,6 +8,7 @@
 -- CATATAN TESTING PEKAN 6: Seluruh akun dummy di bawah ini menggunakan password plaintext standar: "password123"
 -- Hash Bcrypt valid (12 rounds): $2b$12$uUfFiXMZxp97NwlSwOLtiencZnbPQwfIlUqkahSWS2LijqecSKGMy
 INSERT INTO Pengguna (idPengguna, namaLengkap, email, passwordHash, tipeAkun) VALUES
+('ADM001', 'Administrator FlowNote', 'admin@flownote.ac.id', '$2b$12$uUfFiXMZxp97NwlSwOLtiencZnbPQwfIlUqkahSWS2LijqecSKGMy', 'Admin'),
 ('USR001', 'Ryan Muhamad Saputra', 'ryan@telkomuniversity.ac.id', '$2b$12$uUfFiXMZxp97NwlSwOLtiencZnbPQwfIlUqkahSWS2LijqecSKGMy', 'Mahasiswa'),
 ('USR002', 'Rizky Al Kahfi', 'rizky@telkomuniversity.ac.id', '$2b$12$uUfFiXMZxp97NwlSwOLtiencZnbPQwfIlUqkahSWS2LijqecSKGMy', 'Mahasiswa'),
 ('USR003', 'Dwi Rahayu Putra', 'dwi@telkomuniversity.ac.id', '$2b$12$uUfFiXMZxp97NwlSwOLtiencZnbPQwfIlUqkahSWS2LijqecSKGMy', 'Mahasiswa'),
@@ -22,8 +23,9 @@ INSERT INTO MahasiswaDosen (idPengguna, idNotebook, prodi) VALUES
 ('USR004', 'NB004', 'S1 Sistem Informasi'),
 ('USR005', 'NB005', 'S1 Informatika');
 
--- 3. Insert Data Dummy: Admin (5 Records, FK -> Pengguna.idPengguna)
+-- 3. Insert Data Dummy: Admin (FK -> Pengguna.idPengguna)
 INSERT INTO Admin (idPengguna, kodeAkses, terakhirLogin) VALUES
+('ADM001', 'ADM-ROOT-001', '2026-10-25 08:00:00'),
 ('USR001', 'ADM-KEY-109', '2026-10-25 08:30:00'),
 ('USR002', 'ADM-KEY-104', '2026-10-25 09:15:00'),
 ('USR003', 'ADM-KEY-094', '2026-10-24 14:20:00'),

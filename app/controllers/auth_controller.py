@@ -165,8 +165,11 @@ auth_controller = AuthController()
 
 @auth_bp.route('/', methods=['GET'])
 def index():
-    """Halaman root dialihkan ke halaman login atau dashboard."""
+    """Halaman root dialihkan ke halaman login, dashboard, atau admin store sesuai role."""
     if 'user' in session:
+        user_type = str(session['user'].get('tipeAkun', '')).strip().lower()
+        if user_type == 'admin':
+            return redirect('/admin/store')
         return redirect(url_for('auth.dashboard'))
     return redirect(url_for('auth.login'))
 
@@ -176,10 +179,13 @@ def login():
     """
     Rute autentikasi Login Pengguna (UC-02).
     GET  : Menampilkan halaman antarmuka formulir Login.
-    POST : Menangkap input, validasi kredensial via DB MySQL, dan redirect ke dashboard.
+    POST : Menangkap input, validasi kredensial via DB MySQL, dan redirect sesuai peran pengguna.
     """
     if request.method == 'GET':
         if 'user' in session:
+            user_type = str(session['user'].get('tipeAkun', '')).strip().lower()
+            if user_type == 'admin':
+                return redirect('/admin/store')
             return redirect(url_for('auth.dashboard'))
         return render_template('auth/login.html')
 
@@ -200,6 +206,9 @@ def login():
     if user:
         # Buat sesi login Flask
         session['user'] = user
+        user_type = str(user.get('tipeAkun', '')).strip().lower()
+        if user_type == 'admin':
+            return redirect('/admin/store')
         return redirect(url_for('auth.dashboard'))
     else:
         # Kembalikan pesan error persis sesuai panduan tugas ke antarmuka web
