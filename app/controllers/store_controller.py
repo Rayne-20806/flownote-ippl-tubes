@@ -67,3 +67,10 @@ def checkout():
     if 'user' not in session:
         return redirect(url_for('auth.login'))
     return render_template('store/checkout.html')
+
+@store_bp.route('/store/receipt', methods=['GET'])
+def receipt():
+    """Menampilkan halaman Konfirmasi Pembayaran & E-Receipt Resmi (UC-11)."""
+    if 'user' not in session:
+        return redirect(url_for('auth.login'))
+    return render_template('store/receipt.html')

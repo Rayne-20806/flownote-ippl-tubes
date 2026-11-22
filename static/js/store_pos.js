@@ -829,11 +829,36 @@ function initCheckoutPage() {
             }
 
             // VALIDASI LOLOS -> Proses Transaksi Berhasil
-            const invoiceId = 'INV-' + Math.floor(100000 + Math.random() * 900000);
+            const invoiceNumber = 'INV-FN-' + new Date().getFullYear() + '-' + Math.floor(100 + Math.random() * 900);
+            const trxId = 'TRX' + Math.floor(100 + Math.random() * 900);
             const totalData = calculateTotal();
-            openSuccessPaymentModal(invoiceId, totalData.total, selectedPaymentMethod);
+            
+            // Simpan detail order ke localStorage untuk halaman E-Receipt (UC-11)
+            const orderRecord = {
+                trxId: trxId,
+                invoiceNumber: invoiceNumber,
+                dateStr: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+                paymentMethod: (selectedPaymentMethod || 'qris').toUpperCase() + ' (Instan)',
+                items: cartItems.map(item => ({
+                    id: item.id,
+                    name: item.title,
+                    desc: item.desc || 'Modul Digital Akademik Terpadu • FlowNote Official',
+                    category: item.category || 'Academic',
+                    access: 'Aktif Permanen',
+                    price: item.price
+                })),
+                subtotal: totalData.subtotal,
+                discount: totalData.discount,
+                total: totalData.total,
+                voucherCode: totalData.discount > 0 ? (voucherInput && voucherInput.value.trim() ? voucherInput.value.trim().toUpperCase() : 'FLOWMAHASISWA10') : null
+            };
+            localStorage.setItem('flownote_last_order', JSON.stringify(orderRecord));
+
             FlowNoteCart.clear();
             sessionStorage.removeItem(SESSION_KEY);
+
+            // Arahkan langsung ke Halaman E-Receipt Resmi
+            window.location.href = '/store/receipt';
         });
     }
 
@@ -892,6 +917,120 @@ function showStoreNotification(message, type = 'info') {
     }, 3500);
 }
 
+// ==============================================================================
+// 4. LOGIKA HALAMAN E-RECEIPT (receipt.html - Ref Gambar 11.1)
+// ==============================================================================
+function initReceiptPage() {
+    const rawOrder = localStorage.getItem('flownote_last_order');
+    if (!rawOrder) return;
+
+    try {
+        const order = JSON.parse(rawOrder);
+        if (!order || !order.items) return;
+
+        // 1. Update Header & Metadata Strip
+        const badgeEl = document.getElementById('receiptInvoiceBadge');
+        if (badgeEl && order.invoiceNumber) badgeEl.textContent = order.invoiceNumber;
+
+        const trxEl = document.getElementById('receiptMetaTrxId');
+        if (trxEl && order.trxId) trxEl.textContent = order.trxId;
+
+        const waktuEl = document.getElementById('receiptMetaWaktu');
+        if (waktuEl && order.dateStr) waktuEl.textContent = order.dateStr;
+
+        const methodEl = document.getElementById('receiptMethodText');
+        if (methodEl && order.paymentMethod) methodEl.textContent = order.paymentMethod;
+
+        // 2. Render Tabel Item Pembelian
+        const tbody = document.getElementById('receiptItemsTbody');
+        if (tbody && order.items.length > 0) {
+            tbody.innerHTML = '';
+            order.items.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div class="invoice-item-cell">
+                            <div class="invoice-item-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                                </svg>
+                            </div>
+                            <div class="invoice-item-meta">
+                                <h4 class="invoice-item-name">${item.name}</h4>
+                                <span class="invoice-item-desc">${item.desc}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="cart-cat-badge">${item.category}</span></td>
+                    <td><span class="receipt-access-badge"><span class="receipt-dot-green"></span> ${item.access}</span></td>
+                    <td class="invoice-price-cell">${formatRupiah(item.price)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 3. Update Kalkulasi Invoice
+        const subtotalLabel = document.getElementById('receiptSubtotalLabel');
+        if (subtotalLabel) subtotalLabel.textContent = `Subtotal Produk (${order.items.length} Item)`;
+
+        const subtotalVal = document.getElementById('receiptSubtotalVal');
+        if (subtotalVal) subtotalVal.textContent = formatRupiah(order.subtotal);
+
+        const discountRow = document.getElementById('receiptDiscountRow');
+        const discountVal = document.getElementById('receiptDiscountVal');
+        const voucherTag = document.getElementById('receiptVoucherCodeTag');
+
+        if (order.discount && order.discount > 0) {
+            if (discountRow) discountRow.style.display = 'flex';
+            if (discountVal) discountVal.textContent = `- ${formatRupiah(order.discount)}`;
+            if (voucherTag) voucherTag.textContent = order.voucherCode || 'FLOWMAHASISWA10';
+        } else {
+            if (discountRow) discountRow.style.display = 'none';
+        }
+
+        const grandTotalVal = document.getElementById('receiptGrandTotalVal');
+        if (grandTotalVal) grandTotalVal.textContent = formatRupiah(order.total);
+
+        // 4. Update Sidebar Unlocked Modules
+        const readyBadge = document.getElementById('badgeReadyModulesCount');
+        if (readyBadge) readyBadge.textContent = `${order.items.length} Modul Siap Pakai`;
+
+        const unlockedList = document.getElementById('unlockedTemplatesList');
+        if (unlockedList && order.items.length > 0) {
+            unlockedList.innerHTML = '';
+            order.items.forEach(item => {
+                const a = document.createElement('a');
+                a.href = '/notebooks';
+                a.className = 'unlocked-template-item';
+                a.title = 'Buka di Folder Notebook';
+                a.innerHTML = `
+                    <div class="template-item-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                        <span class="template-name-truncate">${item.name}</span>
+                    </div>
+                    <span class="btn-open-workspace">Buka &rarr;</span>
+                `;
+                unlockedList.appendChild(a);
+            });
+        }
+    } catch (e) {
+        console.warn('Gagal membaca data pesanan terakhir:', e);
+    }
+}
+
+// Handler Aksi E-Receipt
+window.handleDownloadInvoicePDF = function() {
+    window.print();
+};
+
+window.handleResendEmail = function() {
+    showStoreNotification('Salinan resmi E-Receipt (PDF) dan kode lisensi berhasil dikirim ulang ke email sivitas akademika Anda.', 'success');
+};
+
 // Inisialisasi Otomatis Berdasarkan Elemen yang Ada di Halaman
 function bootStoreModule() {
     if (document.getElementById('productCatalogGrid')) {
@@ -902,6 +1041,9 @@ function bootStoreModule() {
     }
     if (document.getElementById('btnPayNow')) {
         initCheckoutPage();
+    }
+    if (document.getElementById('receiptInvoiceContainer')) {
+        initReceiptPage();
     }
 }
 

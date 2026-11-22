@@ -228,6 +228,8 @@ body.admin-body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-width: 0;
+    width: calc(100% - var(--admin-sidebar-width));
 }
 
 .admin-topbar {
@@ -361,6 +363,10 @@ body.admin-body {
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
 }
 
 /* Header Halaman & Tombol Aksi */
@@ -1005,4 +1011,398 @@ body.admin-body {
 
 .admin-toast.toast-error {
     border-left: 4px solid var(--color-error);
+}
+
+/* ==============================================================================
+   7. MANAJEMEN DATABASE MYSQL & BACKUP RECOVERY (UC-14)
+   Ref Desain: Gambar 13.1 FlowNote Admin v2.0
+   ============================================================================== */
+
+/* Banner Status Pencadangan Sukses Terakhir */
+.admin-banner-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.15rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    box-shadow: 0 1px 3px rgba(41, 37, 37, 0.02);
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.admin-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.admin-banner-icon-wrap {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.admin-banner-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.admin-banner-label {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    font-weight: 500;
+}
+
+.admin-banner-value {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--color-text);
+    font-family: 'Inter', monospace;
+}
+
+.admin-badge-success {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background-color: #E8F5E9;
+    color: #2E7D32;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid #C8E6C9;
+}
+
+.admin-badge-dot-green {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #2E7D32;
+}
+
+/* 2-Kolom Grid: Cadangkan & Pulihkan Database */
+.admin-db-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: stretch;
+    width: 100%;
+}
+
+@media (max-width: 1024px) {
+    .admin-db-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.admin-db-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.25rem;
+    box-shadow: 0 1px 3px rgba(41, 37, 37, 0.02);
+    min-width: 0;
+}
+
+.admin-db-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.admin-db-card-title-group h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.35rem;
+}
+
+.admin-db-card-title-group p {
+    font-size: 0.84rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+}
+
+.admin-db-card-icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.admin-db-status-bar {
+    background-color: #FFF9F7;
+    border: 1px solid #EFE4D9;
+    border-radius: 8px;
+    padding: 0.65rem 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.admin-db-desc-text {
+    font-size: 0.83rem;
+    color: var(--color-muted-rose);
+    line-height: 1.5;
+}
+
+/* Dropzone */
+.admin-dropzone {
+    border: 2px dashed rgba(123, 63, 75, 0.35);
+    background-color: #FFFAF8;
+    border-radius: 10px;
+    padding: 1.75rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s, transform 0.1s;
+    gap: 0.5rem;
+}
+
+.admin-dropzone:hover,
+.admin-dropzone.dragover {
+    border-color: var(--color-burgundy);
+    background-color: #FFF5F2;
+}
+
+.admin-dropzone-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.25rem;
+}
+
+.admin-dropzone-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.admin-dropzone-sub {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+.admin-file-selected-box {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.65rem 0.95rem;
+    font-size: 0.82rem;
+    margin-top: 0.85rem;
+}
+
+.admin-db-error-alert {
+    display: none;
+    background-color: #FFF5F6;
+    border: 1px solid var(--color-error);
+    color: var(--color-error);
+    padding: 0.65rem 0.95rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-top: 0.85rem;
+}
+
+.btn-admin-outline-burgundy {
+    background-color: transparent;
+    border: 1.5px solid var(--color-burgundy);
+    color: var(--color-burgundy);
+    border-radius: 8px;
+    padding: 0.85rem 1.25rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    width: 100%;
+    font-family: inherit;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.btn-admin-outline-burgundy:hover {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+}
+
+.btn-admin-full-burgundy {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.85rem 1.25rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    width: 100%;
+    font-family: inherit;
+    transition: background-color 0.15s;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.2);
+}
+
+.btn-admin-full-burgundy:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+/* Seksi Riwayat Eksekusi Backup Server */
+.admin-history-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.65rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    box-shadow: 0 1px 3px rgba(41, 37, 37, 0.02);
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.admin-history-title-group h2 {
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.25rem;
+}
+
+.admin-history-title-group p {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+}
+
+.admin-count-pill {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    padding: 0.3rem 0.85rem;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.admin-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.admin-db-table {
+    width: 100%;
+    min-width: 600px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.86rem;
+}
+
+.admin-db-table thead th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--color-muted-rose);
+    text-transform: uppercase;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.admin-db-table tbody tr {
+    border-bottom: 1px solid var(--color-border);
+    transition: background-color 0.15s;
+}
+
+.admin-db-table tbody tr:hover {
+    background-color: #FAF5EE;
+}
+
+.admin-db-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.admin-db-table td {
+    padding: 1rem;
+    vertical-align: middle;
+    color: var(--color-text);
+}
+
+.admin-filename-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: 'Inter', monospace;
+    font-weight: 600;
+}
+
+.admin-filename-cell svg {
+    color: var(--color-muted-rose);
+    flex-shrink: 0;
+}
+
+.btn-table-download {
+    background: transparent;
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: inherit;
+    transition: all 0.15s;
+}
+
+.btn-table-download:hover {
+    border-color: var(--color-burgundy);
+    color: var(--color-burgundy);
+    background-color: var(--color-badge-beige);
 }

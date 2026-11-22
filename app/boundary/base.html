@@ -9,6 +9,18 @@
     <link rel="stylesheet" href="/static/css/theme.css">
     <link rel="stylesheet" href="/static/css/layout.css">
 
+    <!-- Script Inisialisasi Tema Instan (Dark/Light Mode Prevention of FOUC) -->
+    <script>
+        (function() {
+            try {
+                var savedTheme = localStorage.getItem('flownote_theme');
+                if (savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <!-- CSS Tambahan Khusus Modul Halaman -->
     {% block extra_css %}{% endblock %}
 </head>
@@ -26,8 +38,21 @@
         {% block content %}{% endblock %}
     </div>
 
+    <!-- Modal Global: Buat Catatan Baru (UC-02.1) -->
+    {% include "components/modal_create_note.html" %}
+
+    <!-- Modal Global: Bagikan Catatan (UC-13) -->
+    {% include "components/modal_share.html" %}
+
     <!-- Modal Dialog Tambahan -->
     {% block extra_modal %}{% endblock %}
+
+    <!-- Script Global Modul Notebooks & Modal -->
+    <script src="/static/js/notebooks.js"></script>
+    <!-- Script Global Bagikan Catatan & Komunitas -->
+    <script src="/static/js/community_share.js"></script>
+    <!-- Script Global Popover Notifikasi Topbar -->
+    <script src="/static/js/notifications.js"></script>
 
     <!-- Script JavaScript Tambahan -->
     {% block extra_js %}{% endblock %}

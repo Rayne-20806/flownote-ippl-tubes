@@ -1,0 +1,666 @@
+/* ==============================================================================
+   FlowNote v2.0 - Stylesheet Modul Komunitas & Teman (community.css)
+   Ref Desain: Gambar 10.1 (Figma & SKPL Bab 4.1 UC-12)
+   Standar Design System: theme.css, layout.css, Inter & Newsreader
+   ============================================================================== */
+
+.community-main-area {
+    padding: 2rem 2.25rem 3.5rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+/* Header Komunitas & Teman */
+.community-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.community-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.community-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.community-title-icon {
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+}
+
+.community-page-title {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.community-subtitle {
+    font-size: 0.88rem;
+    color: var(--color-muted-rose);
+    margin: 0;
+}
+
+.community-sso-badge {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    border-radius: 20px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.community-sso-badge svg {
+    color: #2E7D32;
+}
+
+/* Toolbar Search & Add Friend */
+.community-toolbar-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+}
+
+.community-search-box {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.65rem 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.community-search-box:focus-within {
+    border-color: var(--color-burgundy);
+    box-shadow: 0 0 0 3px rgba(123, 63, 75, 0.08);
+}
+
+.community-search-box svg {
+    color: var(--color-muted-rose);
+    flex-shrink: 0;
+}
+
+.community-search-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    width: 100%;
+    font-family: inherit;
+}
+
+.btn-add-friend-community {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 0.7rem 1.25rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.2);
+    transition: background-color 0.15s;
+    white-space: nowrap;
+}
+
+.btn-add-friend-community:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+/* Split Layout 2 Kolom */
+.community-split-layout {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    align-items: start;
+    width: 100%;
+}
+
+/* Kolom Kiri: Permintaan Pertemanan */
+.community-requests-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.requests-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.35rem;
+}
+
+.requests-card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.requests-count-badge {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.2rem 0.65rem;
+    border-radius: 12px;
+}
+
+.requests-card-sub {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+    margin: 0 0 1.25rem;
+}
+
+/* Card Single Request (Dwi Rahayu) */
+.request-item-card {
+    background-color: #FFFCF9;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1.15rem;
+    margin-bottom: 1.25rem;
+    transition: border-color 0.15s;
+}
+
+.request-item-card:hover {
+    border-color: var(--color-warm-beige);
+}
+
+.request-top-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.request-avatar-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: #F8EDED;
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.request-info-meta {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.request-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.request-user-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.request-time-ago {
+    font-size: 0.74rem;
+    color: var(--color-muted-rose);
+}
+
+.request-handle-prodi {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+.request-extra-tag {
+    font-size: 0.76rem;
+    color: var(--color-text);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+}
+
+.request-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+}
+
+.btn-request-accept {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s;
+}
+
+.btn-request-accept:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.btn-request-decline {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    border-radius: 8px;
+    padding: 0.55rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s;
+}
+
+.btn-request-decline:hover {
+    background-color: var(--color-badge-beige);
+}
+
+/* Info Box Keamanan Permintaan */
+.request-safety-box {
+    background-color: #FAF7F2;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid #2E7D32;
+    border-radius: 0 8px 8px 0;
+    padding: 0.75rem 0.85rem;
+    font-size: 0.78rem;
+    color: var(--color-text);
+    line-height: 1.45;
+}
+
+/* Kolom Kanan: Daftar Teman */
+.community-friends-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.friends-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 0.85rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.friends-card-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.friends-filter-tabs {
+    display: flex;
+    align-items: center;
+    background-color: var(--color-cream);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.2rem;
+}
+
+.btn-friends-tab {
+    background: transparent;
+    border: none;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-muted-rose);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.btn-friends-tab.active {
+    background-color: #FFFFFF;
+    color: var(--color-text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* List Teman */
+.friends-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-bottom: 1.5rem;
+}
+
+.friend-item-row {
+    background-color: #FFFCF9;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.85rem 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    transition: border-color 0.15s, transform 0.1s;
+}
+
+.friend-item-row:hover {
+    border-color: var(--color-warm-beige);
+    transform: translateY(-1px);
+}
+
+.friend-item-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.friend-avatar-wrap {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
+.friend-online-dot {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid #FFFFFF;
+}
+
+.friend-online-dot.online {
+    background-color: #2E7D32;
+}
+
+.friend-online-dot.offline {
+    background-color: #A0AEC0;
+}
+
+.friend-info-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.friend-display-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.friend-role-status {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+.friend-role-status .status-online-text {
+    color: #2E7D32;
+    font-weight: 600;
+}
+
+.friend-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+}
+
+.btn-share-with-friend {
+    background-color: #FAF4F4;
+    border: 1px solid #EAE0D5;
+    border-radius: 8px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-burgundy);
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.btn-share-with-friend:hover {
+    background-color: var(--color-badge-beige);
+    border-color: var(--color-burgundy);
+}
+
+.btn-friend-menu-tool {
+    background: transparent;
+    border: none;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    padding: 0.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.btn-friend-menu-tool:hover {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+}
+
+.friend-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 0.35rem;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    z-index: 10;
+    min-width: 140px;
+    display: none;
+}
+
+.friend-dropdown-menu.show {
+    display: block;
+}
+
+.friend-dropdown-item {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.82rem;
+    color: #C53030;
+    background: transparent;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.friend-dropdown-item:hover {
+    background-color: #FFF5F5;
+}
+
+/* Info Box Baca Online di Bawah List Teman */
+.friends-readonly-info-box {
+    background-color: #FAF7F2;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.readonly-desc-text {
+    font-size: 0.8rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+}
+
+.readonly-preview-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.75rem 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.readonly-preview-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.readonly-preview-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.readonly-preview-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.readonly-preview-sub {
+    font-size: 0.74rem;
+    color: var(--color-muted-rose);
+}
+
+.readonly-badge-standard {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.15rem 0.55rem;
+    border-radius: 4px;
+}
+
+/* 3 Stat Cards di Bawah */
+.community-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+    width: 100%;
+}
+
+.community-stat-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.stat-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: #FAF4F4;
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.stat-info-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.stat-label-text {
+    font-size: 0.8rem;
+    color: var(--color-muted-rose);
+    font-weight: 500;
+}
+
+.stat-value-bold {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--color-text);
+}
+
+/* Responsiveness */
+@media (max-width: 1140px) {
+    .community-split-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .community-stats-grid {
+        grid-template-columns: 1fr;
+    }
+}

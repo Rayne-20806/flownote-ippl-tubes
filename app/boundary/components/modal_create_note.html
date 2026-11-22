@@ -1,0 +1,149 @@
+<!-- ==============================================================================
+     FlowNote v2.0 - Component: Modal Buat Catatan Baru (UC-02.1)
+     Ref Desain: Gambar 2.3 (Figma & SKPL Bab 4.1)
+     ============================================================================== -->
+<div id="modalCreateNote" class="flownote-modal-overlay" style="display: none;" onclick="handleOverlayClick(event)">
+    <div class="flownote-modal-card" role="dialog" aria-modal="true" aria-labelledby="modalCreateNoteTitle">
+        <!-- Tombol Tutup (X) -->
+        <button type="button" class="modal-close-btn" onclick="closeModalCreateNote()" aria-label="Tutup modal">&times;</button>
+
+        <!-- Header Modal -->
+        <div class="modal-header-block">
+            <h2 id="modalCreateNoteTitle" class="modal-title-serif">Buat Catatan Baru</h2>
+            <p class="modal-subtitle">Simpan ide, materi kuliah, atau draf riset baru Anda.</p>
+        </div>
+
+        <!-- Form Pembuatan Catatan -->
+        <form id="formCreateNote" onsubmit="handleCreateNoteSubmit(event)">
+            <!-- 1. Pilihan Lokasi Notebook -->
+            <div class="modal-form-group">
+                <label for="selectNoteNotebook" class="modal-form-label">LOKASI NOTEBOOK</label>
+                <div class="modal-select-wrapper">
+                    <select id="selectNoteNotebook" class="modal-select-folder">
+                        <option value="kuliah" selected>📁 Kuliah</option>
+                        <option value="tugas">📁 Tugas</option>
+                        <option value="project">📁 Project</option>
+                        <option value="pribadi">📁 Pribadi</option>
+                        <option value="riset-skripsi">📁 Riset Skripsi</option>
+                        <option value="organisasi-kampus">📁 Organisasi Kampus</option>
+                    </select>
+                    <span class="select-chevron-icon">▼</span>
+                </div>
+            </div>
+
+            <!-- 2. Input Judul Catatan -->
+            <div class="modal-form-group">
+                <label for="inputNoteTitle" class="modal-form-label">JUDUL CATATAN</label>
+                <input type="text" id="inputNoteTitle" class="modal-input-text" placeholder="Judul Catatan..." autocomplete="off" required>
+                <span class="modal-input-error-msg" id="noteTitleError" style="display: none;">Judul catatan wajib diisi minimal 3 karakter.</span>
+            </div>
+
+            <!-- 3. Pilihan Template (Opsional) -->
+            <div class="modal-form-group">
+                <div class="template-header-row">
+                    <span class="template-section-label">Gunakan Template (Opsional)</span>
+                    <span class="template-count-badge">2 Tersedia</span>
+                </div>
+
+                <div class="template-cards-grid">
+                    <!-- Template 1: Kertas Kosong (Default) -->
+                    <div class="template-choice-card selected" data-template-id="blank" onclick="selectNoteTemplate('blank', this)">
+                        <div class="template-card-badge-top">STANDAR</div>
+                        <div class="template-preview-box">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <line x1="10" y1="9" x2="8" y2="9"></line>
+                            </svg>
+                        </div>
+                        <div class="template-card-name">Kertas Kosong</div>
+                        <div class="template-card-footer">
+                            <span class="template-format">Format Polos</span>
+                            <span class="template-pill default">Default</span>
+                        </div>
+                    </div>
+
+                    <!-- Template 2: Ultimate Student Planner -->
+                    <div class="template-choice-card" data-template-id="academic" onclick="selectNoteTemplate('academic', this)">
+                        <div class="template-card-badge-top">ACADEMIC</div>
+                        <div class="template-preview-box template-preview-planner">
+                            <div class="mini-preview-art planner-art">
+                                <span class="mini-art-title">ACADEMIC 2026</span>
+                                <span class="mini-art-sub">PLANNER</span>
+                            </div>
+                        </div>
+                        <div class="template-card-name">Ultimate Student...</div>
+                        <div class="template-card-footer">
+                            <span class="template-format">PDF & Note</span>
+                            <span class="template-pill owned">Dimiliki</span>
+                        </div>
+                    </div>
+
+                    <!-- Template 3: Minimalist Thesis Tracker -->
+                    <div class="template-choice-card" data-template-id="thesis" onclick="selectNoteTemplate('thesis', this)">
+                        <div class="template-card-badge-top">RISET & SKRIPSI</div>
+                        <div class="template-preview-box template-preview-thesis">
+                            <div class="mini-preview-art thesis-art">
+                                <span class="mini-art-title">THESIS TRACKER</span>
+                                <span class="mini-art-sub">v2.4 • 78% Selesai</span>
+                            </div>
+                        </div>
+                        <div class="template-card-name">Minimalist Thesis...</div>
+                        <div class="template-card-footer">
+                            <span class="template-format">Bab I - V & Sitasi</span>
+                            <span class="template-pill owned">Dimiliki</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tautan ke Digital Store -->
+                <a href="/store" class="template-store-banner-link">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <path d="M16 10a4 4 0 0 1-8 0"></path>
+                    </svg>
+                    <span>Cari template planner lain di Digital Store &rarr;</span>
+                </a>
+            </div>
+
+            <!-- Footer Tombol Aksi -->
+            <div class="modal-footer-row">
+                <button type="button" class="btn-modal-cancel" onclick="closeModalCreateNote()">Batal</button>
+                <button type="submit" class="btn-modal-submit" id="btnSubmitNote">
+                    <span>+ Buat Catatan</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Dialog Pendukung: Tambah Folder Notebook Baru (UC-01) -->
+<div id="modalCreateFolder" class="flownote-modal-overlay" style="display: none;" onclick="handleOverlayClickFolder(event)">
+    <div class="flownote-modal-card modal-card-sm" role="dialog" aria-modal="true">
+        <button type="button" class="modal-close-btn" onclick="closeModalCreateFolder()">&times;</button>
+        <div class="modal-header-block">
+            <h2 class="modal-title-serif">Tambah Notebook Baru</h2>
+            <p class="modal-subtitle">Buat ruang folder untuk mengorganisir lembar catatan akademik.</p>
+        </div>
+        <form id="formCreateFolder" onsubmit="handleCreateFolderSubmit(event)">
+            <div class="modal-form-group">
+                <label for="inputFolderName" class="modal-form-label">NAMA FOLDER NOTEBOOK</label>
+                <input type="text" id="inputFolderName" class="modal-input-text" placeholder="Contoh: Pemrograman Web, Metodologi Riset..." required>
+                <span class="modal-input-error-msg" id="folderNameError" style="display: none;">Nama folder wajib diisi.</span>
+            </div>
+            <div class="modal-footer-row">
+                <button type="button" class="btn-modal-cancel" onclick="closeModalCreateFolder()">Batal</button>
+                <button type="submit" class="btn-modal-submit">+ Buat Folder</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Toast Notifikasi Sukses FlowNote -->
+<div id="flownoteToast" class="flownote-toast-box" style="display: none;">
+    <span class="toast-icon">✓</span>
+    <span class="toast-message" id="toastMessage">Operasi berhasil.</span>
+</div>

@@ -1,0 +1,1250 @@
+/* ==============================================================================
+   FlowNote v2.0 - Stylesheet Modul Planner (planner.css)
+   Mencakup Halaman To-Do List (UC-06) & Kalender Agenda (UC-07)
+   Standar Design System: theme.css, layout.css, Inter & Newsreader
+   ============================================================================== */
+
+/* --- WRAPPER UTAMA MODUL PLANNER --- */
+.planner-main-area {
+    padding: 2rem 2.25rem 3.5rem;
+    max-width: 1400px;
+    width: 100%;
+}
+
+/* ==============================================================================
+   BAGIAN 1: TO-DO LIST (UC-06) - Ref Desain Gambar 4.1
+   ============================================================================== */
+
+/* Header Card To-Do */
+.todo-header-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 6px rgba(41, 37, 37, 0.03);
+}
+
+.todo-header-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.todo-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.todo-title-icon {
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+}
+
+.todo-page-title {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.todo-badge-semester {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.65rem;
+    border-radius: 20px;
+}
+
+.todo-subtitle {
+    font-size: 0.88rem;
+    color: var(--color-muted-rose);
+    margin: 0;
+}
+
+.todo-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.btn-todo-tool {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.55rem 0.95rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-todo-tool:hover {
+    background-color: var(--color-badge-beige);
+    border-color: var(--color-warm-beige);
+}
+
+.btn-todo-tool.tool-danger:hover {
+    background-color: #FFF5F5;
+    color: #C53030;
+    border-color: #FEB2B2;
+}
+
+/* Layout Split: Kiri (Task List) & Kanan (Task Detail) */
+.todo-split-layout {
+    display: grid;
+    grid-template-columns: 1fr 410px;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+/* Progress Semester Card */
+.semester-progress-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.progress-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+}
+
+.progress-label-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.progress-dot-burgundy {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--color-burgundy);
+}
+
+.progress-stat-text {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-burgundy);
+}
+
+.progress-bar-track {
+    width: 100%;
+    height: 6px;
+    background-color: var(--color-border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background-color: var(--color-burgundy);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+/* Quick Add Task Bar */
+.todo-quick-add-bar {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.5rem 0.65rem 0.5rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.todo-quick-add-bar:focus-within {
+    border-color: var(--color-burgundy);
+    box-shadow: 0 0 0 3px rgba(123, 63, 75, 0.08);
+}
+
+.quick-add-circle {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--color-warm-beige);
+    flex-shrink: 0;
+}
+
+.quick-add-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    background: transparent;
+    font-family: inherit;
+}
+
+.quick-add-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.quick-add-icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    padding: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: color 0.15s, background-color 0.15s;
+}
+
+.quick-add-icon-btn:hover {
+    color: var(--color-burgundy);
+    background-color: var(--color-badge-beige);
+}
+
+.btn-quick-add-submit {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s;
+    white-space: nowrap;
+}
+
+.btn-quick-add-submit:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+/* Seksi Daftar Tugas */
+.todo-tasks-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.tasks-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.85rem;
+}
+
+.tasks-section-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.tasks-count-pill {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+    font-weight: 500;
+}
+
+/* Card Task Item */
+.task-card-item {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.task-card-item:hover {
+    border-color: var(--color-warm-beige);
+    transform: translateY(-1px);
+}
+
+.task-card-item.selected {
+    border: 2px solid var(--color-burgundy);
+    background-color: rgba(123, 63, 75, 0.015);
+    box-shadow: 0 4px 12px rgba(123, 63, 75, 0.06);
+}
+
+.task-card-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex: 1;
+}
+
+.task-checkbox-circle {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--color-warm-beige);
+    background-color: #FFFFFF;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.task-checkbox-circle:hover {
+    border-color: var(--color-burgundy);
+}
+
+.task-checkbox-circle.checked {
+    background-color: var(--color-burgundy);
+    border-color: var(--color-burgundy);
+    color: #FFFFFF;
+}
+
+.task-info-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.task-item-title {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.task-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    flex-wrap: wrap;
+}
+
+.priority-danger-badge {
+    color: #C53030;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.task-tag-badge {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    border-radius: 4px;
+    padding: 0.1rem 0.4rem;
+    font-weight: 600;
+    font-size: 0.72rem;
+}
+
+.task-star-btn {
+    background: transparent;
+    border: none;
+    color: #D1C4B8;
+    cursor: pointer;
+    padding: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s;
+}
+
+.task-star-btn.starred {
+    color: #D98236;
+}
+
+.task-star-btn:hover {
+    color: #D98236;
+}
+
+/* Accordion Selesai */
+.todo-completed-accordion {
+    margin-top: 0.75rem;
+}
+
+.accordion-toggle-btn {
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 0.65rem 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-text);
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+}
+
+.accordion-chevron {
+    font-size: 0.65rem;
+    color: var(--color-muted-rose);
+    transition: transform 0.2s;
+}
+
+.accordion-toggle-btn.collapsed .accordion-chevron {
+    transform: rotate(-90deg);
+}
+
+.completed-tasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+}
+
+.completed-task-card {
+    background-color: #FAF7F2;
+    border: 1px solid #EAE0D5;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.completed-task-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.completed-check-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: #8C6A72;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.completed-task-title {
+    font-size: 0.88rem;
+    color: var(--color-muted-rose);
+    text-decoration: line-through;
+}
+
+.completed-task-time {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+/* Kolom Kanan: Detail Tugas Terpilih */
+.todo-detail-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 16px rgba(41, 37, 37, 0.04);
+    position: sticky;
+    top: calc(var(--topbar-height) + 1.5rem);
+}
+
+.detail-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+}
+
+.detail-title-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex: 1;
+}
+
+.detail-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.35;
+    margin: 0;
+}
+
+.detail-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.detail-btn-icon {
+    background: transparent;
+    border: none;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    padding: 0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: color 0.15s;
+}
+
+.detail-btn-icon:hover {
+    color: var(--color-burgundy);
+}
+
+.detail-subtitle {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+    margin-bottom: 1.25rem;
+    padding-left: 2rem;
+}
+
+.detail-section-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--color-burgundy);
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+}
+
+/* Sub-langkah Checklist */
+.detail-substeps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+}
+
+.substep-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 6px;
+    background-color: #FAF7F2;
+    border: 1px solid #EFE6DC;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.substep-row:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.substep-row.done .substep-text {
+    text-decoration: line-through;
+    color: var(--color-muted-rose);
+}
+
+.btn-add-substep {
+    background: transparent;
+    border: none;
+    color: var(--color-burgundy);
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    cursor: pointer;
+    padding: 0.35rem 0;
+    margin-bottom: 1.25rem;
+    font-family: inherit;
+}
+
+.btn-add-substep:hover {
+    color: var(--color-burgundy-hover);
+    text-decoration: underline;
+}
+
+/* Metadata Baris (Tenggat, Ingatkan, Ulangi) */
+.detail-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.detail-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+}
+
+.meta-row-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-muted-rose);
+}
+
+.meta-row-value {
+    color: var(--color-text);
+    font-weight: 500;
+}
+
+/* Catatan Tambahan */
+.detail-extra-notes-box {
+    margin-bottom: 1.25rem;
+}
+
+.extra-notes-content {
+    background-color: #FAF6F0;
+    border: 1px solid #EAE0D5;
+    border-radius: 8px;
+    padding: 0.85rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--color-text);
+}
+
+/* Footer Detail Card */
+.detail-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.btn-delete-task-trash {
+    background: transparent;
+    border: none;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    padding: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: color 0.15s, background-color 0.15s;
+}
+
+.btn-delete-task-trash:hover {
+    color: #C53030;
+    background-color: #FFF5F5;
+}
+
+
+/* ==============================================================================
+   BAGIAN 2: KALENDER & AGENDA (UC-07) - Ref Desain Gambar 5.1
+   ============================================================================== */
+
+/* Eyebrow & Judul Kalender */
+.calendar-eyebrow-badge {
+    display: inline-block;
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    padding: 0.25rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 0.45rem;
+}
+
+.calendar-header-block {
+    margin-bottom: 1.5rem;
+}
+
+.calendar-page-title {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0 0 0.35rem;
+}
+
+.calendar-page-subtitle {
+    font-size: 0.88rem;
+    color: var(--color-muted-rose);
+    margin: 0;
+}
+
+/* Split Kalender Grid & Agenda Hari Ini */
+.calendar-main-grid {
+    display: grid;
+    grid-template-columns: 1fr 390px;
+    gap: 1.5rem;
+    margin-bottom: 1.75rem;
+    align-items: stretch;
+}
+
+/* Kalender Bulanan (Kiri) */
+.calendar-month-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.calendar-nav-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+}
+
+.calendar-month-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.calendar-month-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.btn-cal-nav {
+    background: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 0.35rem 0.55rem;
+    color: var(--color-text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s;
+}
+
+.btn-cal-nav:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.btn-cal-today {
+    background: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s;
+}
+
+.btn-cal-today:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.calendar-view-toggle {
+    display: flex;
+    background-color: var(--color-cream);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.2rem;
+}
+
+.btn-view-option {
+    background: transparent;
+    border: none;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-muted-rose);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.btn-view-option.active {
+    background-color: #FFFFFF;
+    color: var(--color-text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+/* Tabel Grid Hari */
+.calendar-days-header-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    margin-bottom: 0.65rem;
+}
+
+.cal-day-name {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--color-muted-rose);
+    text-transform: uppercase;
+}
+
+.calendar-dates-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+}
+
+.cal-date-cell {
+    border: 1px solid #F0E8DF;
+    border-radius: 8px;
+    height: 72px;
+    padding: 0.45rem 0.35rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #FFFCF9;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+    position: relative;
+}
+
+.cal-date-cell:hover {
+    border-color: var(--color-burgundy);
+    background-color: #FFFFFF;
+}
+
+.cal-date-cell.out-month {
+    background-color: transparent;
+    border-color: transparent;
+    opacity: 0.4;
+    cursor: default;
+}
+
+.cal-date-cell.selected {
+    border: 2px solid var(--color-burgundy);
+    background-color: rgba(123, 63, 75, 0.04);
+}
+
+.cal-date-num {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.cal-date-cell.selected .cal-date-num {
+    color: var(--color-burgundy);
+    font-weight: 700;
+}
+
+.cal-event-dots {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 8px;
+}
+
+.cal-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+.cal-dot.regular {
+    background-color: var(--color-burgundy);
+}
+
+.cal-dot.discussion {
+    background-color: #4A5568;
+}
+
+.cal-dot.deadline {
+    background-color: #C53030;
+}
+
+/* Legend Kalender */
+.calendar-legend-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.85rem;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.legend-items-group {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.legend-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-style: italic;
+}
+
+/* Agenda Hari Ini (Kanan) */
+.calendar-agenda-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.agenda-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.agenda-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.agenda-date-badge {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.2rem 0.65rem;
+    border-radius: 12px;
+}
+
+.btn-add-schedule {
+    width: 100%;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.2);
+    transition: background-color 0.15s;
+}
+
+.btn-add-schedule:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.agenda-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 1;
+}
+
+.agenda-item-card {
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background-color: #FFFCF8;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    transition: border-color 0.15s;
+}
+
+.agenda-item-card:hover {
+    border-color: var(--color-warm-beige);
+}
+
+.agenda-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.agenda-time-dot-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.agenda-time-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.agenda-status-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.55rem;
+    border-radius: 12px;
+}
+
+.badge-done {
+    background-color: #EDF2F7;
+    color: #4A5568;
+}
+
+.badge-upcoming {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+}
+
+.badge-deadline {
+    background-color: #FFF5F5;
+    color: #C53030;
+}
+
+.agenda-item-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.agenda-item-desc {
+    font-size: 0.8rem;
+    color: var(--color-muted-rose);
+    margin: 0;
+    line-height: 1.4;
+}
+
+/* Rangkuman Kegiatan & Agenda Akademik Bulan Ini (Bawah) */
+.calendar-summary-panel {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+}
+
+.summary-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+}
+
+.summary-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.summary-panel-icon {
+    color: var(--color-burgundy);
+}
+
+.summary-header-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.summary-main-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.summary-sub-title {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+    margin: 0;
+}
+
+.summary-auto-update-pill {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.3rem 0.75rem;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* 3 Metric Summary Cards */
+.summary-metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.metric-summary-card {
+    background-color: #FAF7F2;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.metric-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.metric-card-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.metric-card-icon {
+    color: var(--color-muted-rose);
+}
+
+.metric-card-icon.danger {
+    color: #C53030;
+}
+
+.metric-card-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--color-text);
+    margin-bottom: 0.25rem;
+}
+
+.metric-card-value.danger {
+    color: #C53030;
+}
+
+.metric-card-subtext {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+/* 4 Category Breakdown Cards */
+.category-breakdown-section {
+    border-top: 1px solid var(--color-border);
+    padding-top: 1.25rem;
+}
+
+.category-section-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.85rem;
+}
+
+.category-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+}
+
+.category-summary-card {
+    background-color: #FFFCF9;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.category-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.category-name-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.category-dot-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.category-count-badge {
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    color: var(--color-text);
+}
+
+.category-card-desc {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+    margin: 0;
+}
+
+/* Responsiveness */
+@media (max-width: 1024px) {
+    .todo-split-layout,
+    .calendar-main-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .summary-metrics-row,
+    .category-breakdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .summary-metrics-row,
+    .category-breakdown-grid {
+        grid-template-columns: 1fr;
+    }
+}

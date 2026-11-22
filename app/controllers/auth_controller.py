@@ -165,11 +165,11 @@ auth_controller = AuthController()
 
 @auth_bp.route('/', methods=['GET'])
 def index():
-    """Halaman root dialihkan ke halaman login, dashboard, atau admin store sesuai role."""
+    """Halaman root dialihkan ke halaman login, dashboard, atau manajemen database admin sesuai role."""
     if 'user' in session:
         user_type = str(session['user'].get('tipeAkun', '')).strip().lower()
         if user_type == 'admin':
-            return redirect('/admin/store')
+            return redirect('/admin/database')
         return redirect(url_for('auth.dashboard'))
     return redirect(url_for('auth.login'))
 
@@ -185,7 +185,7 @@ def login():
         if 'user' in session:
             user_type = str(session['user'].get('tipeAkun', '')).strip().lower()
             if user_type == 'admin':
-                return redirect('/admin/store')
+                return redirect('/admin/database')
             return redirect(url_for('auth.dashboard'))
         return render_template('auth/login.html')
 
@@ -208,7 +208,7 @@ def login():
         session['user'] = user
         user_type = str(user.get('tipeAkun', '')).strip().lower()
         if user_type == 'admin':
-            return redirect('/admin/store')
+            return redirect('/admin/database')
         return redirect(url_for('auth.dashboard'))
     else:
         # Kembalikan pesan error persis sesuai panduan tugas ke antarmuka web

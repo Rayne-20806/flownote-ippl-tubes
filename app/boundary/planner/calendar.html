@@ -1,19 +1,260 @@
-<!--
-  FlowNote v2.0 - Boundary (Antarmuka): Halaman Kalender (UC-07)
-  Antarmuka visual kalender bulanan, marker kegiatan akademik, dan pop-up agenda
--->
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kalender Kegiatan - FlowNote v2.0</title>
-    <link rel="stylesheet" href="/static/css/main.css">
-</head>
-<body>
-    <main class="calendar-container">
-        <h2>Kalender & Agenda</h2>
-    </main>
-    <script src="/static/js/main.js"></script>
-</body>
-</html>
+{% extends "base.html" %}
+{% set active_page = 'kalender' %}
+
+{% block title %}Kalender & Agenda - FlowNote v2.0{% endblock %}
+
+{% block extra_css %}
+<!-- Stylesheet Modul Planner (To-Do & Kalender) -->
+<link rel="stylesheet" href="/static/css/planner.css">
+{% endblock %}
+
+{% block content %}
+<main class="planner-main-area">
+    <!-- 1. Header & Eyebrow Kalender (Ref Gambar 5.1) -->
+    <div class="calendar-header-block">
+        <span class="calendar-eyebrow-badge">Kalender Personal Akademik Pengguna</span>
+        <h1 class="calendar-page-title">Kalender & Agenda</h1>
+        <p class="calendar-page-subtitle">Jadwal perkuliahan, tenggat tugas riset, dan agenda akademik harian.</p>
+    </div>
+
+    <!-- 2. Grid Split: Kalender Bulanan (Kiri) & Agenda Hari Ini (Kanan) -->
+    <div class="calendar-main-grid">
+        <!-- KALENDER BULANAN (KIRI) -->
+        <div class="calendar-month-card">
+            <!-- Toolbar Navigasi Bulan -->
+            <div class="calendar-nav-toolbar">
+                <div class="calendar-month-selector">
+                    <h2 class="calendar-month-title" id="calendarMonthTitle">{{ month_name }}</h2>
+                    <button type="button" class="btn-cal-nav" onclick="navigateCalendarMonth(-1)" aria-label="Bulan Sebelumnya" title="Bulan Sebelumnya">&#9664;</button>
+                    <button type="button" class="btn-cal-today" onclick="resetCalendarToToday()">Hari Ini</button>
+                    <button type="button" class="btn-cal-nav" onclick="navigateCalendarMonth(1)" aria-label="Bulan Berikutnya" title="Bulan Berikutnya">&#9654;</button>
+                </div>
+
+                <!-- Toggle View Mode: Bulan, Minggu, Hari -->
+                <div class="calendar-view-toggle">
+                    <button type="button" class="btn-view-option active" id="btnViewMonth" onclick="setCalendarView('month')">Bulan</button>
+                    <button type="button" class="btn-view-option" id="btnViewWeek" onclick="setCalendarView('week')">Minggu</button>
+                    <button type="button" class="btn-view-option" id="btnViewDay" onclick="setCalendarView('day')">Hari</button>
+                </div>
+            </div>
+
+            <!-- Hari-Hari Kalender (Sen - Min) -->
+            <div class="calendar-days-header-row">
+                <span class="cal-day-name">SEN</span>
+                <span class="cal-day-name">SEL</span>
+                <span class="cal-day-name">RAB</span>
+                <span class="cal-day-name">KAM</span>
+                <span class="cal-day-name">JUM</span>
+                <span class="cal-day-name">SAB</span>
+                <span class="cal-day-name">MIN</span>
+            </div>
+
+            <!-- Grid Sel Tanggal -->
+            <div class="calendar-dates-grid" id="calendarGridDays">
+                {% for d in days %}
+                <div class="cal-date-cell {% if not d.in_month %}out-month{% endif %} {% if d.is_selected %}selected{% endif %}"
+                     onclick="selectCalendarDate({{ d.day }}, {{ 'true' if d.in_month else 'false' }}, this)"
+                     data-day="{{ d.day }}">
+                    <span class="cal-date-num">{{ d.day }}</span>
+                    <div class="cal-event-dots">
+                        {% for dot in d.dots %}
+                        <span class="cal-dot {{ dot }}"></span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Legend Bar & Petunjuk -->
+            <div class="calendar-legend-bar">
+                <div class="legend-items-group">
+                    <span class="legend-item">
+                        <span class="cal-dot regular"></span>
+                        <span>Mata Kuliah Reguler</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="cal-dot discussion"></span>
+                        <span>Praktikum & Diskusi</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="cal-dot deadline"></span>
+                        <span>Batas Tenggat & Evaluasi</span>
+                    </span>
+                </div>
+                <div class="legend-hint">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    <span>Klik tanggal untuk melihat rekap detail</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- AGENDA HARI INI (KANAN) -->
+        <aside class="calendar-agenda-card">
+            <div class="agenda-card-header">
+                <div class="agenda-title-wrap">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <span>Agenda Hari Ini</span>
+                </div>
+                <span class="agenda-date-badge" id="selectedAgendaDateBadge">{{ selected_date_label }}</span>
+            </div>
+
+            <!-- Tombol + Tambah Jadwal -->
+            <button type="button" class="btn-add-schedule" onclick="openModalAddSchedule()">
+                <span>+</span>
+                <span>Tambah Jadwal</span>
+            </button>
+
+            <!-- Daftar Kartu Agenda -->
+            <div class="agenda-items-list" id="agendaItemsList">
+                {% for item in today_agenda %}
+                <article class="agenda-item-card" id="agendaCard-{{ item.id }}">
+                    <div class="agenda-item-top">
+                        <div class="agenda-time-dot-group">
+                            <span class="agenda-time-dot" style="background-color: {{ item.category_dot }};"></span>
+                            <span>{{ item.time }}</span>
+                        </div>
+                        <span class="agenda-status-pill {{ item.badge_class }}">{{ item.status_badge }}</span>
+                    </div>
+                    <h3 class="agenda-item-title">{{ item.title }}</h3>
+                    <p class="agenda-item-desc">{{ item.desc }}</p>
+                </article>
+                {% endfor %}
+            </div>
+        </aside>
+    </div>
+
+    <!-- 3. Rangkuman Kegiatan & Agenda Akademik Bulan Ini (Ref Gambar 5.1 Bawah) -->
+    <section class="calendar-summary-panel">
+        <div class="summary-panel-header">
+            <div class="summary-header-left">
+                <div class="summary-panel-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                </div>
+                <div class="summary-header-titles">
+                    <h2 class="summary-main-title">Rangkuman Kegiatan & Agenda Akademik Bulan Ini</h2>
+                    <span class="summary-sub-title">{{ month_name }} • Semester Ganjil TA 2026/2027</span>
+                </div>
+            </div>
+            <div class="summary-auto-update-pill">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span>Pembaruan otomatis tiap jam</span>
+            </div>
+        </div>
+
+        <!-- 3 Metric Summary Cards -->
+        <div class="summary-metrics-row">
+            <!-- Metrik 1: Total Agenda -->
+            <div class="metric-summary-card">
+                <div class="metric-top-row">
+                    <span class="metric-card-label">Total Agenda Bulan Ini</span>
+                    <svg class="metric-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </div>
+                <div class="metric-card-value">{{ summary.total_agenda }} <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-muted-rose);">Kegiatan</span></div>
+                <span class="metric-card-subtext">• {{ summary.agenda_subtitle }}</span>
+            </div>
+
+            <!-- Metrik 2: Kegiatan Selesai & Mendatang -->
+            <div class="metric-summary-card">
+                <div class="metric-top-row">
+                    <span class="metric-card-label">Kegiatan Selesai & Mendatang</span>
+                    <svg class="metric-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                </div>
+                <div class="metric-card-value">{{ summary.selesai }} / {{ summary.mendatang }} <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-muted-rose);">Selesai / Mendatang</span></div>
+                <span class="metric-card-subtext">• {{ summary.progres_pct }}% progres kegiatan tercapai</span>
+            </div>
+
+            <!-- Metrik 3: Tenggat & Evaluasi Mendatang -->
+            <div class="metric-summary-card">
+                <div class="metric-top-row">
+                    <span class="metric-card-label">Tenggat & Evaluasi Mendatang</span>
+                    <svg class="metric-card-icon danger" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                </div>
+                <div class="metric-card-value danger">{{ summary.tenggat_kritis }} <span style="font-size: 0.95rem; font-weight: 600; color: #C53030;">Batas Waktu Kritis</span></div>
+                <span class="metric-card-subtext">• {{ summary.tenggat_subtitle }}</span>
+            </div>
+        </div>
+
+        <!-- 4 Category Breakdown Cards -->
+        <div class="category-breakdown-section">
+            <h3 class="category-section-title">Rincian Kategori Kegiatan Terdaftar</h3>
+            <div class="category-breakdown-grid">
+                {% for cat in categories %}
+                <div class="category-summary-card">
+                    <div class="category-card-top">
+                        <div class="category-name-group">
+                            <span class="category-dot-indicator" style="background-color: {{ cat.dot_color }};"></span>
+                            <span>{{ cat.title }}</span>
+                        </div>
+                        <span class="category-count-badge" style="background-color: {{ cat.badge_bg }};">{{ cat.count_badge }}</span>
+                    </div>
+                    <p class="category-card-desc">{{ cat.desc }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Modal: Tambah Jadwal Agenda Baru (UC-07) -->
+<div id="modalAddSchedule" class="flownote-modal-overlay" style="display: none;" onclick="handleScheduleOverlayClick(event)">
+    <div class="flownote-modal-card modal-card-md" role="dialog" aria-modal="true" aria-labelledby="modalAddScheduleTitle">
+        <button type="button" class="modal-close-btn" onclick="closeModalAddSchedule()" aria-label="Tutup">&times;</button>
+        <div class="modal-header-block">
+            <h2 id="modalAddScheduleTitle" class="modal-title-serif">Tambah Jadwal Agenda</h2>
+            <p class="modal-subtitle">Atur mata kuliah, evaluasi ujian, atau forum diskusi kelompok.</p>
+        </div>
+
+        <form id="formAddSchedule" onsubmit="handleAddScheduleSubmit(event)">
+            <div class="modal-form-group">
+                <label for="inputScheduleTitle" class="modal-form-label">JUDUL AGENDA / MATA KULIAH</label>
+                <input type="text" id="inputScheduleTitle" class="modal-input-text" placeholder="Contoh: Kuliah Pengujian Perangkat Lunak..." required>
+            </div>
+
+            <div class="modal-form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div>
+                    <label for="inputScheduleDate" class="modal-form-label">TANGGAL</label>
+                    <input type="date" id="inputScheduleDate" class="modal-input-text" value="2026-10-20" required>
+                </div>
+                <div>
+                    <label for="selectScheduleCategory" class="modal-form-label">KATEGORI</label>
+                    <div class="modal-select-wrapper">
+                        <select id="selectScheduleCategory" class="modal-select-folder">
+                            <option value="regular">Mata Kuliah Reguler</option>
+                            <option value="discussion">Praktikum & Diskusi</option>
+                            <option value="deadline">Batas Tenggat & Evaluasi</option>
+                            <option value="consultation">Konsultasi Dosen</option>
+                        </select>
+                        <span class="select-chevron-icon">▼</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div>
+                    <label for="inputScheduleStartTime" class="modal-form-label">JAM MULAI</label>
+                    <input type="time" id="inputScheduleStartTime" class="modal-input-text" value="09:00" required>
+                </div>
+                <div>
+                    <label for="inputScheduleEndTime" class="modal-form-label">JAM SELESAI</label>
+                    <input type="time" id="inputScheduleEndTime" class="modal-input-text" value="11:30" required>
+                </div>
+            </div>
+
+            <div class="modal-form-group">
+                <label for="inputScheduleDesc" class="modal-form-label">LOKASI / KETERANGAN</label>
+                <input type="text" id="inputScheduleDesc" class="modal-input-text" placeholder="Contoh: Ruang Lab 304, Gedung TULT Lantai 3">
+            </div>
+
+            <div class="modal-footer-row">
+                <button type="button" class="btn-modal-cancel" onclick="closeModalAddSchedule()">Batal</button>
+                <button type="submit" class="btn-modal-submit">+ Simpan Jadwal</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script Interaktif Modul Kalender & Agenda (UC-07) -->
+<script src="/static/js/calendar.js"></script>
+{% endblock %}

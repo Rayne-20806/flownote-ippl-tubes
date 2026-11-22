@@ -1,0 +1,1414 @@
+/* ==============================================================================
+   FlowNote v2.0 - Stylesheet Khusus Modul Notebook & Detail Catatan (UC-01 & UC-02)
+   Menerapkan Design System Resmi (theme.css & layout.css)
+   ============================================================================== */
+
+/* --- SUBMENU SIDEBAR (FOLDER NOTEBOOK) --- */
+.sidebar-submenu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-top: 0.35rem;
+    margin-left: 1rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--color-border);
+}
+
+.submenu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.85rem;
+    color: var(--color-text);
+    text-decoration: none;
+    border-radius: 6px;
+    transition: background-color 0.15s, color 0.15s;
+    font-weight: 500;
+}
+
+.submenu-item:hover {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+}
+
+.submenu-item.active {
+    background-color: var(--color-burgundy-light);
+    color: var(--color-burgundy);
+    font-weight: 600;
+}
+
+.submenu-indicator {
+    font-size: 0.9rem;
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+}
+
+.submenu-action-add {
+    color: var(--color-muted-rose);
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+}
+
+.submenu-action-add:hover {
+    color: var(--color-burgundy);
+}
+
+
+/* --- AREA KONTEN UTAMA NOTEBOOK --- */
+.notebooks-main-content {
+    padding: 2rem 2.25rem 3rem;
+    background-color: var(--color-cream);
+    flex: 1;
+}
+
+/* --- BREADCRUMB --- */
+.breadcrumb-container {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    color: var(--color-muted-rose);
+    margin-bottom: 0.85rem;
+}
+
+.breadcrumb-link, .breadcrumb-link-back {
+    color: var(--color-muted-rose);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: color 0.15s;
+}
+
+.breadcrumb-link-back:hover, .breadcrumb-link:hover {
+    color: var(--color-burgundy);
+}
+
+.breadcrumb-sep {
+    color: var(--color-muted-rose);
+    opacity: 0.6;
+}
+
+.breadcrumb-current {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.breadcrumb-folder-pill {
+    color: var(--color-burgundy);
+    font-weight: 600;
+}
+
+/* --- HEADER HALAMAN NOTEBOOK SAYA --- */
+.notebooks-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+}
+
+.notebooks-page-title {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--color-text);
+    letter-spacing: -0.5px;
+}
+
+.btn-create-notebook {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.65rem 1.15rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.25);
+    transition: background-color 0.15s, transform 0.1s;
+    font-family: inherit;
+}
+
+.btn-create-notebook:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.btn-create-notebook:active {
+    transform: scale(0.98);
+}
+
+
+/* --- FILTER & SEARCH BAR FOLDER (UC-01) --- */
+.notebook-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+
+.search-box-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    gap: 0.65rem;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s;
+}
+
+.search-box-wrap:focus-within {
+    border-color: var(--color-burgundy);
+}
+
+.search-box-icon {
+    color: var(--color-muted-rose);
+    flex-shrink: 0;
+}
+
+.search-folder-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.88rem;
+    color: var(--color-text);
+    font-family: inherit;
+}
+
+.search-folder-input::placeholder {
+    color: var(--color-muted-rose);
+}
+
+.custom-select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.65rem 2.25rem 0.65rem 1rem;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+}
+
+.sort-icon {
+    color: var(--color-muted-rose);
+    margin-right: 0.45rem;
+}
+
+.sort-folder-select {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--color-text);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: inherit;
+}
+
+.select-chevron {
+    position: absolute;
+    right: 0.85rem;
+    font-size: 0.65rem;
+    color: var(--color-muted-rose);
+    pointer-events: none;
+}
+
+
+/* --- GRID KARTU FOLDER (UC-01) --- */
+.notebooks-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+}
+
+@media (max-width: 1080px) {
+    .notebooks-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 720px) {
+    .notebooks-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.folder-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.4rem 1.4rem 1.15rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    position: relative;
+}
+
+.folder-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-warm-beige);
+}
+
+.folder-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.folder-icon-box {
+    width: 44px;
+    height: 44px;
+    background-color: rgba(123, 63, 75, 0.08);
+    color: var(--color-burgundy);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.folder-dropdown-wrap {
+    position: relative;
+}
+
+.btn-folder-dots {
+    background: transparent;
+    border: none;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    padding: 0.35rem;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.btn-folder-dots:hover {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+}
+
+.folder-menu-popup {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 0.35rem;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-md);
+    min-width: 140px;
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.folder-menu-popup.show {
+    display: flex;
+}
+
+.menu-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: none;
+    border: none;
+    padding: 0.6rem 0.85rem;
+    font-size: 0.82rem;
+    color: var(--color-text);
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    transition: background-color 0.15s;
+    font-family: inherit;
+}
+
+.menu-action-btn:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.menu-action-btn.danger {
+    color: #9E3B4D;
+}
+
+.menu-action-btn.danger:hover {
+    background-color: #FDF2F4;
+}
+
+.folder-content-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.folder-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.25rem;
+    transition: color 0.15s;
+}
+
+.folder-card:hover .folder-title {
+    color: var(--color-burgundy);
+}
+
+.folder-count-text {
+    font-size: 0.85rem;
+    color: var(--color-muted-rose);
+}
+
+.folder-divider {
+    height: 1px;
+    background-color: var(--color-border);
+    margin: 1rem 0 0.85rem;
+}
+
+.folder-footer-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+/* Kartu Dashed: Tambah Notebook */
+.folder-card-dashed {
+    border: 2px dashed var(--color-warm-beige);
+    border-radius: 14px;
+    background-color: rgba(247, 243, 237, 0.4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2.25rem 1.5rem;
+    cursor: pointer;
+    min-height: 190px;
+    transition: border-color 0.2s, background-color 0.2s, transform 0.15s;
+}
+
+.folder-card-dashed:hover {
+    border-color: var(--color-burgundy);
+    background-color: rgba(123, 63, 75, 0.04);
+    transform: translateY(-2px);
+}
+
+.dashed-circle-plus {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: rgba(123, 63, 75, 0.08);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.85rem;
+}
+
+.dashed-card-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: 0.25rem;
+}
+
+.dashed-card-desc {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+}
+
+
+/* ==============================================================================
+   DETAIL FOLDER & GRID CATATAN (Ref Gambar 2)
+   ============================================================================== */
+.folder-detail-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.folder-header-left {
+    flex: 1;
+}
+
+.folder-title-badge-group {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 0.45rem;
+}
+
+.folder-detail-title {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 2.1rem;
+    font-weight: 700;
+    color: var(--color-text);
+    letter-spacing: -0.5px;
+}
+
+.folder-count-pill {
+    background-color: var(--color-badge-beige);
+    color: var(--color-badge-beige-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-full);
+}
+
+.folder-detail-desc {
+    font-size: 0.88rem;
+    color: #594D42;
+    line-height: 1.5;
+    max-width: 820px;
+}
+
+.folder-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
+
+.btn-import-doc {
+    background-color: var(--color-card);
+    color: var(--color-text);
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-import-doc:hover {
+    background-color: var(--color-badge-beige);
+    border-color: var(--color-burgundy);
+}
+
+.btn-new-note-detail {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.65rem 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.25);
+    transition: background-color 0.15s, transform 0.1s;
+    font-family: inherit;
+}
+
+.btn-new-note-detail:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.btn-new-note-detail:active {
+    transform: scale(0.98);
+}
+
+
+/* --- PANEL FILTER & TOPIC CHIPS --- */
+.note-filter-card-panel {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.note-filter-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.note-search-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background-color: var(--color-cream);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.55rem 0.85rem;
+    gap: 0.55rem;
+    transition: border-color 0.15s;
+}
+
+.note-search-wrap:focus-within {
+    border-color: var(--color-burgundy);
+    background-color: #FFFFFF;
+}
+
+.search-note-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.85rem;
+    color: var(--color-text);
+    font-family: inherit;
+}
+
+.note-filter-controls-right {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.filter-select-control-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--color-cream);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0 0.85rem;
+    gap: 0.5rem;
+    height: 40px;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.filter-select-control-box:hover {
+    background-color: #FFFFFF;
+    border-color: var(--color-burgundy);
+    box-shadow: 0 2px 8px rgba(123, 63, 75, 0.08);
+}
+
+.filter-select-control-box:focus-within {
+    background-color: #FFFFFF;
+    border-color: var(--color-burgundy);
+    box-shadow: 0 0 0 3px var(--color-burgundy-light);
+}
+
+.select-prefix-icon {
+    color: var(--color-muted-rose);
+    flex-shrink: 0;
+    transition: color 0.15s;
+}
+
+.filter-select-control-box:hover .select-prefix-icon {
+    color: var(--color-burgundy);
+}
+
+.filter-select-element {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--color-text);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: inherit;
+    padding-right: 0.35rem;
+}
+
+.select-chevron-svg {
+    color: var(--color-muted-rose);
+    flex-shrink: 0;
+    pointer-events: none;
+    transition: transform 0.15s, color 0.15s;
+}
+
+.filter-select-control-box:hover .select-chevron-svg {
+    color: var(--color-burgundy);
+}
+
+.note-select-control {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--color-text);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: inherit;
+}
+
+.sort-icon-inline {
+    color: var(--color-muted-rose);
+    margin-right: 0.35rem;
+}
+
+.view-mode-toggle-group {
+    display: flex;
+    background-color: var(--color-cream);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 2px;
+}
+
+.btn-view-toggle {
+    background: transparent;
+    border: none;
+    padding: 0.45rem 0.55rem;
+    border-radius: 6px;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.btn-view-toggle.active {
+    background-color: var(--color-card);
+    color: var(--color-burgundy);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+/* Baris Topic Chips */
+.topic-chips-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.75rem;
+}
+
+.topic-label-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.topic-chips-list {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.topic-chip-pill {
+    background-color: var(--color-badge-beige);
+    color: var(--color-text);
+    border: none;
+    border-radius: var(--radius-full);
+    padding: 0.3rem 0.85rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+    font-family: inherit;
+}
+
+.topic-chip-pill:hover {
+    background-color: #E6DBCF;
+}
+
+.topic-chip-pill.active {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+
+/* --- GRID LEMBAR CATATAN (6 KARTU REF GAMBAR 2) --- */
+.notes-grid-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 1080px) {
+    .notes-grid-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 720px) {
+    .notes-grid-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+.note-card-item {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.35rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    position: relative;
+}
+
+.note-card-item:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-warm-beige);
+}
+
+.note-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.note-category-tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--color-burgundy);
+    text-transform: uppercase;
+}
+
+.note-card-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.btn-note-tool {
+    background: transparent;
+    border: none;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s, background-color 0.15s;
+}
+
+.btn-note-tool:hover {
+    color: var(--color-burgundy);
+    background-color: var(--color-badge-beige);
+}
+
+.btn-note-tool.btn-bookmark.bookmarked {
+    color: var(--color-burgundy);
+}
+
+.note-dropdown-wrap {
+    position: relative;
+}
+
+.note-action-menu {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 0.35rem;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-md);
+    min-width: 130px;
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.note-action-menu.show {
+    display: flex;
+}
+
+.note-menu-item {
+    display: block;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.8rem;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: background-color 0.15s;
+}
+
+.note-menu-item:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.note-menu-item.item-danger {
+    color: #9E3B4D;
+}
+
+.note-menu-item.item-danger:hover {
+    background-color: #FDF2F4;
+}
+
+.note-card-body-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    margin-bottom: 0.85rem;
+}
+
+.note-item-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.35;
+    margin-bottom: 0.45rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.15s;
+}
+
+.note-card-item:hover .note-item-title {
+    color: var(--color-burgundy);
+}
+
+.note-item-excerpt {
+    font-size: 0.84rem;
+    color: #594D42;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.note-item-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    margin-bottom: 0.75rem;
+}
+
+.meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.note-item-tags-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.note-tag-chip {
+    background-color: var(--color-cream);
+    color: var(--color-burgundy);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--radius-full);
+}
+
+/* --- TAMPILAN LIST VIEW MODE --- */
+.notes-grid-container.list-view {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.notes-grid-container.list-view .note-card-item {
+    padding: 1rem 1.25rem;
+}
+
+
+/* --- BAR PAGINATION BAWAH --- */
+.notes-pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.pagination-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.84rem;
+    color: var(--color-muted-rose);
+}
+
+.pagination-buttons-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.btn-page-nav {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-muted-rose);
+    cursor: default;
+    font-family: inherit;
+}
+
+.btn-page-nav.active {
+    color: var(--color-burgundy);
+    border-color: var(--color-burgundy);
+    cursor: pointer;
+}
+
+.btn-page-nav.active:hover {
+    background-color: var(--color-burgundy-light);
+}
+
+.page-current-indicator {
+    font-size: 0.84rem;
+    color: var(--color-text);
+    font-weight: 500;
+}
+
+
+/* ==============================================================================
+   MODAL DIALOG: BUAT CATATAN BARU (UC-02.1) & TAMBAH FOLDER (UC-01)
+   Ref Desain: Gambar 2.3
+   ============================================================================== */
+.flownote-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(41, 37, 37, 0.45);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 1.5rem;
+}
+
+.flownote-modal-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    max-width: 580px;
+    width: 100%;
+    padding: 2rem 2.25rem;
+    box-shadow: 0 16px 36px rgba(41, 37, 37, 0.16);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalSlideIn 0.2s ease-out;
+}
+
+.modal-card-sm {
+    max-width: 440px;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-close-btn {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    background: transparent;
+    border: none;
+    font-size: 1.4rem;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    line-height: 1;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition: color 0.15s;
+}
+
+.modal-close-btn:hover {
+    color: var(--color-burgundy);
+}
+
+.modal-header-block {
+    margin-bottom: 1.35rem;
+}
+
+.modal-title-serif {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.25rem;
+}
+
+.modal-subtitle {
+    font-size: 0.86rem;
+    color: var(--color-muted-rose);
+}
+
+.modal-form-group {
+    margin-bottom: 1.25rem;
+}
+
+.modal-form-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--color-burgundy);
+    margin-bottom: 0.45rem;
+    text-transform: uppercase;
+}
+
+.modal-select-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.modal-select-folder {
+    width: 100%;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 8px;
+    padding: 0.7rem 2.25rem 0.7rem 0.85rem;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+}
+
+.select-chevron-icon {
+    position: absolute;
+    right: 0.85rem;
+    font-size: 0.65rem;
+    color: var(--color-muted-rose);
+    pointer-events: none;
+}
+
+.modal-input-text {
+    width: 100%;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 8px;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.modal-input-text:focus {
+    border-color: var(--color-burgundy);
+}
+
+.modal-input-error-msg {
+    display: block;
+    font-size: 0.78rem;
+    color: #9E3B4D;
+    margin-top: 0.35rem;
+}
+
+/* Template Choice Cards */
+.template-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+}
+
+.template-section-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.template-count-badge {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    font-weight: 500;
+}
+
+.template-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.template-choice-card {
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background-color: #FFFFFF;
+    padding: 0.85rem 0.75rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    position: relative;
+}
+
+.template-choice-card:hover {
+    border-color: var(--color-warm-beige);
+    transform: translateY(-1px);
+}
+
+.template-choice-card.selected {
+    border: 2px solid var(--color-burgundy);
+    background-color: rgba(123, 63, 75, 0.02);
+}
+
+.template-card-badge-top {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--color-muted-rose);
+    text-transform: uppercase;
+    margin-bottom: 0.45rem;
+}
+
+.template-choice-card.selected .template-card-badge-top {
+    color: var(--color-burgundy);
+}
+
+.template-preview-box {
+    width: 100%;
+    height: 60px;
+    border-radius: 6px;
+    background-color: var(--color-cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.55rem;
+    color: var(--color-muted-rose);
+    overflow: hidden;
+    padding: 0.35rem;
+}
+
+.mini-preview-art {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid var(--color-border);
+}
+
+.planner-art {
+    background-color: #F8F4EE;
+    color: var(--color-text);
+}
+
+.thesis-art {
+    background-color: #F5EFEB;
+    color: var(--color-text);
+}
+
+.mini-art-title {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.mini-art-sub {
+    font-size: 0.55rem;
+    color: var(--color-muted-rose);
+}
+
+.template-card-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: 0.45rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+.template-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 0.68rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.template-format {
+    color: var(--color-muted-rose);
+}
+
+.template-pill {
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.65rem;
+}
+
+.template-pill.default {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+}
+
+.template-pill.owned {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+}
+
+.template-store-banner-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--color-burgundy);
+    text-decoration: none;
+    font-weight: 600;
+    margin-top: 0.45rem;
+    transition: color 0.15s;
+}
+
+.template-store-banner-link:hover {
+    color: var(--color-burgundy-hover);
+    text-decoration: underline;
+}
+
+.modal-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.btn-modal-cancel {
+    background-color: transparent;
+    border: 1px solid var(--color-warm-beige);
+    color: var(--color-text);
+    border-radius: 8px;
+    padding: 0.65rem 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-modal-cancel:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.btn-modal-submit {
+    background-color: var(--color-burgundy);
+    border: none;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.25);
+    transition: background-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-modal-submit:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+
+/* --- TOAST NOTIFIKASI --- */
+.flownote-toast-box {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background-color: #292525;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 0.85rem 1.25rem;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    z-index: 2000;
+    animation: toastFadeIn 0.25s ease-out;
+}
+
+.toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+@keyframes toastFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% set active_page = 'pengaturan' %}
+
+{% block title %}Pengaturan - FlowNote v2.0{% endblock %}
+
+{% block extra_css %}
+<!-- Stylesheet Khusus Modul Pengaturan & Konfigurasi (UC-03) -->
+<link rel="stylesheet" href="/static/css/settings.css">
+{% endblock %}
+
+{% block content %}
+<main class="settings-main-area">
+    <!-- 1. Header Halaman Pengaturan (Ref Gambar 12.1) -->
+    <div class="settings-header-block">
+        <div class="settings-title-row">
+            <span class="settings-icon-lead">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </span>
+            <h1 class="settings-page-title">Pengaturan</h1>
+        </div>
+        <p class="settings-page-subtitle">Kelola preferensi akun, tipografi editorial, dan konfigurasi lingkungan riset FlowNote.</p>
+    </div>
+
+    <!-- 2. Stack 4 Panel Bertumpuk -->
+    <div class="settings-panels-stack">
+        <!-- PANEL 1: PROFIL AKUN -->
+        <section class="settings-card-panel">
+            <div class="panel-header-block">
+                <div class="panel-title-row">
+                    <div class="panel-title-left">
+                        <h2 class="panel-main-title">Profil Akun</h2>
+                        <span class="panel-badge-role">{{ profile.role_badge }}</span>
+                    </div>
+                    <span class="panel-verified-tag">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        <span>Akun Terverifikasi</span>
+                    </span>
+                </div>
+                <p class="panel-sub-desc">Informasi identitas akademika pengguna FlowNote</p>
+            </div>
+
+            <div class="profile-content-layout">
+                <!-- Kolom Foto Profil -->
+                <div class="profile-avatar-column">
+                    <div class="profile-avatar-large" id="profileAvatarDisplay">{{ profile.initials }}</div>
+                    <button type="button" class="btn-change-avatar" onclick="promptChangePhoto()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                        <span>Ubah Foto</span>
+                    </button>
+                </div>
+
+                <!-- Kolom Form Profil -->
+                <form id="formUserProfile" class="profile-form-grid" onsubmit="handleSaveProfile(event)">
+                    <div class="form-field-group">
+                        <label for="inputProfileName" class="form-field-label">Nama Lengkap</label>
+                        <input type="text" id="inputProfileName" class="form-field-input" value="{{ profile.nama_lengkap }}" required>
+                    </div>
+
+                    <div class="form-field-group">
+                        <label for="inputProfileEmail" class="form-field-label">Email Institusi</label>
+                        <input type="email" id="inputProfileEmail" class="form-field-input" value="{{ profile.email_institusi }}" required>
+                    </div>
+
+                    <div class="form-field-group">
+                        <div class="form-field-label">
+                            <span>NIM / NIP</span>
+                            <span class="field-locked-pill">Terkunci Institusi</span>
+                        </div>
+                        <input type="text" id="inputProfileNIM" class="form-field-input" value="{{ profile.nim }}" readonly title="NIM dikunci oleh SSO Kampus">
+                    </div>
+
+                    <div class="form-field-group">
+                        <label for="inputProfileDept" class="form-field-label">Departemen / Fakultas</label>
+                        <input type="text" id="inputProfileDept" class="form-field-input" value="{{ profile.departemen_fakultas }}" required>
+                    </div>
+                </form>
+            </div>
+
+            <div class="profile-action-row">
+                <button type="button" class="btn-save-profile" onclick="handleSaveProfile(event)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <span>Simpan Profil</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- PANEL 2: TAMPILAN & TEMA (LIGHT & DARK MODE) -->
+        <section class="settings-card-panel">
+            <div class="panel-header-block">
+                <div class="panel-title-row">
+                    <h2 class="panel-main-title">Tampilan & Tema</h2>
+                </div>
+                <p class="panel-sub-desc">Pilih mode visual yang nyaman untuk sesi riset dan penulisan intensif Anda</p>
+            </div>
+
+            <div class="theme-options-grid">
+                <!-- Pilihan 1: Mode Terang (Light) -->
+                <div class="theme-card-option active" id="themeOptionLight" onclick="setAppTheme('light')">
+                    <div class="theme-card-top">
+                        <div class="theme-name-group">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                            <span>Mode Terang (Light)</span>
+                        </div>
+                        <span class="theme-badge-status active" id="badgeThemeLight">✓ Aktif</span>
+                    </div>
+
+                    <div class="theme-mockup-frame mockup-light">
+                        <div class="mock-line-title"></div>
+                        <div class="mock-line-body"></div>
+                        <div class="mock-line-sub"></div>
+                    </div>
+
+                    <p class="theme-desc-caption">Optimal untuk studi siang hari, format editorial klasik, dan lingkungan terang benderang.</p>
+                </div>
+
+                <!-- Pilihan 2: Mode Gelap (Dark) -->
+                <div class="theme-card-option" id="themeOptionDark" onclick="setAppTheme('dark')">
+                    <div class="theme-card-top">
+                        <div class="theme-name-group">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                            <span>Mode Gelap (Dark)</span>
+                        </div>
+                        <span class="theme-badge-status inactive" id="badgeThemeDark">Tersedia</span>
+                    </div>
+
+                    <div class="theme-mockup-frame mockup-dark">
+                        <div class="mock-line-title"></div>
+                        <div class="mock-line-body"></div>
+                        <div class="mock-line-sub"></div>
+                    </div>
+
+                    <p class="theme-desc-caption">Mengurangi ketegangan silau mata pada marathon riset malam hari dan ruangan temaram.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL 3: PREFERENSI SISTEM (TOGGLE SWITCHES) -->
+        <section class="settings-card-panel">
+            <div class="panel-header-block">
+                <div class="panel-title-row">
+                    <h2 class="panel-main-title">Preferensi Sistem</h2>
+                </div>
+                <p class="panel-sub-desc">Konfigurasi otomatisasi penulisan naskah dan sinkronisasi jadwal akademik</p>
+            </div>
+
+            <div class="system-prefs-list">
+                <!-- Toggle 1: Auto-save -->
+                <div class="pref-switch-row">
+                    <div class="pref-info-left">
+                        <span class="pref-icon-lead">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                        </span>
+                        <div class="pref-texts-wrap">
+                            <span class="pref-item-title">Auto-save Catatan</span>
+                            <span class="pref-item-desc">Simpan perubahan draft tulisan secara otomatis setiap 30 detik ke memori lokal & cloud terenkripsi.</span>
+                        </div>
+                    </div>
+                    <label class="switch-control-wrap">
+                        <input type="checkbox" id="switchAutosave" checked onchange="handleToggleAutosave(this.checked)">
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+
+                <!-- Toggle 2: Notifikasi Jadwal -->
+                <div class="pref-switch-row" style="border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                    <div class="pref-info-left">
+                        <span class="pref-icon-lead">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                        </span>
+                        <div class="pref-texts-wrap">
+                            <span class="pref-item-title">Notifikasi Pengingat Jadwal</span>
+                            <span class="pref-item-desc">Terima notifikasi peringatan tenggat waktu agenda, bimbingan tesis, dan rapat riset 1 jam sebelumnya.</span>
+                        </div>
+                    </div>
+                    <label class="switch-control-wrap">
+                        <input type="checkbox" id="switchNotifications" checked onchange="handleToggleNotifications(this.checked)">
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL 4: LANGGANAN & LISENSI -->
+        <section class="settings-card-panel">
+            <div class="panel-header-block">
+                <div class="panel-title-row">
+                    <h2 class="panel-main-title">Langganan & Lisensi</h2>
+                </div>
+                <p class="panel-sub-desc">Status lisensi repositori penelitian dan kapasitas komputasi akun Anda</p>
+            </div>
+
+            <div class="license-tier-card">
+                <div class="license-info-left">
+                    <span class="license-status-badge">Status: FlowNote Basic</span>
+                    <p class="license-desc-caption">Upgrade ke Premium untuk membuka akses tak terbatas ke seluruh template di Digital Store.</p>
+                </div>
+                <a href="/store" class="btn-upgrade-license" title="Kunjungi Digital Store FlowNote">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+                    <span>Upgrade Premium</span>
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <!-- 3. Footer Versi & Protokol Keamanan -->
+    <div class="settings-system-footer">
+        <span>Versi Aplikasi FlowNote {{ pref.app_version }} • Terakreditasi Akademik</span>
+        <span>Protokol Keamanan Data {{ pref.compliance }} Terintegrasi</span>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script Interaktif Modul Pengaturan (UC-03) -->
+<script src="/static/js/settings.js"></script>
+{% endblock %}

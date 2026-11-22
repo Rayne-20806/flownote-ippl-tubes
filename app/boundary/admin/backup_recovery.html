@@ -1,19 +1,420 @@
-<!--
-  FlowNote v2.0 - Boundary (Antarmuka): Manajemen Database & Backup/Recovery (UC-14)
-  Antarmuka untuk memicu proses pencadangan (backup) dan pemulihan (restore) basis data MySQL
--->
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Backup & Recovery MySQL - FlowNote v2.0</title>
-    <link rel="stylesheet" href="/static/css/main.css">
+    <title>Manajemen Database MySQL - FlowNote Admin v2.0</title>
+
+    <!-- Google Fonts Inter & Newsreader -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500;1,6..72,600&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets Tema & Panel Admin -->
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
 </head>
-<body>
-    <main class="backup-container">
-        <h2>Manajemen Database MySQL</h2>
-    </main>
-    <script src="/static/js/main.js"></script>
+<body class="admin-body">
+
+    <!-- ==============================================================================
+         1. SIDEBAR KIRI ADMIN (Fixed 250px)
+         ============================================================================== -->
+    <aside class="admin-sidebar" aria-label="Sidebar Navigasi Admin">
+        <div>
+            <!-- Header Logo Admin -->
+            <div class="admin-brand-header">
+                <div class="admin-logo-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                </div>
+                <div class="admin-brand-titles">
+                    <span class="admin-brand-title">FlowNote</span>
+                    <span class="admin-brand-subtitle">Admin v2.0</span>
+                </div>
+            </div>
+
+            <!-- Seksi Menu Navigasi Arsip -->
+            <div class="admin-nav-section-title">NAVIGASI ARSIP</div>
+            <ul class="admin-nav-list">
+                <li>
+                    <a href="/admin/database" class="admin-nav-item active" title="Manajemen Database (UC-14)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                        <span>Manajemen Database</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/store" class="admin-nav-item" title="Kelola Katalog Store (UC-15)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        </svg>
+                        <span>Kelola Katalog Store</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Footer Sidebar (User Badge + Logout) -->
+        <div class="admin-sidebar-footer">
+            <div class="admin-user-info-group">
+                <div class="admin-footer-avatar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+                <div class="admin-user-meta">
+                    <span class="admin-user-name">Administrator</span>
+                    <span class="admin-user-status">Sesi Terverifikasi</span>
+                </div>
+            </div>
+            <a href="/logout" class="btn-admin-logout" title="Keluar dari Akun Admin">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ==============================================================================
+         2. MAIN WRAPPER (TOPBAR + KONTEN UTAMA)
+         ============================================================================== -->
+    <div class="admin-main-wrapper">
+
+        <!-- Top Navbar Admin (72px Sticky) -->
+        <header class="admin-topbar">
+            <!-- Sisi Kiri: Search Bar Global Admin -->
+            <div class="admin-top-search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="adminDatabaseSearch" placeholder="Cari entri log, ID katalog, atau query data..." aria-label="Pencarian Log dan Riwayat Backup" onkeyup="filterBackupHistoryTable()">
+            </div>
+
+            <!-- Sisi Kanan: Status Sistem, Sinkronisasi, Role Pill, & Avatar -->
+            <div class="admin-top-right">
+                <div class="admin-sys-status">
+                    <span class="admin-status-dot"></span>
+                    <span>Sistem: Optimal</span>
+                </div>
+
+                <div class="admin-sync-text">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span>Sinkronisasi: 2m lalu</span>
+                </div>
+
+                <button type="button" class="admin-top-bell" title="Pemberitahuan Sistem">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                </button>
+
+                <div class="admin-top-divider"></div>
+
+                <span class="admin-role-pill">Admin Root</span>
+
+                <div class="admin-avatar-circle" title="Administrator FlowNote">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+            </div>
+        </header>
+
+        <!-- Area Konten Utama Admin (Cream Background) -->
+        <main class="admin-content-area">
+
+            <!-- 1. Header Halaman -->
+            <div class="admin-header-row">
+                <div class="admin-header-left">
+                    <h1 class="admin-header-title">Manajemen Database MySQL</h1>
+                    <p class="admin-header-subtitle">Panel pemeliharaan basis data, pembuatan cadangan otomatis, dan pemulihan skema sistem.</p>
+                </div>
+            </div>
+
+            <!-- 2. Banner Pencadangan Sukses Terakhir (Ref Gambar 13.1) -->
+            <section class="admin-banner-card" aria-label="Status Pencadangan Terakhir">
+                <div class="admin-banner-left">
+                    <div class="admin-banner-icon-wrap">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            <polyline points="9 12 11 14 15 10"></polyline>
+                        </svg>
+                    </div>
+                    <div class="admin-banner-texts">
+                        <span class="admin-banner-label">Pencadangan Sukses Terakhir</span>
+                        <span class="admin-banner-value" id="bannerLastBackupFilename">19 Oktober 2026 — flownote_backup.sql</span>
+                    </div>
+                </div>
+                <div class="admin-badge-success">
+                    <span class="admin-badge-dot-green"></span>
+                    <span>Status: Berhasil</span>
+                </div>
+            </section>
+
+            <!-- 3. Grid Dua Kolom: Cadangkan & Pulihkan Database -->
+            <section class="admin-db-grid" aria-label="Panel Operasi Cadangan dan Pemulihan">
+
+                <!-- Kolom Kiri: Cadangkan Database (Backup) -->
+                <article class="admin-db-card">
+                    <div>
+                        <div class="admin-db-card-header">
+                            <div class="admin-db-card-title-group">
+                                <h2>Cadangkan Database (Backup)</h2>
+                                <p>Buat arsip data menyeluruh untuk seluruh relasi tabel, data catatan, dan metadata.</p>
+                            </div>
+                            <div class="admin-db-card-icon-wrap" title="Backup Cloud Service">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Status Server Box -->
+                        <div class="admin-db-status-bar" style="margin-top: 1.25rem;">
+                            <span class="admin-badge-dot-green"></span>
+                            <span>Status Server: Berjalan (Uptime 99.8%)</span>
+                        </div>
+
+                        <!-- Deskripsi Tambahan -->
+                        <p class="admin-db-desc-text" style="margin: 1.25rem 0 1.5rem 0;">
+                            Ekspor snapshot instan berformat .sql langsung dari engine database MySQL produksi. Proses cadangan berjalan secara terisolasi tanpa mengganggu performa akses pengguna.
+                        </p>
+                    </div>
+
+                    <!-- Tombol Aksi Backup -->
+                    <button type="button" class="btn-admin-full-burgundy" id="btnGenerateBackup" onclick="handleGenerateBackup()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span id="btnGenerateBackupText">Generate Backup (.sql)</span>
+                    </button>
+                </article>
+
+                <!-- Kolom Kanan: Pulihkan Database (Restore) -->
+                <article class="admin-db-card">
+                    <div>
+                        <div class="admin-db-card-header">
+                            <div class="admin-db-card-title-group">
+                                <h2>Pulihkan Database (Restore)</h2>
+                                <p>Unggah snapshot SQL untuk memulihkan struktur skema dan relasi basis data.</p>
+                            </div>
+                            <div class="admin-db-card-icon-wrap" title="Restore Snapshot">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="1 4 1 10 7 10"></polyline>
+                                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Dropzone Area Interaktif -->
+                        <div class="admin-dropzone" id="restoreDropzone" onclick="triggerFileInput()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" style="margin-top: 1.25rem;">
+                            <!-- Hidden File Input -->
+                            <input type="file" id="restoreFileInput" accept=".sql" style="display: none;" onchange="handleFileSelected(event)">
+
+                            <div class="admin-dropzone-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                                    <polyline points="10 9 9 9 8 9"></polyline>
+                                </svg>
+                            </div>
+                            <span class="admin-dropzone-title">Unggah file .sql (Maks. 2 GB)</span>
+                            <span class="admin-dropzone-sub">Seret dan lepaskan file di sini atau klik untuk memilih file</span>
+                        </div>
+
+                        <!-- Info File Terpilih (Default Hidden) -->
+                        <div class="admin-file-selected-box" id="selectedFileInfo">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; overflow: hidden;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-burgundy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                </svg>
+                                <span id="selectedFileName" style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">filename.sql</span>
+                                <span id="selectedFileSize" style="color: var(--color-muted-rose); font-size: 0.75rem;">(412 MB)</span>
+                            </div>
+                            <button type="button" onclick="cancelSelectedFile(event)" style="background: none; border: none; color: var(--color-error); cursor: pointer; padding: 0.2rem;" title="Batalkan Berkas">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Pesan Error Validasi Ekstensi SQL (Defensive IMK) -->
+                        <div class="admin-db-error-alert" id="restoreErrorAlert" role="alert" style="margin-top: 0.85rem;">
+                            Format berkas cadangan tidak valid
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi Restore Database -->
+                    <button type="button" class="btn-admin-outline-burgundy" id="btnRestoreDatabase" onclick="handleRestoreDatabase()" style="margin-top: 1.25rem;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="1 4 1 10 7 10"></polyline>
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                        </svg>
+                        <span id="btnRestoreDatabaseText">Restore Database</span>
+                    </button>
+                </article>
+            </section>
+
+            <!-- 4. Riwayat Eksekusi Backup Server (Ref Gambar 13.1) -->
+            <section class="admin-history-card" aria-label="Riwayat Cadangan Basis Data">
+                <div class="admin-history-header">
+                    <div class="admin-history-title-group">
+                        <h2>Riwayat Eksekusi Backup Server</h2>
+                        <p>Log retensi 30 hari pencadangan otomatis & manual MySQL.</p>
+                    </div>
+                    <span class="admin-count-pill" id="backupCountBadge">3 Berkas Tersedia</span>
+                </div>
+
+                <!-- Tabel Riwayat Backup -->
+                <div class="admin-table-wrapper">
+                    <table class="admin-db-table" aria-label="Tabel Riwayat Backup">
+                        <thead>
+                            <tr>
+                                <th style="width: 25%;">WAKTU</th>
+                                <th style="width: 35%;">NAMA FILE</th>
+                                <th style="width: 15%;">UKURAN</th>
+                                <th style="width: 15%;">STATUS</th>
+                                <th style="width: 10%; text-align: center;">AKSI</th>
+                            </tr>
+                        </thead>
+                        <tbody id="backupHistoryTableBody">
+                            <!-- Baris 1 -->
+                            <tr data-file="flownote_backup.sql">
+                                <td>19 Okt 2026, 23:00 WIB</td>
+                                <td>
+                                    <div class="admin-filename-cell">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                            <polyline points="14 2 14 8 20 8"></polyline>
+                                        </svg>
+                                        <span>flownote_backup.sql</span>
+                                    </div>
+                                </td>
+                                <td>412.4 MB</td>
+                                <td>
+                                    <span class="admin-badge-success">
+                                        <span class="admin-badge-dot-green"></span>
+                                        <span>Berhasil</span>
+                                    </span>
+                                </td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="btn-table-download" onclick="downloadBackupFile('flownote_backup.sql')" title="Unduh Berkas SQL">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                            <polyline points="7 10 12 15 17 10"></polyline>
+                                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                                        </svg>
+                                        <span>Unduh</span>
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Baris 2 -->
+                            <tr data-file="flownote_backup_snapshot_1810.sql">
+                                <td>18 Okt 2026, 23:00 WIB</td>
+                                <td>
+                                    <div class="admin-filename-cell">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                            <polyline points="14 2 14 8 20 8"></polyline>
+                                        </svg>
+                                        <span>flownote_backup_snapshot_1810.sql</span>
+                                    </div>
+                                </td>
+                                <td>410.8 MB</td>
+                                <td>
+                                    <span class="admin-badge-success">
+                                        <span class="admin-badge-dot-green"></span>
+                                        <span>Berhasil</span>
+                                    </span>
+                                </td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="btn-table-download" onclick="downloadBackupFile('flownote_backup_snapshot_1810.sql')" title="Unduh Berkas SQL">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                            <polyline points="7 10 12 15 17 10"></polyline>
+                                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                                        </svg>
+                                        <span>Unduh</span>
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Baris 3 -->
+                            <tr data-file="flownote_backup_snapshot_1710.sql">
+                                <td>17 Okt 2026, 23:00 WIB</td>
+                                <td>
+                                    <div class="admin-filename-cell">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                            <polyline points="14 2 14 8 20 8"></polyline>
+                                        </svg>
+                                        <span>flownote_backup_snapshot_1710.sql</span>
+                                    </div>
+                                </td>
+                                <td>408.2 MB</td>
+                                <td>
+                                    <span class="admin-badge-success">
+                                        <span class="admin-badge-dot-green"></span>
+                                        <span>Berhasil</span>
+                                    </span>
+                                </td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="btn-table-download" onclick="downloadBackupFile('flownote_backup_snapshot_1710.sql')" title="Unduh Berkas SQL">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                            <polyline points="7 10 12 15 17 10"></polyline>
+                                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                                        </svg>
+                                        <span>Unduh</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State jika pencarian tidak ditemukan -->
+                <div id="noBackupResults" style="display: none; text-align: center; padding: 2rem; color: var(--color-muted-rose); font-size: 0.88rem;">
+                    Tidak ada berkas backup yang cocok dengan kata kunci pencarian.
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notifikasi Admin -->
+    <div id="adminDbToast" class="admin-toast" role="status" aria-live="polite">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" id="toastIcon">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="adminDbToastText">Operasi berhasil dijalankan</span>
+    </div>
+
+    <!-- Script Interaksi Client-Side Manajemen Database (UC-14) -->
+    <script src="/static/js/admin_database.js"></script>
 </body>
 </html>

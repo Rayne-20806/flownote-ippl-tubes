@@ -1,0 +1,596 @@
+/* ==============================================================================
+   FlowNote v2.0 - Stylesheet Modul Pengaturan & Konfigurasi (settings.css)
+   Ref Desain: Gambar 12.1 (Figma & SKPL Bab 4.1 UC-03 & UC-09)
+   Standar Design System: theme.css, layout.css, Inter & Newsreader
+   ============================================================================== */
+
+.settings-main-area {
+    padding: 2rem 2.25rem 3.5rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+/* Header Halaman Pengaturan */
+.settings-header-block {
+    margin-bottom: 2rem;
+}
+
+.settings-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.35rem;
+}
+
+.settings-icon-lead {
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+}
+
+.settings-page-title {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.settings-page-subtitle {
+    font-size: 0.88rem;
+    color: var(--color-muted-rose);
+    margin: 0;
+}
+
+/* Stack 4 Panel */
+.settings-panels-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+    width: 100%;
+}
+
+.settings-card-panel {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.75rem 2rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.panel-header-block {
+    margin-bottom: 1.5rem;
+}
+
+.panel-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.35rem;
+}
+
+.panel-title-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.panel-main-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.panel-badge-role {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.65rem;
+    border-radius: 12px;
+}
+
+.panel-verified-tag {
+    font-size: 0.78rem;
+    color: #2E7D32;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.panel-sub-desc {
+    font-size: 0.84rem;
+    color: var(--color-muted-rose);
+    margin: 0;
+}
+
+/* ==============================================================================
+   PANEL 1: PROFIL AKUN
+   ============================================================================== */
+.profile-content-layout {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+    margin-bottom: 1.5rem;
+    width: 100%;
+}
+
+.profile-avatar-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.profile-avatar-large {
+    width: 88px;
+    height: 88px;
+    border-radius: 12px;
+    background-color: #F8EDED;
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.85rem;
+    font-weight: 800;
+    font-family: var(--font-family-serif, 'Newsreader', serif);
+    border: 2px solid var(--color-border);
+}
+
+.btn-change-avatar {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--color-text);
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: background-color 0.15s;
+}
+
+.btn-change-avatar:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.profile-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+.form-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.form-field-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--color-text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.field-locked-pill {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--color-muted-rose);
+    background-color: var(--color-cream);
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+}
+
+.form-field-input {
+    background-color: #FAF7F2;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.88rem;
+    color: var(--color-text);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.form-field-input:focus {
+    background-color: #FFFFFF;
+    border-color: var(--color-burgundy);
+}
+
+.form-field-input[readonly] {
+    background-color: #F5EFEB;
+    color: #6C5E62;
+    cursor: not-allowed;
+}
+
+.profile-action-row {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.btn-save-profile {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.65rem 1.35rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.2);
+    transition: background-color 0.15s;
+}
+
+.btn-save-profile:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+
+/* ==============================================================================
+   PANEL 2: TAMPILAN & TEMA (LIGHT & DARK MODE)
+   ============================================================================== */
+.theme-options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.25rem;
+    width: 100%;
+}
+
+.theme-card-option {
+    border: 2px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    background-color: #FFFFFF;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.1s;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.theme-card-option:hover {
+    border-color: var(--color-warm-beige);
+    transform: translateY(-2px);
+}
+
+.theme-card-option.active {
+    border-color: var(--color-burgundy);
+    box-shadow: 0 4px 16px rgba(123, 63, 75, 0.1);
+    background-color: rgba(123, 63, 75, 0.015);
+}
+
+.theme-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.theme-name-group {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.theme-badge-status {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.55rem;
+    border-radius: 12px;
+}
+
+.theme-badge-status.active {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+}
+
+.theme-badge-status.inactive {
+    background-color: var(--color-cream);
+    color: var(--color-muted-rose);
+}
+
+/* Mockup Pratinjau Mini Tema */
+.theme-mockup-frame {
+    height: 75px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    padding: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    overflow: hidden;
+}
+
+.mockup-light {
+    background-color: #F8F5EE;
+}
+
+.mockup-dark {
+    background-color: #1F1B1D;
+    border-color: #352D30;
+}
+
+.mock-line-title {
+    height: 8px;
+    border-radius: 4px;
+    width: 45%;
+}
+
+.mockup-light .mock-line-title {
+    background-color: #7B3F4B;
+}
+
+.mockup-dark .mock-line-title {
+    background-color: #B98C94;
+}
+
+.mock-line-body {
+    height: 6px;
+    border-radius: 3px;
+    width: 85%;
+}
+
+.mockup-light .mock-line-body {
+    background-color: #D8C7B8;
+}
+
+.mockup-dark .mock-line-body {
+    background-color: #4A3E42;
+}
+
+.mock-line-sub {
+    height: 6px;
+    border-radius: 3px;
+    width: 65%;
+}
+
+.mockup-light .mock-line-sub {
+    background-color: #E8DFD5;
+}
+
+.mockup-dark .mock-line-sub {
+    background-color: #352D30;
+}
+
+.theme-desc-caption {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+    margin: 0;
+}
+
+
+/* ==============================================================================
+   PANEL 3: PREFERENSI SISTEM (TOGGLE SWITCHES)
+   ============================================================================== */
+.system-prefs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.pref-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    gap: 1.25rem;
+}
+
+.pref-info-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.pref-icon-lead {
+    color: var(--color-burgundy);
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+}
+
+.pref-texts-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.pref-item-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.pref-item-desc {
+    font-size: 0.8rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+}
+
+/* Custom CSS Toggle Switch */
+.switch-control-wrap {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.switch-control-wrap input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.switch-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #D8C7B8;
+    transition: 0.25s;
+    border-radius: 24px;
+}
+
+.switch-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.25s;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.switch-control-wrap input:checked + .switch-slider {
+    background-color: var(--color-burgundy);
+}
+
+.switch-control-wrap input:checked + .switch-slider:before {
+    transform: translateX(20px);
+}
+
+
+/* ==============================================================================
+   PANEL 4: LANGGANAN & LISENSI
+   ============================================================================== */
+.license-tier-card {
+    background-color: #FAF5F0;
+    border: 1px solid #EFE4D9;
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.license-info-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.license-status-badge {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    color: var(--color-burgundy);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    align-self: flex-start;
+}
+
+.license-desc-caption {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+    margin: 0;
+}
+
+.btn-upgrade-license {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    border-radius: 8px;
+    padding: 0.65rem 1.15rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.btn-upgrade-license:hover {
+    background-color: var(--color-badge-beige);
+    border-color: var(--color-burgundy);
+    color: var(--color-burgundy);
+}
+
+
+/* ==============================================================================
+   FOOTER VERSI & PROTOKOL KEAMANAN
+   ============================================================================== */
+.settings-system-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+/* Responsiveness */
+@media (max-width: 860px) {
+    .profile-content-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-avatar-column {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 1.25rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .settings-card-panel {
+        padding: 1.25rem 1.25rem;
+    }
+
+    .profile-form-grid,
+    .theme-options-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .license-tier-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

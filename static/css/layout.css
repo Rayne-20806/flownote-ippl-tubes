@@ -179,6 +179,8 @@ body.flownote-app-body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-width: 0;
+    width: calc(100% - var(--sidebar-width));
 }
 
 .dashboard-topbar {
@@ -270,4 +272,1107 @@ body.flownote-app-body {
 
 .topbar-avatar:hover {
     transform: scale(1.05);
+}
+
+/* ==============================================================================
+   2.1 POPOVER NOTIFIKASI TOPBAR (popover_notifications.html)
+   Ref Desain: Gambar Popover Notifikasi Interaktif FlowNote v2.0
+   ============================================================================== */
+.topbar-notif-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.topbar-notif-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    font-size: 0.68rem;
+    font-weight: 700;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--color-card);
+    line-height: 1;
+}
+
+/* Floating Popover Notifikasi */
+.notifications-popover {
+    position: absolute;
+    top: 50px;
+    right: -10px;
+    width: 430px;
+    max-width: 92vw;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    box-shadow: 0 12px 36px rgba(41, 37, 37, 0.14);
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    animation: popoverFadeIn 0.18s ease-out;
+}
+
+@keyframes popoverFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.notif-popover-arrow {
+    position: absolute;
+    top: -6px;
+    right: 22px;
+    width: 12px;
+    height: 12px;
+    background-color: var(--color-card);
+    border-top: 1px solid var(--color-border);
+    border-left: 1px solid var(--color-border);
+    transform: rotate(45deg);
+    z-index: 1051;
+}
+
+.notif-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.15rem 1.25rem 0.85rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.notif-header-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.notif-header-title {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.notif-counter-pill {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 12px;
+}
+
+.btn-mark-all-read {
+    background: transparent;
+    border: none;
+    color: var(--color-burgundy);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    transition: background-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-mark-all-read:hover {
+    background-color: var(--color-badge-beige);
+}
+
+/* Tabs Bar */
+.notif-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.65rem 1.25rem;
+    background-color: rgba(247, 243, 237, 0.6);
+    border-bottom: 1px solid var(--color-border);
+    overflow-x: auto;
+}
+
+.btn-notif-tab {
+    background: transparent;
+    border: none;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--color-muted-rose);
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+
+.btn-notif-tab:hover {
+    color: var(--color-text);
+}
+
+.btn-notif-tab.active {
+    background-color: #FFFFFF;
+    color: var(--color-burgundy);
+    box-shadow: 0 1px 3px rgba(41, 37, 37, 0.08);
+}
+
+/* List Items Container */
+.notif-items-container {
+    max-height: 380px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.notif-item-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+    background-color: #FFFFFF;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    position: relative;
+}
+
+.notif-item-row:hover {
+    background-color: #FAF6F0;
+}
+
+.notif-item-row.unread {
+    background-color: #FFFCF9;
+}
+
+.notif-item-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    flex: 1;
+}
+
+.notif-avatar-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: #F8EDED;
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.notif-icon-frame {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.notif-content-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex: 1;
+}
+
+.notif-text {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.notif-text strong {
+    font-weight: 700;
+}
+
+.notif-readonly-pill {
+    color: var(--color-muted-rose);
+    font-size: 0.78rem;
+    font-style: italic;
+}
+
+.notif-meta-sub {
+    font-size: 0.74rem;
+    color: var(--color-muted-rose);
+}
+
+.notif-unread-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--color-burgundy);
+    flex-shrink: 0;
+    margin-top: 0.35rem;
+}
+
+.notif-action-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+}
+
+.btn-notif-accept {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: inherit;
+    transition: background-color 0.15s;
+}
+
+.btn-notif-accept:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+.btn-notif-decline {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    border-radius: 6px;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: inherit;
+    transition: background-color 0.15s;
+}
+
+.btn-notif-decline:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.btn-notif-link {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-burgundy);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.2rem;
+    transition: color 0.15s;
+}
+
+.btn-notif-link:hover {
+    color: var(--color-burgundy-hover);
+    text-decoration: underline;
+}
+
+.notif-badge-result {
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.notif-badge-result.accepted {
+    background-color: #E8F5E9;
+    color: #2E7D32;
+    border: 1px solid #C8E6C9;
+}
+
+.notif-badge-result.declined {
+    background-color: #FFEBEE;
+    color: #C62828;
+    border: 1px solid #FFCDD2;
+}
+
+.notif-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1.5rem;
+    color: var(--color-muted-rose);
+    gap: 0.65rem;
+    font-size: 0.84rem;
+}
+
+/* Footer Popover */
+.notif-popover-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--color-border);
+    background-color: rgba(247, 243, 237, 0.4);
+}
+
+.notif-footer-settings-link {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: color 0.15s;
+}
+
+.notif-footer-settings-link:hover {
+    color: var(--color-burgundy);
+}
+
+.btn-notif-close-footer {
+    background: transparent;
+    border: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    font-family: inherit;
+    transition: color 0.15s;
+}
+
+.btn-notif-close-footer:hover {
+    color: var(--color-text);
+}
+
+/* Dark Mode Overrides untuk Popover Notifikasi */
+[data-theme="dark"] .notifications-popover {
+    background-color: var(--color-card);
+    border-color: var(--color-border);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .notif-popover-arrow {
+    background-color: var(--color-card);
+    border-color: var(--color-border);
+}
+
+[data-theme="dark"] .notif-tabs-bar {
+    background-color: #1A1618;
+}
+
+[data-theme="dark"] .btn-notif-tab.active {
+    background-color: var(--color-card);
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .notif-item-row {
+    background-color: var(--color-card);
+}
+
+[data-theme="dark"] .notif-item-row.unread {
+    background-color: #262023;
+}
+
+[data-theme="dark"] .notif-item-row:hover {
+    background-color: #2F272B;
+}
+
+[data-theme="dark"] .btn-notif-decline {
+    background-color: var(--color-card);
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .notif-popover-footer {
+    background-color: #1A1618;
+}
+
+/* ==============================================================================
+   3. MODAL DIALOG GLOBAL & TOAST SYSTEM (UC-02.1 & Shared Components)
+   Ref Desain: Gambar 2.3 & 3.1 FlowNote v2.0
+   ============================================================================== */
+.flownote-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(41, 37, 37, 0.45);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 1.5rem;
+}
+
+.flownote-modal-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    max-width: 580px;
+    width: 100%;
+    padding: 2rem 2.25rem;
+    box-shadow: 0 16px 36px rgba(41, 37, 37, 0.16);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalSlideIn 0.2s ease-out;
+}
+
+.modal-card-sm {
+    max-width: 440px;
+}
+
+.modal-card-md {
+    max-width: 520px;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-close-btn {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    background: transparent;
+    border: none;
+    font-size: 1.4rem;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    line-height: 1;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition: color 0.15s;
+}
+
+.modal-close-btn:hover {
+    color: var(--color-burgundy);
+}
+
+.modal-header-block {
+    margin-bottom: 1.35rem;
+}
+
+.modal-title-serif {
+    font-family: var(--font-family-serif, 'Newsreader', Georgia, serif);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.25rem;
+}
+
+.modal-subtitle {
+    font-size: 0.86rem;
+    color: var(--color-muted-rose);
+}
+
+.modal-form-group {
+    margin-bottom: 1.25rem;
+}
+
+.modal-form-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--color-burgundy);
+    margin-bottom: 0.45rem;
+    text-transform: uppercase;
+}
+
+.modal-select-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.modal-select-folder {
+    width: 100%;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 8px;
+    padding: 0.7rem 2.25rem 0.7rem 0.85rem;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+}
+
+.select-chevron-icon {
+    position: absolute;
+    right: 0.85rem;
+    font-size: 0.65rem;
+    color: var(--color-muted-rose);
+    pointer-events: none;
+}
+
+.modal-input-text {
+    width: 100%;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 8px;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.modal-input-text:focus {
+    border-color: var(--color-burgundy);
+}
+
+.modal-input-error-msg {
+    display: block;
+    font-size: 0.78rem;
+    color: #9E3B4D;
+    margin-top: 0.35rem;
+}
+
+/* Template Choice Cards */
+.template-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+}
+
+.template-section-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.template-count-badge {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    font-weight: 500;
+}
+
+.template-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.template-choice-card {
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background-color: #FFFFFF;
+    padding: 0.85rem 0.75rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    position: relative;
+}
+
+.template-choice-card:hover {
+    border-color: var(--color-warm-beige);
+    transform: translateY(-1px);
+}
+
+.template-choice-card.selected {
+    border: 2px solid var(--color-burgundy);
+    background-color: rgba(123, 63, 75, 0.02);
+}
+
+.template-card-badge-top {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--color-muted-rose);
+    text-transform: uppercase;
+    margin-bottom: 0.45rem;
+}
+
+.template-choice-card.selected .template-card-badge-top {
+    color: var(--color-burgundy);
+}
+
+.template-preview-box {
+    width: 100%;
+    height: 60px;
+    border-radius: 6px;
+    background-color: var(--color-cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.55rem;
+    color: var(--color-muted-rose);
+    overflow: hidden;
+    padding: 0.35rem;
+}
+
+.mini-preview-art {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid var(--color-border);
+}
+
+.planner-art {
+    background-color: #F8F4EE;
+    color: var(--color-text);
+}
+
+.thesis-art {
+    background-color: #F5EFEB;
+    color: var(--color-text);
+}
+
+.mini-art-title {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.mini-art-sub {
+    font-size: 0.55rem;
+    color: var(--color-muted-rose);
+}
+
+.template-card-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: 0.45rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+.template-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 0.68rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.template-format {
+    color: var(--color-muted-rose);
+}
+
+.template-pill {
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.65rem;
+}
+
+.template-pill.default {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+}
+
+.template-pill.owned {
+    background-color: var(--color-badge-beige);
+    color: var(--color-burgundy);
+}
+
+.template-store-banner-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--color-burgundy);
+    text-decoration: none;
+    font-weight: 600;
+    margin-top: 0.45rem;
+    transition: color 0.15s;
+}
+
+.template-store-banner-link:hover {
+    color: var(--color-burgundy-hover);
+    text-decoration: underline;
+}
+
+.modal-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.btn-modal-cancel {
+    background-color: transparent;
+    border: 1px solid var(--color-warm-beige);
+    color: var(--color-text);
+    border-radius: 8px;
+    padding: 0.65rem 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-modal-cancel:hover {
+    background-color: var(--color-badge-beige);
+}
+
+.btn-modal-submit {
+    background-color: var(--color-burgundy);
+    border: none;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.25);
+    transition: background-color 0.15s;
+    font-family: inherit;
+}
+
+.btn-modal-submit:hover {
+    background-color: var(--color-burgundy-hover);
+}
+
+/* Toast Notifikasi Global */
+.flownote-toast-box {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background-color: #292525;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 0.85rem 1.25rem;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    z-index: 2000;
+    animation: toastFadeIn 0.25s ease-out;
+}
+
+.toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* ==============================================================================
+   4. MODAL BAGIKAN CATATAN (UC-13) - Ref Desain Gambar 11.1
+   ============================================================================== */
+.modal-card-share {
+    max-width: 500px;
+}
+
+.share-readonly-banner {
+    background-color: #FAF6F3;
+    border: 1px solid #EFE5DC;
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    margin-bottom: 1.25rem;
+}
+
+.share-readonly-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.35rem;
+}
+
+.share-readonly-label-group {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.share-lock-icon-box {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background-color: #F3ECE6;
+    color: var(--color-burgundy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.share-readonly-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.share-locked-badge {
+    background-color: #EFE4D9;
+    color: var(--color-burgundy);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.share-readonly-desc {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+    line-height: 1.45;
+    margin: 0;
+    padding-left: 2.35rem;
+}
+
+/* Input Undang Rekan */
+.share-invite-group {
+    margin-bottom: 1.25rem;
+}
+
+.share-invite-label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.45rem;
+    text-transform: none;
+}
+
+.share-invite-box {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-warm-beige);
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    transition: border-color 0.15s;
+}
+
+.share-invite-box:focus-within {
+    border-color: var(--color-burgundy);
+}
+
+.share-invite-box svg {
+    color: var(--color-muted-rose);
+    flex-shrink: 0;
+}
+
+.share-invite-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.88rem;
+    color: var(--color-text);
+    width: 100%;
+    font-family: inherit;
+}
+
+.share-validation-error-msg {
+    display: none;
+    font-size: 0.78rem;
+    color: #C53030;
+    margin-top: 0.35rem;
+    line-height: 1.4;
+}
+
+/* Rekan yang Memiliki Akses */
+.share-members-section {
+    margin-bottom: 1.25rem;
+}
+
+.share-members-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+}
+
+.share-members-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--color-muted-rose);
+    text-transform: uppercase;
+}
+
+.share-members-protect-label {
+    font-size: 0.74rem;
+    color: var(--color-muted-rose);
+}
+
+.share-members-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.share-member-card {
+    background-color: #FAF7F2;
+    border: 1px solid #EFE6DC;
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.share-member-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.share-member-avatar-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.share-member-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.share-member-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.share-member-role-mode {
+    font-size: 0.74rem;
+    color: var(--color-muted-rose);
+}
+
+.btn-revoke-share {
+    background: transparent;
+    border: none;
+    color: var(--color-muted-rose);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    transition: color 0.15s, background-color 0.15s;
+}
+
+.btn-revoke-share:hover {
+    color: #C53030;
+    background-color: #FFF5F5;
+}
+
+/* Footer Modal Share */
+.share-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+    margin-top: 1.25rem;
+}
+
+.btn-copy-share-link {
+    background: transparent;
+    border: none;
+    color: var(--color-burgundy);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: color 0.15s;
+    text-decoration: none;
+}
+
+.btn-copy-share-link:hover {
+    color: var(--color-burgundy-hover);
+    text-decoration: underline;
+}
+
+.share-footer-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.btn-share-send-submit {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 0.65rem 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    box-shadow: 0 2px 6px rgba(123, 63, 75, 0.2);
+    transition: background-color 0.15s;
+}
+
+.btn-share-send-submit:hover {
+    background-color: var(--color-burgundy-hover);
 }

@@ -6,7 +6,7 @@
    ============================================================================== */
 
 :root {
-    /* --- PALET WARNA RESMI FLOWNOTE v2.0 --- */
+    /* --- PALET WARNA RESMI FLOWNOTE v2.0 (LIGHT MODE) --- */
     --color-primary: #7B3F4B;          /* Burgundy - Elemen interaktif utama, tombol primer, aksen branding */
     --color-primary-hover: #63323c;    /* Deep Burgundy - Status hover tombol/link primer */
     --color-primary-light: #945361;    /* Light Burgundy - Status fokus / aksen aktif */
@@ -36,4 +36,71 @@
     /* --- TYPOGRAPHY --- */
     --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-family-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+}
+
+/* ==============================================================================
+   PALET TEMA GELAP FLOWNOTE v2.0 (DARK MODE - SKPL NFR-002 & UC-03)
+   Diaktifkan via atribut data-theme="dark" pada elemen <html>
+   ============================================================================== */
+[data-theme="dark"] {
+    --color-background: #151314;
+    --color-cream: #151314;
+    --color-card-bg: #1F1B1D;
+    --color-card: #1F1B1D;
+    --color-border: #352D30;
+    --color-border-focus: #B98C94;
+
+    --color-text-main: #F4ECE7;
+    --color-text: #F4ECE7;
+    --color-text-muted: #B8A1A5;
+    --color-muted-rose: #B8A1A5;
+
+    --color-secondary: #453A3D;
+    --color-secondary-hover: #5A4C50;
+    --color-warm-beige: #4A3E42;
+    --color-badge-beige: #2C2427;
+    --color-badge-beige-text: #E8DDD7;
+
+    --color-primary: #8E4957;
+    --color-primary-hover: #7B3F4B;
+    --color-burgundy: #8E4957;
+    --color-burgundy-hover: #7B3F4B;
+    --color-burgundy-light: rgba(142, 73, 87, 0.22);
+
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="dark"] body.flownote-app-body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .dashboard-sidebar,
+[data-theme="dark"] .dashboard-topbar {
+    background-color: var(--color-card);
+    border-color: var(--color-border);
+}
+
+[data-theme="dark"] .topbar-search-box {
+    background-color: #272224;
+    border-color: var(--color-border);
+}
+
+[data-theme="dark"] .topbar-search-box input {
+    color: var(--color-text);
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+    background-color: #262123 !important;
+    color: var(--color-text) !important;
+    border-color: var(--color-border) !important;
+}
+
+[data-theme="dark"] .flownote-modal-card {
+    background-color: var(--color-card);
+    border-color: var(--color-border);
 }

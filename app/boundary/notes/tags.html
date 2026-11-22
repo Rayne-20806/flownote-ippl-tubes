@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% set active_page = 'tag' %}
+
+{% block title %}Kelola Tag & Label - FlowNote v2.0{% endblock %}
+
+{% block extra_css %}
+<!-- Stylesheet Modul Kelola Tag & Label (UC-05) -->
+<link rel="stylesheet" href="/static/css/tags.css">
+{% endblock %}
+
+{% block content %}
+<main class="tags-main-area">
+    <!-- 1. Header Halaman (Ref Gambar 6.1) -->
+    <div class="tags-header-block">
+        <h1 class="tags-page-title">Kelola Tag & Label</h1>
+        <p class="tags-page-subtitle">Organisir catatan lintas folder dengan mudah</p>
+    </div>
+
+    <!-- 2. Quick Input Bar: Tambah Tag Baru -->
+    <form id="formQuickAddTag" class="tags-quick-add-card" onsubmit="handleQuickAddTag(event)">
+        <div class="tag-input-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="4" y1="9" x2="20" y2="9"></line>
+                <line x1="4" y1="15" x2="20" y2="15"></line>
+                <line x1="10" y1="3" x2="8" y2="21"></line>
+                <line x1="16" y1="3" x2="14" y2="21"></line>
+            </svg>
+        </div>
+        <input type="text" id="inputNewTagName" class="tag-text-input" placeholder="Tambah tag baru... (contoh: #Skripsi)" autocomplete="off" required>
+        
+        <div class="tag-color-picker-wrap">
+            <input type="color" id="inputNewTagColor" value="#7B3F4B" style="display: none;" onchange="updateTagColorPickerPreview(this.value)">
+            <button type="button" class="tag-color-circle-btn" id="tagColorPickerBtn" onclick="document.getElementById('inputNewTagColor').click()" title="Pilih Warna Tag" style="background-color: #7B3F4B;"></button>
+        </div>
+
+        <button type="submit" class="btn-tag-add-submit">+ Tambah</button>
+    </form>
+
+    <!-- 3. Split Layout: Kolom Kiri (Tabel Tag & Kontrol) vs Kolom Kanan (Statistik) -->
+    <div class="tags-split-layout">
+        <!-- KOLOM KIRI -->
+        <div class="tags-left-panel">
+            <!-- Toolbar Kontrol: Search, Sort, Gabungkan, Edit Massal -->
+            <div class="tags-controls-bar">
+                <div class="tags-search-filter-group">
+                    <div class="tags-search-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="inputSearchTags" class="tags-search-input" placeholder="Cari tag..." onkeyup="filterTagsClientSide()">
+                    </div>
+
+                    <div class="tags-sort-wrap">
+                        <select id="selectSortTags" class="tags-sort-select" onchange="sortTagsClientSide(this.value)">
+                            <option value="az">Urutkan: A-Z</option>
+                            <option value="za">Urutkan: Z-A</option>
+                            <option value="popular">Paling Populer</option>
+                            <option value="recent">Terakhir Digunakan</option>
+                        </select>
+                        <span class="tags-sort-chevron">▼</span>
+                    </div>
+                </div>
+
+                <div class="tags-action-buttons">
+                    <button type="button" class="btn-tag-action" onclick="openModalMergeTags()" title="Gabungkan Dua Tag">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 3h5v5"></path>
+                            <path d="M4 20L21 3"></path>
+                            <path d="M21 16v5h-5"></path>
+                            <path d="M15 15l6 6"></path>
+                            <path d="M4 4l5 5"></path>
+                        </svg>
+                        <span>Gabungkan Tag</span>
+                    </button>
+                    <button type="button" class="btn-tag-action" onclick="handleBulkEditTags()" title="Edit Tag Sekaligus">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                        </svg>
+                        <span>Edit Massal</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="tags-filter-tabs">
+                <button type="button" class="btn-tag-tab active" id="tabTagAll" onclick="setTagsTabFilter('all', this)">Semua Tag ({{ total_tags }})</button>
+                <button type="button" class="btn-tag-tab" id="tabTagPopular" onclick="setTagsTabFilter('popular', this)">Populer (&gt;10)</button>
+                <button type="button" class="btn-tag-tab" id="tabTagRare" onclick="setTagsTabFilter('rare', this)">Jarang Digunakan (&lt;3)</button>
+            </div>
+
+            <!-- Tabel Data Tag -->
+            <div class="tags-table-card">
+                <table class="tags-data-table" id="tagsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 42%;">NAMA TAG & WARNA</th>
+                            <th style="width: 22%;">PENGGUNAAN</th>
+                            <th style="width: 24%;">TERAKHIR DIGUNAKAN</th>
+                            <th style="width: 12%; text-align: center;">AKSI</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tagsTableBody">
+                        {% for tag in tags %}
+                        <tr id="tagRow-{{ tag.id }}" data-name="{{ tag.name }}" data-count="{{ tag.count }}" data-category="{{ tag.category }}">
+                            <td>
+                                <div class="tag-name-cell">
+                                    <span class="tag-row-color-dot" style="background-color: {{ tag.color }};"></span>
+                                    <div class="tag-name-info">
+                                        <span class="tag-label-name">{{ tag.name }}</span>
+                                        <span class="tag-notebook-source">{{ tag.notebook }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="tag-usage-badge">{{ tag.count }} catatan</span>
+                            </td>
+                            <td>
+                                <span class="tag-last-used-text">{{ tag.last_used }}</span>
+                            </td>
+                            <td>
+                                <div class="tag-row-actions">
+                                    <button type="button" class="btn-tag-row-tool" onclick="editTagInline('{{ tag.id }}', '{{ tag.name }}')" title="Edit Tag">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                        </svg>
+                                    </button>
+                                    <button type="button" class="btn-tag-row-tool danger" onclick="deleteTagRow('{{ tag.id }}', '{{ tag.name }}')" title="Hapus Tag">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination Bar -->
+            <div class="tags-pagination-row">
+                <span id="tagsPaginationInfo">Menampilkan 1 - 6 dari 18 tag terdaftar</span>
+                <div class="pagination-controls-group">
+                    <button type="button" class="btn-pag-nav" onclick="changeTagsPage(1)">&ltrif; Sebelumnya</button>
+                    <a href="#" class="pag-page-num active" onclick="changeTagsPage(1); return false;">1</a>
+                    <a href="#" class="pag-page-num" onclick="changeTagsPage(2); return false;">2</a>
+                    <a href="#" class="pag-page-num" onclick="changeTagsPage(3); return false;">3</a>
+                    <button type="button" class="btn-pag-nav" onclick="changeTagsPage(2)">Berikutnya &rtrif;</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- KOLOM KANAN: STATISTIK PENGGUNAAN (Ref Gambar 6.1 Kanan) -->
+        <aside class="tags-stats-card">
+            <div class="stats-card-header">
+                <h2 class="stats-card-title">Statistik Penggunaan</h2>
+                <p class="stats-card-sub">Distribusi frekuensi label akademik</p>
+            </div>
+
+            <!-- 3 Mini Cards -->
+            <div class="stats-metrics-stack">
+                <div class="mini-stat-box">
+                    <div class="mini-stat-info">
+                        <span class="mini-stat-label">Tag Paling Populer</span>
+                        <span class="mini-stat-val-bold" id="statMostPopularName">{{ stats.most_popular.name }}</span>
+                    </div>
+                    <span class="mini-stat-right-badge" id="statMostPopularCount">{{ stats.most_popular.count }} Catatan</span>
+                </div>
+
+                <div class="mini-stat-box">
+                    <div class="mini-stat-info">
+                        <span class="mini-stat-label">Rata-rata Tag / Catatan</span>
+                        <span class="mini-stat-val-bold">{{ stats.avg_per_note }} Label</span>
+                    </div>
+                    <span class="mini-stat-right-badge">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    </span>
+                </div>
+
+                <div class="mini-stat-box">
+                    <div class="mini-stat-info">
+                        <span class="mini-stat-label">Tag Tanpa Catatan</span>
+                        <span class="mini-stat-val-bold">{{ stats.unused_tags_count }} Tag (Bersih)</span>
+                    </div>
+                    <span class="mini-stat-right-badge" style="color: #2E7D32;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Peringkat Frekuensi -->
+            <div class="stats-rankings-section">
+                <div class="rankings-header-row">
+                    <span>PERINGKAT FREKUENSI</span>
+                    <span>Skala Relatif</span>
+                </div>
+
+                {% for rank in stats.rankings %}
+                <div class="ranking-item-row">
+                    <div class="ranking-meta-row">
+                        <span>{{ rank.name }}</span>
+                        <span>{{ rank.count }}</span>
+                    </div>
+                    <div class="ranking-bar-track">
+                        <div class="ranking-bar-fill" style="width: {{ rank.pct }}%; background-color: {{ rank.color }};"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Tip Callout Box -->
+            <div class="tags-tip-callout">
+                <span class="tip-title-lead">&#x1F4A1; Tip:</span> Gunakan fitur <strong>"Gabungkan Tag"</strong> untuk menyatukan label dengan konteks serupa seperti <em>#Algoritma</em> dan <em>#Struktur_Data</em> demi menjaga kesederhanaan taksonomi.
+            </div>
+
+            <!-- Tombol Terapkan Perubahan -->
+            <button type="button" class="btn-apply-tag-changes" onclick="handleApplyTagChanges()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span>Terapkan Perubahan</span>
+            </button>
+        </aside>
+    </div>
+</main>
+
+<!-- Modal: Gabungkan Tag (UC-05) -->
+<div id="modalMergeTags" class="flownote-modal-overlay" style="display: none;" onclick="handleMergeOverlayClick(event)">
+    <div class="flownote-modal-card modal-card-md" role="dialog" aria-modal="true" aria-labelledby="modalMergeTagsTitle">
+        <button type="button" class="modal-close-btn" onclick="closeModalMergeTags()" aria-label="Tutup">&times;</button>
+        <div class="modal-header-block">
+            <h2 id="modalMergeTagsTitle" class="modal-title-serif">Gabungkan Dua Tag</h2>
+            <p class="modal-subtitle">Pindahkan seluruh referensi catatan dari tag asal ke tag target.</p>
+        </div>
+
+        <form id="formMergeTags" onsubmit="handleMergeTagsSubmit(event)">
+            <div class="modal-form-group">
+                <label for="selectSourceTag" class="modal-form-label">TAG ASAL (AKAN DILEBUR)</label>
+                <div class="modal-select-wrapper">
+                    <select id="selectSourceTag" class="modal-select-folder">
+                        <option value="#Algoritma">#Algoritma (15 catatan)</option>
+                        <option value="#Tugas_Akhir">#Tugas_Akhir (8 catatan)</option>
+                        <option value="#Referensi_Buku">#Referensi_Buku (4 catatan)</option>
+                        <option value="#Seminar_Proposal">#Seminar_Proposal (11 catatan)</option>
+                        <option value="#Sistem_Terdistribusi">#Sistem_Terdistribusi (6 catatan)</option>
+                    </select>
+                    <span class="select-chevron-icon">▼</span>
+                </div>
+            </div>
+
+            <div class="modal-form-group">
+                <label for="selectTargetTag" class="modal-form-label">TAG TARGET (TUJUAN AKHIR)</label>
+                <div class="modal-select-wrapper">
+                    <select id="selectTargetTag" class="modal-select-folder">
+                        <option value="#Machine_Learning">#Machine_Learning (19 catatan)</option>
+                        <option value="#Algoritma">#Algoritma (15 catatan)</option>
+                        <option value="#Tugas_Akhir">#Tugas_Akhir (8 catatan)</option>
+                        <option value="#Seminar_Proposal">#Seminar_Proposal (11 catatan)</option>
+                    </select>
+                    <span class="select-chevron-icon">▼</span>
+                </div>
+            </div>
+
+            <div class="modal-footer-row">
+                <button type="button" class="btn-modal-cancel" onclick="closeModalMergeTags()">Batal</button>
+                <button type="submit" class="btn-modal-submit">Gabungkan Sekarang</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script Interaktif Modul Kelola Tag & Label (UC-05) -->
+<script src="/static/js/tags.js"></script>
+{% endblock %}

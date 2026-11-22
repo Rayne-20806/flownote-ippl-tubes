@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% set active_page = 'catatan' %}
+
+{% block title %}Semua Catatan - FlowNote v2.0{% endblock %}
+
+{% block extra_css %}
+<!-- Stylesheet Khusus Modul Catatan & Editor (UC-04 & UC-02) -->
+<link rel="stylesheet" href="/static/css/editor.css">
+{% endblock %}
+
+{% block content %}
+<main class="all-notes-main-area">
+    <!-- 1. Eyebrow Tag -->
+    <div class="eyebrow-category-label">FLOWNOTE / SEMUA CATATAN</div>
+
+    <!-- 2. Header Seksi Semua Catatan -->
+    <div class="all-notes-header-row">
+        <div class="all-notes-title-group">
+            <h1 class="all-notes-page-title">Semua Catatan</h1>
+            <p class="all-notes-subtitle">Menampilkan 45 catatan tersinkronisasi dari seluruh notebook aktif</p>
+        </div>
+
+        <div class="all-notes-action-tools">
+            <!-- View Mode Switcher -->
+            <div class="view-mode-toggle-group">
+                <button type="button" class="btn-view-toggle active" id="btnNotesGrid" onclick="setNotesViewMode('grid')" aria-label="Tampilan Grid" title="Tampilan Grid">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                </button>
+                <button type="button" class="btn-view-toggle" id="btnNotesList" onclick="setNotesViewMode('list')" aria-label="Tampilan List" title="Tampilan List">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="8" y1="6" x2="21" y2="6"></line>
+                        <line x1="8" y1="12" x2="21" y2="12"></line>
+                        <line x1="8" y1="18" x2="21" y2="18"></line>
+                        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Tombol Ekspor Ringkasan -->
+            <button type="button" class="btn-export-summary" onclick="handleExportSummary()" title="Ekspor Ringkasan Catatan">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Ekspor Ringkasan</span>
+            </button>
+
+            <!-- Tombol + Catatan Baru (Membuka Modal Eksisting) -->
+            <button type="button" class="btn-new-note-all" onclick="openModalCreateNote()" title="Buat Catatan Baru (UC-02.1)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Catatan Baru</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. Panel Filter & Smart Search Client-Side -->
+    <div class="all-notes-filter-panel">
+        <div class="filter-top-controls-row">
+            <!-- Smart Search Box -->
+            <div class="all-notes-search-box">
+                <svg class="search-box-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="inputSmartSearch" class="smart-search-input" placeholder="Cari di semua catatan, sitasi, atau teks..." onkeyup="filterAllNotesClientSide()">
+            </div>
+
+            <!-- Filter Dropdowns Right -->
+            <div class="filter-dropdown-trio">
+                <!-- Dropdown Folder Notebook -->
+                <div class="filter-select-control-box">
+                    <svg class="select-prefix-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <select id="selectFolderFilter" class="filter-select-element" onchange="filterAllNotesClientSide()">
+                        <option value="semua" selected>Semua Notebook</option>
+                        <option value="kuliah">Kuliah</option>
+                        <option value="tugas">Tugas</option>
+                        <option value="project">Project</option>
+                        <option value="pribadi">Pribadi</option>
+                        <option value="riset-skripsi">Riset Skripsi</option>
+                    </select>
+                    <svg class="select-chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+
+                <!-- Dropdown Label Tag -->
+                <div class="filter-select-control-box">
+                    <svg class="select-prefix-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    </svg>
+                    <select id="selectTagFilter" class="filter-select-element" onchange="filterAllNotesClientSide()">
+                        <option value="semua" selected>Semua Label</option>
+                        <option value="semester5">#Semester5</option>
+                        <option value="algoritma">#Algoritma</option>
+                        <option value="backend">#Backend</option>
+                        <option value="skripsi">#Skripsi</option>
+                        <option value="database">#Database</option>
+                        <option value="ai">#AI</option>
+                    </select>
+                    <svg class="select-chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+
+                <!-- Dropdown Urutan / Sort -->
+                <div class="filter-select-control-box">
+                    <svg class="select-prefix-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="21" y1="10" x2="7" y2="10"></line>
+                        <line x1="21" y1="6" x2="3" y2="6"></line>
+                        <line x1="21" y1="14" x2="11" y2="14"></line>
+                        <line x1="21" y1="18" x2="15" y2="18"></line>
+                    </svg>
+                    <select id="selectSortAllNotes" class="filter-select-element" onchange="sortAllNotesClientSide()">
+                        <option value="terbaru" selected>Diperbarui Terakhir</option>
+                        <option value="terlama">Terlama</option>
+                        <option value="judul-asc">Judul: A-Z</option>
+                        <option value="kata-desc">Jumlah Kata Terbanyak</option>
+                    </select>
+                    <svg class="select-chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bottom: Chips Kategori & Kapasitas Cloud -->
+        <div class="filter-bottom-chips-row">
+            <div class="folder-filter-chips-list" id="folderChipsGroup">
+                <button type="button" class="folder-chip-btn active" onclick="selectFolderChip('all', this)">Semua (45)</button>
+                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('kuliah', this)">Kuliah (18)</button>
+                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('tugas', this)">Tugas (12)</button>
+                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('project', this)">Project (9)</button>
+                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('pribadi', this)">Pribadi (6)</button>
+            </div>
+
+            <div class="cloud-capacity-status-group">
+                <span class="status-indicator-dot">• 9 Ditampilkan</span>
+                <span class="cloud-meter-text">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+                    <span>Kapasitas Cloud 1.4 GB / 5 GB</span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Grid 9 Kartu Catatan (Ref Gambar 3.1) -->
+    <div class="all-notes-grid" id="allNotesGridContainer">
+        {% for n in notes %}
+        <article class="all-note-card" data-id="{{ n.id }}" data-slug="{{ n.slug }}" data-folder="{{ n.folder_slug }}" data-title="{{ n.judul }}" data-words="{{ n.kata }}">
+            <!-- Header Kartu: Folder Badge & Tools -->
+            <div class="all-note-card-top">
+                <span class="folder-badge-pill">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span>{{ n.folder }}</span>
+                </span>
+
+                <div class="all-note-card-actions">
+                    <!-- Pin / Star Icon -->
+                    <button type="button" class="btn-card-action {% if n.is_pinned %}pinned{% elif n.is_starred %}starred{% endif %}" onclick="togglePinNote(this, '{{ n.id }}')" aria-label="Sematkan Catatan">
+                        {% if n.is_pinned %}
+                        <!-- Pin Icon -->
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8">
+                            <line x1="12" y1="17" x2="12" y2="22"></line>
+                            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a1 1 0 0 0 0-2H8a1 1 0 0 0 0 2h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17z"></path>
+                        </svg>
+                        {% else %}
+                        <!-- Star Icon -->
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                        </svg>
+                        {% endif %}
+                    </button>
+
+                    <!-- Titik Tiga Dropdown -->
+                    <div class="note-dots-wrap">
+                        <button type="button" class="btn-card-action" onclick="toggleAllNoteMenu(event, '{{ n.id }}')" aria-label="Menu Catatan">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="1.5"></circle>
+                                <circle cx="12" cy="5" r="1.5"></circle>
+                                <circle cx="12" cy="19" r="1.5"></circle>
+                            </svg>
+                        </button>
+                        <div class="all-note-menu-popup" id="allNoteMenu-{{ n.id }}">
+                            <a href="/notes/{{ n.slug }}" class="popup-item">Buka di Editor</a>
+                            <a href="#" class="popup-item" onclick="openModalShareNote('{{ n.id }}'); return false;">Bagikan Catatan</a>
+                            <a href="#" class="popup-item item-danger" onclick="deleteAllNoteCard('{{ n.id }}'); return false;">Hapus Catatan</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Judul & Cuplikan Teks (Link ke /notes/<slug>) -->
+            <a href="/notes/{{ n.slug }}" class="all-note-card-body-link" title="Buka Catatan di Text Editor">
+                <h2 class="all-note-title">{{ n.judul }}</h2>
+                <p class="all-note-excerpt">{{ n.cuplikan }}</p>
+            </a>
+
+            <!-- Baris Tags -->
+            <div class="all-note-tags-row">
+                {% for t in n.tags %}
+                <span class="all-note-tag-pill">{{ t }}</span>
+                {% endfor %}
+            </div>
+
+            <!-- Footer: Waktu & Jumlah Kata -->
+            <div class="all-note-footer-row">
+                <span class="footer-meta-time">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    <span>{{ n.waktu }}</span>
+                </span>
+                <span class="footer-meta-words">{{ n.kata }}</span>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <!-- 5. Bar Pagination Bawah -->
+    <div class="all-notes-pagination-bar">
+        <div class="pagination-info-left">
+            <span>Menampilkan 1 - 9 dari 45 catatan di semua notebook</span>
+        </div>
+        <div class="pagination-pages-right">
+            <button type="button" class="btn-page-nav-text" disabled>&lt; Sebelumnya</button>
+            <div class="page-numbers-list">
+                <button type="button" class="page-num-btn active">1</button>
+                <button type="button" class="page-num-btn" onclick="handleGoToPage(2)">2</button>
+                <button type="button" class="page-num-btn" onclick="handleGoToPage(3)">3</button>
+                <span class="page-dots">...</span>
+                <button type="button" class="page-num-btn" onclick="handleGoToPage(5)">5</button>
+            </div>
+            <button type="button" class="btn-page-nav-text active" onclick="handleGoToPage(2)">Berikutnya &gt;</button>
+        </div>
+    </div>
+</main>
+{% endblock %}

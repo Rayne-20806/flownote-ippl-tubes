@@ -14,7 +14,7 @@
         </a>
 
         <!-- Tombol Utama "+ Tambah Catatan" -->
-        <button class="btn-new-note" type="button" onclick="alert('Membuka modal Tambah Catatan Baru...');">
+        <button class="btn-new-note" type="button" id="btnSidebarNewNote" onclick="openModalCreateNote();" title="Buat Catatan Baru (UC-02.1)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -35,20 +35,52 @@
                 </div>
             </a>
 
-            <!-- 2. Notebook (Dropdown) -->
-            <a href="#" class="nav-item {% if active_page == 'notebook' %}active{% endif %}">
-                <div class="nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                    </svg>
-                    <span>Notebook</span>
+            <!-- 2. Notebook (Dropdown & Submenu Folder) -->
+            <div class="sidebar-dropdown-group {% if active_page == 'notebook' %}open{% endif %}">
+                <a href="/notebooks" class="nav-item {% if active_page == 'notebook' and not active_folder_slug %}active{% endif %}" title="Notebook Saya">
+                    <div class="nav-item-left">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                        </svg>
+                        <span>Notebook</span>
+                    </div>
+                    <span class="chevron-icon">{% if active_page == 'notebook' %}▲{% else %}▼{% endif %}</span>
+                </a>
+
+                <!-- Sub-menu folder notebook (Ref Gambar 1 & 2) -->
+                {% if active_page == 'notebook' %}
+                <div class="sidebar-submenu">
+                    <a href="#" class="submenu-item submenu-action-add" onclick="openModalCreateFolder(); return false;" title="Tambah Folder Baru">
+                        <span class="submenu-indicator">+</span>
+                        <span>Tambah Folder</span>
+                    </a>
+                    <a href="/notebooks/kuliah" class="submenu-item {% if active_folder_slug == 'kuliah' %}active{% endif %}">
+                        <span class="submenu-indicator">{% if active_folder_slug == 'kuliah' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
+                        <span>Kuliah</span>
+                    </a>
+                    <a href="/notebooks/tugas" class="submenu-item {% if active_folder_slug == 'tugas' %}active{% endif %}">
+                        <span class="submenu-indicator">{% if active_folder_slug == 'tugas' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
+                        <span>Tugas</span>
+                    </a>
+                    <a href="/notebooks/project" class="submenu-item {% if active_folder_slug == 'project' %}active{% endif %}">
+                        <span class="submenu-indicator">{% if active_folder_slug == 'project' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
+                        <span>Project</span>
+                    </a>
+                    <a href="/notebooks/pribadi" class="submenu-item {% if active_folder_slug == 'pribadi' %}active{% endif %}">
+                        <span class="submenu-indicator">{% if active_folder_slug == 'pribadi' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
+                        <span>Pribadi</span>
+                    </a>
+                    <a href="/notebooks/riset-skripsi" class="submenu-item {% if active_folder_slug == 'riset-skripsi' %}active{% endif %}">
+                        <span class="submenu-indicator">{% if active_folder_slug == 'riset-skripsi' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
+                        <span>Riset Skripsi</span>
+                    </a>
                 </div>
-                <span class="chevron-icon">▼</span>
-            </a>
+                {% endif %}
+            </div>
 
             <!-- 3. Catatan -->
-            <a href="#" class="nav-item {% if active_page == 'catatan' %}active{% endif %}">
+            <a href="/notes" class="nav-item {% if active_page == 'catatan' %}active{% endif %}" title="Semua Catatan (UC-04)">
                 <div class="nav-item-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -60,8 +92,8 @@
                 </div>
             </a>
 
-            <!-- 4. To-Do List -->
-            <a href="#" class="nav-item {% if active_page == 'todo' %}active{% endif %}">
+            <!-- 4. To-Do List (UC-06) -->
+            <a href="/todo" class="nav-item {% if active_page == 'todo' %}active{% endif %}" title="To-Do List (UC-06)">
                 <div class="nav-item-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -71,8 +103,8 @@
                 </div>
             </a>
 
-            <!-- 5. Kalender -->
-            <a href="#" class="nav-item {% if active_page == 'kalender' %}active{% endif %}">
+            <!-- 5. Kalender (UC-07) -->
+            <a href="/calendar" class="nav-item {% if active_page == 'kalender' %}active{% endif %}" title="Kalender & Agenda (UC-07)">
                 <div class="nav-item-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -84,8 +116,8 @@
                 </div>
             </a>
 
-            <!-- 6. Tag (Dropdown) -->
-            <a href="#" class="nav-item {% if active_page == 'tag' %}active{% endif %}">
+            <!-- 6. Tag (UC-05) -->
+            <a href="/tags" class="nav-item {% if active_page == 'tag' %}active{% endif %}" title="Kelola Tag & Label (UC-05)">
                 <div class="nav-item-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
@@ -93,7 +125,6 @@
                     </svg>
                     <span>Tag</span>
                 </div>
-                <span class="chevron-icon">▼</span>
             </a>
 
             <!-- 7. Digital Store -->
@@ -108,8 +139,8 @@
                 </div>
             </a>
 
-            <!-- 8. Komunitas -->
-            <a href="#" class="nav-item {% if active_page == 'komunitas' %}active{% endif %}">
+            <!-- 8. Komunitas (UC-12) -->
+            <a href="/community" class="nav-item {% if active_page == 'komunitas' %}active{% endif %}" title="Komunitas & Teman (UC-12)">
                 <div class="nav-item-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -123,9 +154,9 @@
         </nav>
     </div>
 
-    <!-- Bagian Bawah: Pengaturan -->
+    <!-- Bagian Bawah: Pengaturan (UC-03) -->
     <div class="sidebar-bottom">
-        <a href="#" class="nav-item {% if active_page == 'pengaturan' %}active{% endif %}">
+        <a href="/settings" class="nav-item {% if active_page == 'pengaturan' %}active{% endif %}" title="Pengaturan & Preferensi (UC-03)">
             <div class="nav-item-left">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"></circle>

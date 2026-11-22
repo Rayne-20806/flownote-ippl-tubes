@@ -21,6 +21,22 @@ def require_admin_auth():
         # Jika Mahasiswa/Dosen mencoba mengakses URL Admin, redirect ke dashboard pengguna
         return redirect(url_for('auth.dashboard'))
 
+@admin_bp.route('/admin', methods=['GET'])
+@admin_bp.route('/admin/', methods=['GET'])
+def admin_root():
+    """
+    Rute default admin dialihkan langsung ke halaman utama: Manajemen Database MySQL (UC-14).
+    """
+    return redirect('/admin/database')
+
+@admin_bp.route('/admin/database', methods=['GET'])
+def admin_database():
+    """
+    Menampilkan antarmuka Panel Manajemen Database MySQL (UC-14: Backup & Recovery).
+    Halaman utama modul Administrasi FlowNote v2.0.
+    """
+    return render_template('admin/backup_recovery.html')
+
 @admin_bp.route('/admin/store', methods=['GET'])
 def admin_store():
     """

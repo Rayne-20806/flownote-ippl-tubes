@@ -8,12 +8,14 @@
    STORE CONTENT CONTAINER
    ============================================================================== */
 .store-content {
-    padding: 2rem 2.5rem 3rem 2.5rem;
+    padding: 2rem 2.25rem 3.5rem;
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
-    max-width: 1350px;
     width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
 }
 
 /* --- HEADER STORE / CART / CHECKOUT --- */
@@ -237,17 +239,12 @@
    ============================================================================== */
 .product-catalog-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
     gap: 1.5rem;
+    width: 100%;
 }
 
-@media (max-width: 1100px) {
-    .product-catalog-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 680px) {
     .product-catalog-grid {
         grid-template-columns: 1fr;
     }
@@ -514,12 +511,13 @@
 /* 3-Column Info Section */
 .store-info-section {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 1.5rem;
     margin-top: 1rem;
+    width: 100%;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 680px) {
     .store-info-section {
         grid-template-columns: 1fr;
     }
@@ -565,27 +563,37 @@
    ============================================================================== */
 .cart-layout-grid {
     display: grid;
-    grid-template-columns: 1.8fr 1fr;
+    grid-template-columns: minmax(0, 1fr) 380px;
     gap: 1.75rem;
     align-items: start;
+    width: 100%;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1140px) {
     .cart-layout-grid {
         grid-template-columns: 1fr;
     }
+}
+
+.cart-left-col {
+    min-width: 0;
+    width: 100%;
 }
 
 .cart-table-card {
     background-color: var(--color-card);
     border: 1px solid var(--color-border);
     border-radius: 14px;
-    overflow: hidden;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     box-shadow: 0 2px 6px rgba(41, 37, 37, 0.02);
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .cart-table {
     width: 100%;
+    min-width: 520px;
     border-collapse: collapse;
     text-align: left;
 }
@@ -696,6 +704,8 @@
     flex-direction: column;
     gap: 1.25rem;
     box-shadow: 0 2px 6px rgba(41, 37, 37, 0.02);
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .summary-heading {
@@ -971,12 +981,13 @@
 /* Layout 2 Kolom Checkout */
 .checkout-layout-grid {
     display: grid;
-    grid-template-columns: 1.45fr 1fr;
+    grid-template-columns: minmax(0, 1fr) 400px;
     gap: 1.75rem;
     align-items: start;
+    width: 100%;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1140px) {
     .checkout-layout-grid {
         grid-template-columns: 1fr;
     }
@@ -986,6 +997,8 @@
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
+    min-width: 0;
+    width: 100%;
 }
 
 /* Kartu Pemilihan Metode Pembayaran */
@@ -1186,6 +1199,9 @@
     flex-direction: column;
     gap: 1.25rem;
     box-shadow: 0 2px 6px rgba(41, 37, 37, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
 }
 
 .checkout-summary-header {
@@ -1236,6 +1252,7 @@
     display: flex;
     flex-direction: column;
     flex: 1;
+    min-width: 0;
     gap: 0.15rem;
 }
 
@@ -1628,4 +1645,948 @@
     height: 8px;
     border-radius: 50%;
     flex-shrink: 0;
+}
+
+/* ==============================================================================
+   10. MODUL E-RECEIPT & BUKTI PEMBAYARAN RESMI (receipt.html - Ref Gambar 11.1)
+   ============================================================================== */
+.receipt-banner-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.5rem 1.75rem;
+    background-color: var(--color-card, #FFFCF8);
+    border: 1px solid var(--color-border, #E8DFD8);
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    margin-bottom: 1.5rem;
+}
+
+.receipt-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.receipt-banner-icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background-color: #E8F5E9;
+    color: #2E7D32;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.receipt-banner-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.receipt-banner-title {
+    font-family: 'Newsreader', serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--color-text, #2D2424);
+    margin: 0;
+}
+
+.receipt-banner-desc {
+    font-size: 0.86rem;
+    color: var(--color-muted-rose, #7A6B6B);
+    line-height: 1.45;
+    margin: 0;
+}
+
+.receipt-badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.2rem;
+}
+
+.receipt-pill-success {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    background-color: #E8F5E9;
+    color: #2E7D32;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.receipt-dot-green {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #2E7D32;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.receipt-pill-neutral {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    background-color: #F4EBE6;
+    color: var(--color-text, #2D2424);
+    font-size: 0.78rem;
+    font-weight: 500;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.receipt-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
+
+.btn-receipt-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--color-burgundy, #7B3F4B);
+    color: #FFFFFF;
+    padding: 0.65rem 1.25rem;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.btn-receipt-primary:hover {
+    background-color: #63323C;
+    transform: translateY(-1px);
+}
+
+.btn-receipt-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1.15rem;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--color-text, #2D2424);
+    background-color: transparent;
+    border: 1.5px solid var(--color-border, #E8DFD8);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.btn-receipt-outline:hover {
+    background-color: #F7F3ED;
+    border-color: var(--color-burgundy, #7B3F4B);
+    color: var(--color-burgundy, #7B3F4B);
+}
+
+/* Grid Rincian Invoice (65% / 35%) */
+.receipt-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+    margin-bottom: 2rem;
+}
+
+/* Kolom Kiri: Invoice Card */
+.receipt-invoice-card {
+    background-color: var(--color-card, #FFFCF8);
+    border: 1px solid var(--color-border, #E8DFD8);
+    border-radius: 16px;
+    padding: 1.75rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+}
+
+.invoice-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1rem;
+    border-bottom: 1px dashed var(--color-border, #E8DFD8);
+}
+
+.invoice-tag-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--color-burgundy, #7B3F4B);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+}
+
+.invoice-main-heading {
+    font-family: 'Newsreader', serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--color-text, #2D2424);
+    margin: 0;
+}
+
+.invoice-badge-number {
+    font-family: 'Inter', monospace;
+    font-size: 0.86rem;
+    font-weight: 700;
+    background-color: #FAF4F4;
+    color: var(--color-burgundy, #7B3F4B);
+    border: 1px solid rgba(123, 63, 75, 0.2);
+    padding: 0.35rem 0.8rem;
+    border-radius: 8px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+/* Metadata Strip (4 Kolom) */
+.invoice-meta-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    padding: 0.9rem 1.15rem;
+    background-color: #FAF6F0;
+    border-radius: 10px;
+    border: 1px solid var(--color-border, #E8DFD8);
+}
+
+.meta-strip-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.meta-strip-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--color-muted-rose, #7A6B6B);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.meta-strip-value {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--color-text, #2D2424);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+
+.meta-strip-value.text-success {
+    color: #2E7D32;
+}
+
+/* Kotak Buyer / Billed To */
+.invoice-buyer-panel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.9rem 1.15rem;
+    background-color: #FFFCF8;
+    border: 1px solid var(--color-border, #E8DFD8);
+    border-radius: 10px;
+    gap: 1rem;
+}
+
+.buyer-info-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.buyer-avatar-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: #FAF4F4;
+    color: var(--color-burgundy, #7B3F4B);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.buyer-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.buyer-label-sub {
+    font-size: 0.74rem;
+    color: var(--color-muted-rose, #7A6B6B);
+}
+
+.buyer-full-name {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--color-text, #2D2424);
+    margin: 0;
+}
+
+.buyer-email-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    text-align: right;
+    min-width: 0;
+}
+
+.buyer-email-address {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--color-text, #2D2424);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 240px;
+}
+
+.buyer-sso-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.72rem;
+    color: #2E7D32;
+    font-weight: 600;
+    background-color: #E8F5E9;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* Tabel Invoice */
+.invoice-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.invoice-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+
+.invoice-items-table th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-muted-rose, #7A6B6B);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--color-border, #E8DFD8);
+    text-align: left;
+}
+
+.invoice-items-table td {
+    padding: 0.85rem 0.5rem;
+    border-bottom: 1px solid #F0EAE4;
+    vertical-align: middle;
+}
+
+.invoice-item-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.invoice-item-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background-color: #FAF4F4;
+    color: var(--color-burgundy, #7B3F4B);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.invoice-item-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.invoice-item-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text, #2D2424);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.invoice-item-desc {
+    font-size: 0.75rem;
+    color: var(--color-muted-rose, #7A6B6B);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.receipt-access-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #2E7D32;
+    background-color: #E8F5E9;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.invoice-price-cell {
+    text-align: right;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--color-text, #2D2424);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Kalkulasi Invoice */
+.invoice-calc-container {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.invoice-calc-box {
+    width: 360px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    background-color: #FAF6F0;
+    border: 1px solid var(--color-border, #E8DFD8);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+}
+
+.calc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--color-muted-rose, #7A6B6B);
+}
+
+.calc-row.discount-row {
+    color: #C53030;
+}
+
+.calc-val {
+    font-weight: 600;
+    color: var(--color-text, #2D2424);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.calc-val.text-discount {
+    color: #C53030;
+    font-weight: 700;
+}
+
+.calc-val.text-free {
+    color: #2E7D32;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+.voucher-pill-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--color-burgundy, #7B3F4B);
+    background-color: #FAF4F4;
+    border: 1px dashed rgba(123, 63, 75, 0.4);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    margin-left: 0.25rem;
+}
+
+.calc-divider {
+    height: 1px;
+    background-color: var(--color-border, #E8DFD8);
+    margin: 0.2rem 0;
+}
+
+.calc-grand-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 0.2rem;
+}
+
+.grand-label-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.grand-main-label {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--color-text, #2D2424);
+}
+
+.grand-tax-hint {
+    font-size: 0.72rem;
+    color: var(--color-muted-rose, #7A6B6B);
+}
+
+.grand-total-price {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--color-burgundy, #7B3F4B);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Catatan Kaki Legal & Hash */
+.invoice-footer-footnote {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--color-border, #E8DFD8);
+    font-size: 0.78rem;
+    color: var(--color-muted-rose, #7A6B6B);
+    gap: 1rem;
+}
+
+.footnote-legal-left {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.footnote-hash-code {
+    font-family: monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    color: var(--color-muted-rose, #7A6B6B);
+    white-space: nowrap;
+}
+
+/* Kolom Kanan: Sidebar Cards */
+.receipt-side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.receipt-side-card {
+    background-color: var(--color-card, #FFFCF8);
+    border: 1px solid var(--color-border, #E8DFD8);
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.side-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.side-card-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background-color: #E8F5E9;
+    color: #2E7D32;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.side-card-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--color-text, #2D2424);
+    margin: 0;
+}
+
+.side-card-desc {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose, #7A6B6B);
+    line-height: 1.45;
+    margin: 0;
+}
+
+.receipt-email-pill {
+    background-color: #FAF6F0;
+    border: 1px solid var(--color-border, #E8DFD8);
+    border-radius: 8px;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text, #2D2424);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.btn-resend-email {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    background-color: #FFFFFF;
+    border: 1.5px solid var(--color-border, #E8DFD8);
+    border-radius: 8px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text, #2D2424);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-resend-email:hover {
+    background-color: #FAF6F0;
+    border-color: var(--color-burgundy, #7B3F4B);
+    color: var(--color-burgundy, #7B3F4B);
+}
+
+.badge-ready-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-burgundy, #7B3F4B);
+    background-color: #FAF4F4;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.workspace-unlocked-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.unlocked-template-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.65rem 0.85rem;
+    background-color: #FAF6F0;
+    border: 1px solid var(--color-border, #E8DFD8);
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--color-text, #2D2424);
+    transition: all 0.15s ease;
+}
+
+.unlocked-template-item:hover {
+    border-color: var(--color-burgundy, #7B3F4B);
+    background-color: #FAF4F4;
+    transform: translateX(2px);
+}
+
+.template-item-left {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    color: var(--color-burgundy, #7B3F4B);
+}
+
+.template-name-truncate {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text, #2D2424);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+}
+
+.btn-open-workspace {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-burgundy, #7B3F4B);
+    white-space: nowrap;
+}
+
+.workspace-lifetime-note {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--color-muted-rose, #7A6B6B);
+    line-height: 1.35;
+    padding-top: 0.2rem;
+}
+
+.storage-slot-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.storage-gauge-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 3px solid #2E7D32;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background-color: #E8F5E9;
+}
+
+.storage-pct-val {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #2E7D32;
+}
+
+.storage-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.storage-heading {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text, #2D2424);
+    margin: 0;
+}
+
+.storage-sub {
+    font-size: 0.76rem;
+    color: var(--color-muted-rose, #7A6B6B);
+}
+
+/* Riwayat Transaksi Akademik Anda (Bottom Card) */
+.receipt-history-card {
+    background-color: var(--color-card, #FFFCF8);
+    border: 1px solid var(--color-border, #E8DFD8);
+    border-radius: 16px;
+    padding: 1.75rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    margin-top: 1rem;
+}
+
+.history-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.25rem;
+}
+
+.history-main-title {
+    font-family: 'Newsreader', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--color-text, #2D2424);
+    margin: 0 0 0.25rem 0;
+}
+
+.history-subtitle {
+    font-size: 0.82rem;
+    color: var(--color-muted-rose, #7A6B6B);
+    margin: 0;
+}
+
+.history-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+
+.history-table th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-muted-rose, #7A6B6B);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.75rem 0.6rem;
+    border-bottom: 1px solid var(--color-border, #E8DFD8);
+    text-align: left;
+}
+
+.history-table td {
+    padding: 0.85rem 0.6rem;
+    border-bottom: 1px solid #F0EAE4;
+    vertical-align: middle;
+}
+
+.btn-history-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--color-burgundy, #7B3F4B);
+    background-color: #FAF4F4;
+    border: 1px solid rgba(123, 63, 75, 0.2);
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.btn-history-download:hover {
+    background-color: var(--color-burgundy, #7B3F4B);
+    color: #FFFFFF;
+}
+
+/* Responsif Mobile & Tablet */
+@media (max-width: 1024px) {
+    .receipt-main-grid {
+        grid-template-columns: 1fr;
+    }
+    .invoice-meta-strip {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .receipt-banner-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .receipt-banner-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 640px) {
+    .invoice-meta-strip {
+        grid-template-columns: 1fr;
+    }
+    .invoice-buyer-panel {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .buyer-email-group {
+        align-items: flex-start;
+        text-align: left;
+    }
+    .invoice-footer-footnote {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* Support Cetak Dokumen PDF Resmi */
+@media print {
+    body {
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+    }
+    .app-sidebar,
+    .app-topbar,
+    .breadcrumb-row,
+    .receipt-banner-card,
+    .receipt-side-column,
+    .receipt-history-card,
+    .topbar-notif-wrapper {
+        display: none !important;
+    }
+    .app-main {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+    .store-content {
+        max-width: 100% !important;
+        padding: 0 !important;
+    }
+    .receipt-main-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .receipt-invoice-card {
+        border: 1px solid #CCCCCC !important;
+        box-shadow: none !important;
+        padding: 1.5rem !important;
+    }
+}
+
+/* Dukungan Mode Gelap (Dark Mode) untuk E-Receipt */
+[data-theme= dark] .receipt-banner-card,
+[data-theme=dark] .receipt-invoice-card,
+[data-theme=dark] .receipt-side-card,
+[data-theme=dark] .receipt-history-card {
+    background-color: #24222A;
+    border-color: #383442;
+}
+
+[data-theme=dark] .invoice-meta-strip,
+[data-theme=dark] .invoice-buyer-panel,
+[data-theme=dark] .invoice-calc-box,
+[data-theme=dark] .receipt-email-pill,
+[data-theme=dark] .unlocked-template-item {
+    background-color: #2B2834;
+    border-color: #3D3949;
+}
+
+[data-theme=dark] .receipt-pill-neutral {
+    background-color: #363242;
+    color: #F0ECE1;
+}
+
+[data-theme=dark] .invoice-items-table th,
+[data-theme=dark] .history-table th {
+    border-color: #383442;
+}
+
+[data-theme=dark] .invoice-items-table td,
+[data-theme=dark] .history-table td {
+    border-color: #332F3D;
+}
+
+[data-theme=dark] .btn-receipt-outline,
+[data-theme=dark] .btn-resend-email {
+    background-color: #2B2834;
+    border-color: #4A4458;
+    color: #F0ECE1;
+}
+
+[data-theme=dark] .btn-receipt-outline:hover,
+[data-theme=dark] .btn-resend-email:hover {
+    background-color: #383444;
+    border-color: #E28D9D;
+    color: #E28D9D;
 }

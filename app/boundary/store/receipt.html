@@ -1,19 +1,477 @@
-<!--
-  FlowNote v2.0 - Boundary (Antarmuka): Halaman Bukti Pembayaran / E-Receipt (UC-11)
-  Antarmuka konfirmasi keberhasilan transaksi, rincian nota invoice, dan cetak PDF
--->
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bukti Pembayaran - FlowNote v2.0</title>
-    <link rel="stylesheet" href="/static/css/main.css">
-</head>
-<body>
-    <main class="receipt-container">
-        <h2>Transaksi Berhasil (E-Receipt)</h2>
-    </main>
-    <script src="/static/js/main.js"></script>
-</body>
-</html>
+{% extends "base.html" %}
+{% set active_page = 'store' %}
+
+{% block title %}Bukti Pembayaran (E-Receipt) - FlowNote v2.0{% endblock %}
+
+{% block extra_css %}
+<!-- Stylesheet Modul Store & E-Receipt -->
+<link rel="stylesheet" href="/static/css/store.css">
+{% endblock %}
+
+{% block content %}
+<main class="store-content" id="receiptInvoiceContainer">
+
+    <!-- 1. Breadcrumb Navigasi -->
+    <nav class="breadcrumb-row" aria-label="Breadcrumb">
+        <a href="/store">Digital Store</a>
+        <span>&gt;</span>
+        <a href="/store/cart">Keranjang</a>
+        <span>&gt;</span>
+        <a href="/store/checkout">Pembayaran</a>
+        <span>&gt;</span>
+        <span class="breadcrumb-current">E-Receipt</span>
+    </nav>
+
+    <!-- 2. Banner Konfirmasi Pembayaran Berhasil (Ref Gambar 11.1) -->
+    <section class="receipt-banner-card" aria-label="Konfirmasi Pembayaran">
+        <div class="receipt-banner-left">
+            <div class="receipt-banner-icon-box">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </div>
+            <div class="receipt-banner-texts">
+                <h1 class="receipt-banner-title">Pembayaran Berhasil!</h1>
+                <p class="receipt-banner-desc">Transaksi telah terverifikasi resmi oleh sistem perbankan. Akses template digital Anda kini aktif otomatis di akun ruang kerja.</p>
+                <div class="receipt-badge-row">
+                    <span class="receipt-pill-success">
+                        <span class="receipt-dot-green"></span> Status: Lunas
+                    </span>
+                    <span class="receipt-pill-neutral">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        Aset Digital Terbuka (Unlocked)
+                    </span>
+                    <span class="receipt-pill-neutral">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        Sertifikasi Terenkripsi
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="receipt-banner-actions">
+            <button type="button" class="btn-receipt-primary" onclick="handleDownloadInvoicePDF()" title="Cetak atau Unduh Dokumen PDF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Unduh Invoice PDF</span>
+            </button>
+            <a href="/store" class="btn-receipt-outline" title="Kembali ke Katalog Digital Store">Kembali ke Store</a>
+        </div>
+    </section>
+
+    <!-- 3. Grid 2 Kolom Sejajar (Rincian Invoice Kiri ~65% & Status Ruang Kerja Kanan ~35%) -->
+    <div class="receipt-main-grid">
+
+        <!-- ================= KOLOM KIRI: RINCIAN INVOICE RESMI ================= -->
+        <article class="receipt-invoice-card" id="printInvoiceArea" aria-label="Rincian Dokumen Invoice">
+            <!-- Header Kartu Invoice -->
+            <div class="invoice-card-header">
+                <div class="invoice-title-group">
+                    <div class="invoice-tag-row">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                        <span>DOKUMEN RESMI TRANSAKSI</span>
+                    </div>
+                    <h2 class="invoice-main-heading">Rincian Invoice Transaksi</h2>
+                </div>
+                <span class="invoice-badge-number" id="receiptInvoiceBadge">INV-FN-2026-001</span>
+            </div>
+
+            <!-- Strip 4 Metadata Transaksi -->
+            <div class="invoice-meta-strip">
+                <div class="meta-strip-col">
+                    <span class="meta-strip-label">ID TRANSAKSI</span>
+                    <span class="meta-strip-value" id="receiptMetaTrxId">TRX001</span>
+                </div>
+                <div class="meta-strip-col">
+                    <span class="meta-strip-label">WAKTU PENERBITAN</span>
+                    <span class="meta-strip-value" id="receiptMetaWaktu">24 Okt 2026, 11:20 WIB</span>
+                </div>
+                <div class="meta-strip-col">
+                    <span class="meta-strip-label">KANAL PEMBAYARAN</span>
+                    <span class="meta-strip-value" id="receiptMetaMetode">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        <span id="receiptMethodText">QRIS (Instan)</span>
+                    </span>
+                </div>
+                <div class="meta-strip-col">
+                    <span class="meta-strip-label">STATUS ARSIP</span>
+                    <span class="meta-strip-value text-success">
+                        <span class="receipt-dot-green"></span> Lunas &amp; Terverifikasi
+                    </span>
+                </div>
+            </div>
+
+            <!-- Kotak Info Pembeli (Billed To) -->
+            <div class="invoice-buyer-panel">
+                <div class="buyer-info-left">
+                    <div class="buyer-avatar-box">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
+                    <div class="buyer-texts">
+                        <span class="buyer-label-sub">Ditagihkan kepada:</span>
+                        <h3 class="buyer-full-name" id="receiptBuyerName">{{ session.user.namaLengkap if session.user else 'Ryan Muhamad Saputra' }}</h3>
+                    </div>
+                </div>
+
+                <div class="buyer-email-group">
+                    <span class="buyer-email-address" id="receiptBuyerEmail">{{ session.user.email if session.user and session.user.email else 'ryan@telkomuniversity.ac.id' }}</span>
+                    <span class="buyer-sso-pill">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>SSO Kampus Terverifikasi</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Tabel Item Pembelian (Rapi, Kolom Proporsional, White-Space Nowrap pada Harga) -->
+            <div class="invoice-table-wrapper">
+                <table class="invoice-items-table" aria-label="Rincian Item Pembelian">
+                    <thead>
+                        <tr>
+                            <th style="width: 44%;">ITEM PEMBELIAN</th>
+                            <th style="width: 20%;">KATEGORI</th>
+                            <th style="width: 20%;">AKSES MODUL</th>
+                            <th style="width: 16%; text-align: right;">HARGA SATUAN</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receiptItemsTbody">
+                        <!-- Item 1 Dummy -->
+                        <tr>
+                            <td>
+                                <div class="invoice-item-cell">
+                                    <div class="invoice-item-icon">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="invoice-item-meta">
+                                        <h4 class="invoice-item-name">Ultimate Student Planner 2026</h4>
+                                        <span class="invoice-item-desc">Modul Terpadu Semester &amp; Target Belajar • FlowNote Official</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="cart-cat-badge">Academic</span></td>
+                            <td><span class="receipt-access-badge"><span class="receipt-dot-green"></span> Aktif Permanen</span></td>
+                            <td class="invoice-price-cell">Rp 45.000</td>
+                        </tr>
+
+                        <!-- Item 2 Dummy -->
+                        <tr>
+                            <td>
+                                <div class="invoice-item-cell">
+                                    <div class="invoice-item-icon">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                            <polyline points="14 2 14 8 20 8"></polyline>
+                                        </svg>
+                                    </div>
+                                    <div class="invoice-item-meta">
+                                        <h4 class="invoice-item-name">Minimalist Thesis Tracker</h4>
+                                        <span class="invoice-item-desc">Sistem Matriks Bab &amp; Referensi Sitasi Mendeley/Zotero • FlowNote Official</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="cart-cat-badge">Riset &amp; Skripsi</span></td>
+                            <td><span class="receipt-access-badge"><span class="receipt-dot-green"></span> Aktif Permanen</span></td>
+                            <td class="invoice-price-cell">Rp 24.000</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Kalkulasi Subtotal, Diskon Voucher, & Total Pembayaran -->
+            <div class="invoice-calc-container">
+                <div class="invoice-calc-box">
+                    <div class="calc-row">
+                        <span class="calc-label" id="receiptSubtotalLabel">Subtotal Produk (2 Item)</span>
+                        <span class="calc-val" id="receiptSubtotalVal">Rp 69.000</span>
+                    </div>
+                    <div class="calc-row discount-row" id="receiptDiscountRow">
+                        <span class="calc-label">
+                            Voucher Beasiswa (10%)
+                            <span class="voucher-pill-tag" id="receiptVoucherCodeTag">FLOWMAHASISWA10</span>
+                        </span>
+                        <span class="calc-val text-discount" id="receiptDiscountVal">- Rp 6.900</span>
+                    </div>
+                    <div class="calc-row">
+                        <span class="calc-label">Biaya Layanan &amp; Enkripsi Cloud</span>
+                        <span class="calc-val text-free">Gratis Sivitas (Rp 0)</span>
+                    </div>
+                    <div class="calc-divider"></div>
+                    <div class="calc-grand-total-row">
+                        <div class="grand-label-group">
+                            <span class="grand-main-label">Total Pembayaran</span>
+                            <span class="grand-tax-hint">Termasuk PPN Pendidikan 0%</span>
+                        </div>
+                        <span class="grand-total-price" id="receiptGrandTotalVal">Rp 62.100</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Catatan Kaki Otentikasi & Hash SHA-256 -->
+            <div class="invoice-footer-footnote">
+                <div class="footnote-legal-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <polyline points="9 12 11 14 15 10"></polyline>
+                    </svg>
+                    <span>Tanda terima digital sah dikeluarkan oleh FlowNote Academic Foundation.</span>
+                </div>
+                <span class="footnote-hash-code">HASH: 9f8a3c4e...d01a</span>
+            </div>
+        </article>
+
+        <!-- ================= KOLOM KANAN: SIDEBAR WIDGETS ================= -->
+        <aside class="receipt-side-column" aria-label="Status Pembelian & Akses Ruang Kerja">
+
+            <!-- Card 1: E-Receipt Terkirim Otomatis -->
+            <div class="receipt-side-card">
+                <div class="side-card-header">
+                    <div class="side-card-icon-box">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                    </div>
+                    <h3 class="side-card-title">E-Receipt Terkirim Otomatis</h3>
+                </div>
+                <p class="side-card-desc">
+                    Salinan bukti transaksi resmi dalam format berkas PDF dan kode lisensi modul telah diteruskan via relai SMTP institusi ke alamat email Anda:
+                </p>
+                <div class="receipt-email-pill" id="sideCardEmailText" title="{{ session.user.email if session.user and session.user.email else 'ryan@telkomuniversity.ac.id' }}">
+                    {{ session.user.email if session.user and session.user.email else 'ryan@telkomuniversity.ac.id' }}
+                </div>
+                <button type="button" class="btn-resend-email" onclick="handleResendEmail()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                    <span>Kirim Ulang ke Email</span>
+                </button>
+            </div>
+
+            <!-- Card 2: Siap Digunakan di Ruang Kerja -->
+            <div class="receipt-side-card">
+                <div class="side-card-header">
+                    <div class="side-card-icon-box" style="background-color: #FAF4F4; color: var(--color-burgundy);">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                        </svg>
+                    </div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                        <h3 class="side-card-title">Siap Digunakan di Ruang Kerja</h3>
+                        <span class="badge-ready-count" id="badgeReadyModulesCount">2 Modul Siap Pakai</span>
+                    </div>
+                </div>
+                <p class="side-card-desc">
+                    Template baru telah ditambahkan ke pustaka instan Anda. Klik untuk membuka dan mulai mencatat:
+                </p>
+
+                <div class="workspace-unlocked-list" id="unlockedTemplatesList">
+                    <!-- Template 1 -->
+                    <a href="/notebooks" class="unlocked-template-item" title="Buka di Folder Notebook">
+                        <div class="template-item-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                            </svg>
+                            <span class="template-name-truncate">Ultimate Student Planner 2026</span>
+                        </div>
+                        <span class="btn-open-workspace">Buka &rarr;</span>
+                    </a>
+
+                    <!-- Template 2 -->
+                    <a href="/notebooks" class="unlocked-template-item" title="Buka di Folder Notebook">
+                        <div class="template-item-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                            </svg>
+                            <span class="template-name-truncate">Minimalist Thesis Tracker</span>
+                        </div>
+                        <span class="btn-open-workspace">Buka &rarr;</span>
+                    </a>
+                </div>
+
+                <div class="workspace-lifetime-note">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; color: #2E7D32;">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    <span>Lisensi penggunaan akademik pribadi seumur hidup telah terdaftar secara permanen.</span>
+                </div>
+            </div>
+
+            <!-- Card 3: Kuota Penyimpanan Template -->
+            <div class="receipt-side-card">
+                <div class="storage-slot-row">
+                    <div class="storage-gauge-circle">
+                        <span class="storage-pct-val">28%</span>
+                    </div>
+                    <div class="storage-texts">
+                        <h4 class="storage-heading">Penyimpanan Template</h4>
+                        <span class="storage-sub">2 dari 7 slot kuota akademik terpakai</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 4. Riwayat Transaksi Akademik Anda (Full-Width Card Bawah) -->
+    <section class="receipt-history-card" aria-label="Riwayat Seluruh Transaksi">
+        <div class="history-card-header">
+            <div class="history-title-group">
+                <h2 class="history-main-title">Riwayat Transaksi Akademik Anda</h2>
+                <p class="history-subtitle">Arsip seluruh pembelian template &amp; paket langganan tersimpan untuk pengunduhan ulang invoice PDF kapan saja.</p>
+            </div>
+            <span class="history-sync-indicator">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Diperbarui beberapa detik lalu</span>
+            </span>
+        </div>
+
+        <div class="history-table-wrapper">
+            <table class="history-table" aria-label="Tabel Riwayat Transaksi">
+                <thead>
+                    <tr>
+                        <th style="width: 14%;">ID TRANSAKSI</th>
+                        <th style="width: 15%;">TANGGAL</th>
+                        <th style="width: 33%;">ITEM / PAKET</th>
+                        <th style="width: 12%;">METODE</th>
+                        <th style="width: 13%;">TOTAL TAGIHAN</th>
+                        <th style="width: 10%;">STATUS</th>
+                        <th style="width: 13%; text-align: center;">TINDAKAN</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- TRX001 -->
+                    <tr>
+                        <td><span class="trx-id-mono" id="histTrxId1">TRX001</span></td>
+                        <td>24 Okt 2026</td>
+                        <td>
+                            <div class="trx-item-text">
+                                <span class="trx-item-title" id="histItemTitle1">Ultimate Student Planner 2026</span>
+                                <span class="trx-item-extra">(+1 modul skripsi)</span>
+                            </div>
+                        </td>
+                        <td><span class="trx-method-tag">QRIS</span></td>
+                        <td class="trx-price-bold" id="histPrice1">Rp 62.100</td>
+                        <td>
+                            <span class="receipt-pill-success">
+                                <span class="receipt-dot-green"></span> Lunas
+                            </span>
+                        </td>
+                        <td style="text-align: center;">
+                            <button type="button" class="btn-history-download" onclick="handleDownloadInvoicePDF('TRX001')">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Unduh PDF</span>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- TRX002 -->
+                    <tr>
+                        <td><span class="trx-id-mono">TRX002</span></td>
+                        <td>18 Okt 2026</td>
+                        <td>
+                            <div class="trx-item-text">
+                                <span class="trx-item-title">FlowNote Premium Subscription</span>
+                                <span class="trx-item-extra">(Paket Sivitas 1 Bulan)</span>
+                            </div>
+                        </td>
+                        <td><span class="trx-method-tag">Transfer Bank</span></td>
+                        <td class="trx-price-bold">Rp 49.000</td>
+                        <td>
+                            <span class="receipt-pill-success">
+                                <span class="receipt-dot-green"></span> Lunas
+                            </span>
+                        </td>
+                        <td style="text-align: center;">
+                            <button type="button" class="btn-history-download" onclick="handleDownloadInvoicePDF('TRX002')">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Unduh PDF</span>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- TRX003 -->
+                    <tr>
+                        <td><span class="trx-id-mono">TRX003</span></td>
+                        <td>05 Okt 2026</td>
+                        <td>
+                            <div class="trx-item-text">
+                                <span class="trx-item-title">Financial &amp; Budgeting Notebook</span>
+                                <span class="trx-item-extra">(Kalkulator SKS)</span>
+                            </div>
+                        </td>
+                        <td><span class="trx-method-tag">E-Wallet</span></td>
+                        <td class="trx-price-bold">Rp 30.000</td>
+                        <td>
+                            <span class="receipt-pill-success">
+                                <span class="receipt-dot-green"></span> Lunas
+                            </span>
+                        </td>
+                        <td style="text-align: center;">
+                            <button type="button" class="btn-history-download" onclick="handleDownloadInvoicePDF('TRX003')">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Unduh PDF</span>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="history-table-footer">
+            <span>Menampilkan 3 dari 3 total transaksi resmi FlowNote</span>
+            <span>Halaman 1 dari 1</span>
+        </div>
+    </section>
+
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script Interaksi Modul Store & E-Receipt (UC-11) -->
+<script src="/static/js/store_pos.js"></script>
+{% endblock %}

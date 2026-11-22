@@ -1,20 +1,431 @@
-<!--
-  FlowNote v2.0 - Boundary (Antarmuka): Halaman Editor Catatan (UC-02)
-  Antarmuka lembar penulisan rich text, toolbar pemformatan teks/media, dan auto-save
--->
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editor Catatan - FlowNote v2.0</title>
-    <link rel="stylesheet" href="/static/css/main.css">
-    <link rel="stylesheet" href="/static/css/editor.css">
-</head>
-<body class="editor-layout">
-    <div id="editor-container">
-        <!-- Area Toolbar & Canvas Catatan -->
+{% extends "base.html" %}
+{% set active_page = 'catatan' %}
+
+{% block title %}{{ note.judul }} - FlowNote v2.0 Editor{% endblock %}
+
+{% block extra_css %}
+<!-- Stylesheet Khusus Text Editor (UC-02) & Modul Catatan -->
+<link rel="stylesheet" href="/static/css/editor.css">
+{% endblock %}
+
+{% block content %}
+<main class="editor-main-layout">
+    <!-- 1. Sub-Header Editor Navigasi & Auto-Save Status -->
+    <header class="editor-sub-header">
+        <div class="editor-breadcrumb-folder">
+            <a href="/notebooks/kuliah" class="editor-folder-link" title="Kembali ke folder Kuliah">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span class="folder-name-text">Kuliah / Semester 5</span>
+                <span class="chevron-micro">▼</span>
+            </a>
+            <span class="sep-dot">•</span>
+            <span class="sub-section-name">{{ note.sub_section }}</span>
+        </div>
+
+        <div class="editor-sub-tools-right">
+            <!-- Indikator Auto-Save Status -->
+            <div class="editor-save-indicator" id="saveIndicatorWrap" title="Status sinkronisasi penyimpanan">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span id="editorSaveStatus">Tersimpan</span>
+                <span class="save-status-dot"></span>
+            </div>
+
+            <!-- Tombol Bagikan Catatan (UC-13) -->
+            <button type="button" class="btn-editor-share" onclick="handleShareNote()" title="Bagikan Catatan ke Rekan / Kolaborator">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="18" cy="5" r="3"></circle>
+                    <circle cx="6" cy="12" r="3"></circle>
+                    <circle cx="18" cy="19" r="3"></circle>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span>Bagikan Catatan</span>
+            </button>
+
+            <!-- Menu Titik Tiga Aksi Ekstra -->
+            <div class="editor-extra-menu-wrap">
+                <button type="button" class="btn-editor-extra-dots" onclick="toggleEditorExtraMenu(event)" aria-label="Menu Opsi Catatan">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="1.5"></circle>
+                        <circle cx="12" cy="5" r="1.5"></circle>
+                        <circle cx="12" cy="19" r="1.5"></circle>
+                    </svg>
+                </button>
+                <div class="editor-popup-menu" id="editorExtraPopup">
+                    <button type="button" class="extra-menu-item" onclick="handleExportPDF()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                        <span>Ekspor ke PDF</span>
+                    </button>
+                    <button type="button" class="extra-menu-item" onclick="handlePrintNote()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                        <span>Cetak Catatan</span>
+                    </button>
+                    <button type="button" class="extra-menu-item danger" onclick="handleDeleteCurrentNote()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        <span>Hapus Catatan</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. Sticky Formatting Toolbar -->
+    <section class="editor-formatting-toolbar" aria-label="Toolbar Pemformatan Teks">
+        <div class="toolbar-group">
+            <button type="button" class="btn-tool" onclick="execEditorCommand('undo')" title="Urungkan (Ctrl+Z)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="execEditorCommand('redo')" title="Ulangi (Ctrl+Y)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path></svg>
+            </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Heading Selector -->
+        <div class="toolbar-select-wrap">
+            <select class="toolbar-select" onchange="execFormatBlock(this.value)">
+                <option value="H1" selected>Heading 1</option>
+                <option value="H2">Heading 2</option>
+                <option value="H3">Heading 3</option>
+                <option value="P">Normal</option>
+            </select>
+            <span class="toolbar-chevron">▼</span>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Inline Formats: B, I, U, S -->
+        <div class="toolbar-group">
+            <button type="button" class="btn-tool" onclick="execEditorCommand('bold')" title="Tebal (Ctrl+B)"><strong>B</strong></button>
+            <button type="button" class="btn-tool" onclick="execEditorCommand('italic')" title="Miring (Ctrl+I)"><em>I</em></button>
+            <button type="button" class="btn-tool" onclick="execEditorCommand('underline')" title="Garis Bawah (Ctrl+U)"><u>U</u></button>
+            <button type="button" class="btn-tool" onclick="execEditorCommand('strikeThrough')" title="Coret (Strikethrough)"><s>S</s></button>
+            <button type="button" class="btn-tool" onclick="toggleColorPicker()" title="Warna Teks &amp; Sorotan">
+                <span style="border-bottom: 2px solid var(--color-burgundy); font-weight: 700;">A</span>
+            </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Lists: Bullet, Numbered, Checklist -->
+        <div class="toolbar-group">
+            <button type="button" class="btn-tool" onclick="execEditorCommand('insertUnorderedList')" title="Daftar Poin (Bulleted)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="execEditorCommand('insertOrderedList')" title="Daftar Nomor (Numbered)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="insertChecklistBlock()" title="Daftar Tugas (Checklist)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="6" height="6" rx="1"></rect><path d="M5 8l1 1 2-2"></path><line x1="13" y1="8" x2="21" y2="8"></line><rect x="3" y="14" width="6" height="6" rx="1"></rect><line x1="13" y1="17" x2="21" y2="17"></line></svg>
+            </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Alignment -->
+        <div class="toolbar-group">
+            <button type="button" class="btn-tool" onclick="execEditorCommand('justifyLeft')" title="Rata Kiri">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="17" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="17" y1="18" x2="3" y2="18"></line></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="execEditorCommand('justifyCenter')" title="Rata Tengah">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="10" x2="6" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="18" y1="18" x2="6" y2="18"></line></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="execEditorCommand('justifyRight')" title="Rata Kanan">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="10" x2="7" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="21" y1="18" x2="7" y2="18"></line></svg>
+            </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Media & Insertables -->
+        <div class="toolbar-group">
+            <button type="button" class="btn-tool" onclick="openInsertMediaModal('image')" title="Sisip Gambar (.jpg/.png)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="openInsertMediaModal('video')" title="Sisip Video (.mp4 / YouTube)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="insertLinkDialog()" title="Sisip Tautan Link">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="insertQuoteBlock()" title="Blok Kutipan (Quote)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path></svg>
+            </button>
+            <button type="button" class="btn-tool" onclick="insertCodeSnippet()" title="Blok Kode Pemrograman">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+            </button>
+        </div>
+    </section>
+
+    <!-- 3. Kanvas Catatan (Paper Card Centered) -->
+    <div class="editor-canvas-outer">
+        <article class="editor-canvas-card" id="editorCanvasCard">
+            <!-- Eyebrow Category -->
+            <div class="editor-eyebrow-tag">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <span>{{ note.kategori }}</span>
+            </div>
+
+            <!-- Judul Catatan Utama (Editable) -->
+            <h1 class="editor-note-title" contenteditable="true" id="editorTitle" oninput="handleEditorContentChange()">{{ note.judul }}</h1>
+
+            <!-- Baris Tags & Tombol + Tambah Tag -->
+            <div class="editor-tags-row">
+                <div class="editor-tags-list" id="editorTagsList">
+                    {% for t in note.tags %}
+                    <span class="editor-tag-pill">
+                        <span>{{ t }}</span>
+                        <button type="button" class="btn-remove-tag" onclick="removeTagChip(this)" title="Hapus tag">&times;</button>
+                    </span>
+                    {% endfor %}
+                </div>
+                <div class="tag-input-container">
+                    <button type="button" class="btn-add-tag-trigger" id="btnAddTagTrigger" onclick="showInlineTagInput()">+ Tambah Tag</button>
+                    <div class="inline-tag-input-box" id="inlineTagBox" style="display: none;">
+                        <input type="text" id="inputNewTag" placeholder="Nama tag..." onkeydown="handleTagInputKey(event)">
+                        <button type="button" class="btn-confirm-tag" onclick="confirmAddTag()">✓</button>
+                        <button type="button" class="btn-cancel-tag" onclick="hideInlineTagInput()">&times;</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metadata Penulis & Status Versi -->
+            <div class="editor-author-meta-bar">
+                <div class="meta-author-left">
+                    <div class="author-avatar-initial">R</div>
+                    <div class="meta-author-text">
+                        <span>Terakhir diedit: <strong>{{ note.terakhir_diedit }}</strong> oleh {{ note.penulis }} • {{ note.estimasi_baca }}</span>
+                    </div>
+                </div>
+                <div class="meta-author-right">
+                    <span class="version-badge-pill">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        <span>{{ note.status_versi }}</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Garis Pemisah Tipis -->
+            <div class="canvas-divider-line"></div>
+
+            <!-- Kanvas Teks Utama (Contenteditable Rich-Text) -->
+            <div class="editor-canvas-body" contenteditable="true" id="editorContent" oninput="handleEditorContentChange()">
+                <p>Penerapan prinsip <strong>Clean Architecture</strong> (Martin, 2017) memprioritaskan independensi domain inti terhadap ekosistem eksternal seperti kerangka kerja web, basis data, dan antarmuka pengguna. Dalam iterasi modul ini, kami merestrukturisasi direktori monolitik menjadi empat lapisan konsentris utama yang tunduk pada aturan ketergantungan (<em>The Dependency Rule</em>), memastikan arus kendali selalu bergerak ke arah entitas bisnis internal.</p>
+
+                <!-- Blok Kutipan: Catatan Dosen Pengampu -->
+                <div class="callout-lecturer-quote" contenteditable="false">
+                    <div class="callout-lecturer-header">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                        </svg>
+                        <span>Catatan Dosen Pengampu (Dr. Ir. Hendrawan, S.T., M.T.)</span>
+                    </div>
+                    <p class="callout-lecturer-body">
+                        "Pastikan lapisan domain bisnis tidak memiliki satupun impor pustaka pihak ketiga (<em>third-party dependencies</em>) atau kode khusus framework UI. Entitas harus murni berupa <em>Plain Objects (POJO/POCO)</em> agar siklus pengujian unit dapat berjalan instan tanpa mock framework yang berlebihan."
+                    </p>
+                </div>
+
+                <!-- Diagram 4 Kolom Alur Arsitektur -->
+                <div class="arch-diagram-block" contenteditable="false">
+                    <div class="arch-diagram-header">
+                        <span class="arch-header-left">DIAGRAM ALUR EKSEKUSI ANTAR LAPISAN</span>
+                        <span class="arch-header-right">Gaya Arsitektur Hexagonal &amp; Konsentris</span>
+                    </div>
+                    <div class="arch-columns-grid">
+                        <!-- Kolom 1 -->
+                        <div class="arch-col-card">
+                            <div class="arch-col-number">01 / EXTERNAL</div>
+                            <h4 class="arch-col-title">HTTP Controller</h4>
+                            <p class="arch-col-desc">Menerima payload JSON &amp; validasi skema DTO awal.</p>
+                            <div class="arch-col-foot">Inbound Port &rarr;</div>
+                        </div>
+
+                        <!-- Kolom 2 (Highlighted) -->
+                        <div class="arch-col-card highlighted">
+                            <div class="arch-col-number">02 / USE CASE</div>
+                            <h4 class="arch-col-title">EnrollStudent</h4>
+                            <p class="arch-col-desc">Mengorkestrasi aturan bisnis &amp; koordinasi transaksi.</p>
+                            <div class="arch-col-foot">Domain Invocation &rarr;</div>
+                        </div>
+
+                        <!-- Kolom 3 -->
+                        <div class="arch-col-card">
+                            <div class="arch-col-number">03 / CORE</div>
+                            <h4 class="arch-col-title">Student Entity</h4>
+                            <p class="arch-col-desc">Validasi batas SKS maksimum &amp; status tunggakan UKT.</p>
+                            <div class="arch-col-foot">Outbound Contract &rarr;</div>
+                        </div>
+
+                        <!-- Kolom 4 -->
+                        <div class="arch-col-card">
+                            <div class="arch-col-number">04 / INFRA</div>
+                            <h4 class="arch-col-title">Postgres Repo</h4>
+                            <p class="arch-col-desc">Implementasi adaptor persistensi data &amp; Redis cache.</p>
+                            <div class="arch-col-foot">Status: Aktif ⚙</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sub-bab 1 -->
+                <h2>1. Dekomposisi Paket &amp; Lapisan Layanan</h2>
+                <p>Pada sistem lama, modul pendaftaran matakuliah mengalami kebocoran abstraksi di mana kueri SQL ditulis langsung di dalam badan fungsi handler HTTP. Kami melakukan ekstraksi dengan menerapkan pola <em>Repository Interface</em> pada layer application:</p>
+
+                <ul class="badged-bullet-list">
+                    <li><span class="bullet-highlight-badge">Inversi Kendali (IoC):</span> Kelas service tidak lagi melakukan inisialisasi basis data secara mandiri melalui perintah <code>new DatabaseConnection()</code>.</li>
+                    <li><span class="bullet-highlight-badge">Separation of Concerns:</span> DTO (Data Transfer Object) didefinisikan terpisah dari entity schema untuk mencegah pergeseran skema tabel merusak kontrak REST API.</li>
+                    <li><span class="bullet-highlight-badge">Idempotency &amp; Isolation:</span> Operasi penambahan KRS dibungkus dalam transactional boundaries yang menjamin konsistensi ACID.</li>
+                </ul>
+
+                <!-- Blok Kode Pemrograman dengan Tombol Salin -->
+                <div class="code-editor-block" contenteditable="false">
+                    <div class="code-editor-topbar">
+                        <div class="mac-window-dots">
+                            <span class="dot-red"></span>
+                            <span class="dot-yellow"></span>
+                            <span class="dot-green"></span>
+                        </div>
+                        <span class="code-filename-label">internal/core/ports/repository.go</span>
+                        <button type="button" class="btn-copy-code" onclick="copyCodeSnippet(this)">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            <span class="copy-text">Salin Kode</span>
+                        </button>
+                    </div>
+                    <pre><code id="sampleCodeText">package ports
+
+import (
+    "context"
+    "domain/entity"
+)
+
+// StudentRepository mendefinisikan kontrak persistensi murni
+type StudentRepository interface {
+    FindByID(ctx context.Context, id string) (*entity.Student, error)
+    SaveKRS(ctx context.Context, krs *entity.StudyPlan) error
+    CheckActiveSemester(ctx context.Context, studentID string) (bool, error)
+}</code></pre>
+                </div>
+
+                <!-- Kartu Checklist Target Pengerjaan Kelompok -->
+                <div class="task-tracker-card" contenteditable="false">
+                    <div class="task-tracker-header">
+                        <h4 class="task-tracker-title">Target Pengerjaan Kelompok (Sprint 3)</h4>
+                        <span class="task-progress-badge" id="taskProgressBadge">66% Selesai</span>
+                    </div>
+
+                    <div class="task-checklist-items" id="taskChecklistItems">
+                        <!-- Item 1 -->
+                        <label class="task-checkbox-item">
+                            <input type="checkbox" checked onchange="updateTaskProgress()">
+                            <span class="custom-checkbox-box"></span>
+                            <div class="task-checkbox-label">
+                                <span class="task-text-title">Pemisahan interface repository ke paket ports</span>
+                                <span class="task-subtext">Diselesaikan oleh Gilang pada Commit #44f21a</span>
+                            </div>
+                        </label>
+
+                        <!-- Item 2 -->
+                        <label class="task-checkbox-item">
+                            <input type="checkbox" checked onchange="updateTaskProgress()">
+                            <span class="custom-checkbox-box"></span>
+                            <div class="task-checkbox-label">
+                                <span class="task-text-title">Entity unit testing dengan coverage minimum 85%</span>
+                                <span class="task-subtext">Berhasil lolos di CI pipeline GitHub Actions</span>
+                            </div>
+                        </label>
+
+                        <!-- Item 3 -->
+                        <label class="task-checkbox-item">
+                            <input type="checkbox" onchange="updateTaskProgress()">
+                            <span class="custom-checkbox-box"></span>
+                            <div class="task-checkbox-label">
+                                <span class="task-text-title">Integrasi SQLite &amp; cache layer (Redis Driver)</span>
+                                <span class="task-subtext warning-deadline">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                                    <span>Deadline: Besok, 23:59 WIB</span>
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Blok Referensi Literatur -->
+                <div class="literature-ref-box" contenteditable="false">
+                    <div class="lit-ref-header">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                        <span>Referensi Literatur</span>
+                    </div>
+                    <ul class="lit-ref-list">
+                        <li>Martin, R. C. (2017). <em>Clean Architecture: A Craftsman's Guide to Software Structure and Design</em>. Prentice Hall.</li>
+                        <li>Evans, E. (2004). <em>Domain-Driven Design: Tackling Complexity in the Heart of Software</em>. Addison-Wesley Professional.</li>
+                    </ul>
+                </div>
+            </div>
+        </article>
     </div>
-    <script src="/static/js/editor.js"></script>
-</body>
-</html>
+
+    <!-- 4. Fixed Bottom Status Bar -->
+    <footer class="editor-bottom-bar">
+        <div class="bottom-bar-left">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            </svg>
+            <span id="wordCharCounter">450 kata • 3.240 karakter</span>
+        </div>
+
+        <div class="bottom-bar-center">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            <span>Bahasa Indonesia (ID)</span>
+        </div>
+
+        <div class="bottom-bar-right">
+            <span class="zoom-indicator">🔍 100%</span>
+            <span class="academic-preview-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                <span>Pratinjau Akademik</span>
+            </span>
+        </div>
+    </footer>
+</main>
+
+<!-- Modal Sisip Gambar / Video (Negative Testing Validasi Format) -->
+<div id="modalInsertMedia" class="flownote-modal-overlay" style="display: none;" onclick="handleOverlayClickMedia(event)">
+    <div class="flownote-modal-card modal-card-sm" role="dialog" aria-modal="true">
+        <button type="button" class="modal-close-btn" onclick="closeInsertMediaModal()">&times;</button>
+        <div class="modal-header-block">
+            <h2 class="modal-title-serif" id="mediaModalTitle">Sisip Berkas Media</h2>
+            <p class="modal-subtitle">Dukungan format gambar (.jpg, .png) atau video (.mp4, YouTube).</p>
+        </div>
+        <form id="formInsertMedia" onsubmit="handleInsertMediaSubmit(event)">
+            <input type="hidden" id="mediaInsertType" value="image">
+            <div class="modal-form-group">
+                <label for="inputMediaUrl" class="modal-form-label">URL ATAU NAMA FILE</label>
+                <input type="text" id="inputMediaUrl" class="modal-input-text" placeholder="https://... atau nama_file.png" required>
+                <span class="modal-input-error-msg" id="mediaErrorMsg" style="display: none;">Format tidak didukung. Gunakan .jpg, .png, .mp4, atau URL YouTube.</span>
+            </div>
+            <div class="modal-footer-row">
+                <button type="button" class="btn-modal-cancel" onclick="closeInsertMediaModal()">Batal</button>
+                <button type="submit" class="btn-modal-submit">+ Sisipkan Media</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Skrip Logika Text Editor & Interaksi Client-Side -->
+<script src="/static/js/editor.js"></script>
+{% endblock %}
