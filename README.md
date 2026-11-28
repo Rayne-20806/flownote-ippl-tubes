@@ -90,20 +90,20 @@ Aplikasi mencakup **15 Use Cases (UC-01 s.d. UC-15)** yang dipetakan sebagai ber
 
 | Use Case ID | Nama Use Case | Aktor | Rincian Fungsionalitas |
 | :--- | :--- | :--- | :--- |
-| **UC-01** | Registrasi Akun Baru | Mahasiswa, Dosen | Pendaftaran akun dengan validasi email kampus, nama lengkap, dan enkripsi kata sandi Bcrypt. |
-| **UC-02** | Login Pengguna | Mahasiswa, Dosen, Admin | Autentikasi kredensial, proteksi sesi aktif, dan pengalihan otomatis berdasarkan peran. |
+| **UC-01** | Mengelola Notebook | Mahasiswa, Dosen | Pengelompokan catatan ke dalam folder/buku catatan tematik dengan badge prodi dan deskripsi. |
+| **UC-02** | Mengelola Catatan | Mahasiswa, Dosen | Pembuatan naskah catatan, pengeditan rich-text, pratinjau markdown, dan penghapusan catatan. |
 | **UC-03** | Konfigurasi Sistem | Mahasiswa, Dosen | Pengaturan tema visual (*Light/Dark Mode*), preferensi bahasa, dan fitur auto-save naskah. |
-| **UC-04** | Mengelola Catatan | Mahasiswa, Dosen | Pembuatan, pengeditan rich-text, pratinjau markdown, pencarian cerdas, dan penghapusan catatan. |
+| **UC-04** | Pencarian Catatan | Mahasiswa, Dosen | Pencarian cerdas teks catatan, filter notebook, dan pengurutan berkas. |
 | **UC-05** | Mengelola Tag & Label | Mahasiswa, Dosen | Pengelompokan catatan dengan label warna kustom, pencarian berbasis tag, dan filter kategori. |
 | **UC-06** | Mengelola To-Do List | Mahasiswa, Dosen | Manajemen daftar tugas akademik, sub-langkah pengerjaan, deadline, dan progress bar semester. |
 | **UC-07** | Mengelola Kalender Agenda | Mahasiswa, Dosen | Penjadwalan perkuliahan mingguan, tenggat tugas riset, dan rekapitulasi agenda bulanan. |
-| **UC-08** | Autentikasi & Role Guard | Semua Aktor | Mekanisme pembatasan akses route dan tombol logout penghapus sesi kerja pengguna. |
-| **UC-09** | Mengelola Notebook | Mahasiswa, Dosen | Pengelompokan catatan ke dalam folder/buku catatan tematik dengan badge prodi dan deskripsi. |
-| **UC-10** | Menampilkan Isi Notebook | Mahasiswa, Dosen | Pratinjau daftar catatan terstruktur di dalam folder notebook spesifik. |
-| **UC-11** | Transaksi Digital Store | Mahasiswa, Dosen | Katalog template riset, kalkulasi diskon voucher, checkout PoS, dan penerbitan *E-Receipt* PDF. |
+| **UC-08** | Autentikasi Pengguna | Semua Aktor | Pendaftaran akun (Register), Login terenkripsi Bcrypt, Session Guard, dan Role-based Redirect. |
+| **UC-09** | Katalog Digital Store | Mahasiswa, Dosen | Penjelajahan etalase template akademik, detail produk, dan lisensi modul berbayar. |
+| **UC-10** | Keranjang Belanja (Cart) | Mahasiswa, Dosen | Penampung daftar template pilihan, modifikasi item keranjang, dan kalkulasi otomatis. |
+| **UC-11** | Transaksi PoS & E-Receipt | Mahasiswa, Dosen | Validasi checkout, voucher promo, simulasi multi-kanal bayar, dan unduh bukti *E-Receipt* PDF. |
 | **UC-12** | Komunitas & Teman | Mahasiswa, Dosen | Jaringan pertemanan sesama sivitas kampus terverifikasi SSO, permintaan teman, dan status online. |
 | **UC-13** | Berbagi Catatan | Mahasiswa, Dosen | Pembagian hak baca catatan (*Read-Only*) antar rekan mahasiswa atau dosen pembimbing. |
-| **UC-14** | Backup & Recovery Basis Data | Admin | Pembuatan arsip pencadangan instan `.sql` dan pemulihan skema basis data produksi MySQL. |
+| **UC-14** | Manajemen Database MySQL | Admin | Pembuatan arsip pencadangan instan `.sql` dan pemulihan skema basis data produksi MySQL. |
 | **UC-15** | Kelola Katalog Produk Store | Admin | Manajemen inventaris produk digital, penambahan template baru, pengunggahan berkas, dan filter status. |
 
 ---
@@ -121,16 +121,15 @@ Arsitektur data FlowNote v2.0 mengelola **18 tabel relasional** berbasis mesin p
 7. `EditorTeks`: Pengaturan status sesi dokumen pada antarmuka penulisan teks.
 8. `LampiranMedia`: Rekam berkas lampiran (gambar/dokumen pendukung catatan).
 9. `Tag`: Entitas kategori label atau taksonomi catatan.
-10. `CatatanTag`: Tabel asosiasi relasi banyak-ke-banyak (*many-to-many*) antara Catatan dan Tag.
-11. `TugasTodo`: Item daftar tugas akademik dilengkapi tenggat waktu, prioritas, dan status penyelesaian.
-12. `JadwalKalender`: Agenda kegiatan akademik berbasis tanggal dan waktu pelaksanaan.
-13. `Pertemanan`: Relasi jaringan sosial pertemanan antar pengguna berstatus verifikasi.
-14. `AksesCatatanDibagi`: Hak akses izin membaca catatan yang dibagikan ke pengguna lain.
-15. `ProdukDigital`: Katalog template akademik dan lisensi modul berbayar di Digital Store.
-16. `Keranjang`: Penampung item belanja sementara pengguna sebelum sesi checkout PoS.
-17. `Voucher`: Kode kupon promosi dan persentase potongan harga belanja.
-18. `TransaksiPOS`: Rekam jejak transaksi pembayaran digital, kanal bayar, dan status lunas.
-19. `LogBackup`: Catatan riwayat eksekusi pencadangan basis data yang dilakukan Administrator.
+10. `TugasTodo`: Item daftar tugas akademik dilengkapi tenggat waktu, prioritas, dan status penyelesaian.
+11. `JadwalKalender`: Agenda kegiatan akademik berbasis tanggal dan waktu pelaksanaan.
+12. `ProdukDigital`: Katalog template akademik dan lisensi modul berbayar di Digital Store.
+13. `Keranjang`: Penampung item belanja sementara pengguna sebelum sesi checkout PoS.
+14. `TransaksiPoS`: Rekam jejak transaksi pembayaran digital, kanal bayar, dan status lunas.
+15. `Voucher`: Kode kupon promosi dan persentase potongan harga belanja.
+16. `Pertemanan`: Relasi jaringan sosial pertemanan antar pengguna berstatus verifikasi.
+17. `AksesCatatanDibagi`: Hak akses izin membaca catatan yang dibagikan ke pengguna lain.
+18. `LogBackup`: Catatan riwayat eksekusi pencadangan basis data yang dilakukan Administrator.
 
 > Berkas DDL: `database/migrations/01_create_tables.sql`  
 > Berkas DML (Seed Data): `database/seeds/01_seed_data.sql`
@@ -254,8 +253,13 @@ mysql -u root -p flownote_db < database/seeds/01_seed_data.sql
 ```
 
 ### 4. Menjalankan Aplikasi Web
-Eksekusi server lokal aplikasi:
+Eksekusi server lokal aplikasi menggunakan interpreter Python di dalam `.venv`:
+```powershell
+# Windows (PowerShell)
+.\.venv\Scripts\python.exe run.py
+```
 ```bash
+# Linux / macOS (atau jika .venv sudah aktif)
 python run.py
 ```
 Akses aplikasi melalui peramban web pada alamat:  
