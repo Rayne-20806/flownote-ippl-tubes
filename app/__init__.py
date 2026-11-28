@@ -3,7 +3,8 @@
 # File ini menginisialisasi aplikasi Flask, konfigurasi, dan registrasi Controller/Routes
 # ==============================================================================
 
-from flask import Flask
+import os
+from flask import Flask, send_from_directory
 from config.settings import Config
 
 def create_app():
@@ -40,5 +41,14 @@ def create_app():
     app.register_blueprint(tag_bp)
     app.register_blueprint(friend_bp)
     app.register_blueprint(config_bp)
+
+    @app.route('/favicon.ico')
+    def favicon():
+        """Menyajikan berkas favicon resmi FlowNote di root URL."""
+        return send_from_directory(
+            os.path.join(app.root_path, '..', 'static', 'images', 'icons'),
+            'favicon.ico',
+            mimetype='image/vnd.microsoft.icon'
+        )
 
     return app

@@ -5,22 +5,45 @@ env/
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
+.Python
 
-# Database Lokal & Berkas Dump
+# Sesi Runtime Flask, Cache Testing, & Coverage
+instance/
+flask_session/
+.pytest_cache/
+.coverage
+htmlcov/
+.cache/
+
+# Database Lokal & Berkas Hasil Backup Dump MySQL (UC-14)
 *.sqlite3
 *.db
+backups/
+*.sql.gz
+*.dump
+flownote_backup*.sql
 
-# Kredensial & Lingkungan Sensitif
+# Berkas Unggahan Pengguna & Admin Lokal (tetap simpan struktur folder)
+static/images/uploads/*
+!static/images/uploads/.gitkeep
+
+# Kredensial & Variabel Lingkungan Sensitif
 .env
 *.env
+.env.*
+!.env.example
 config.local.py
 
 # Konfigurasi IDE / Editor
 .vscode/
 .idea/
 *.swp
+*.swo
 
-# Log & Berkas Sementara Sistem Operasi
+# Log & Berkas Sementara Sistem Operasi / Office (Windows & macOS)
 *.log
 Thumbs.db
+desktop.ini
 .DS_Store
+~$*
