@@ -202,7 +202,7 @@ flownote-ippl-tubes/
 ## 🛠️ Panduan Instalasi & Menjalankan
 
 ### 1. Kloning Repositori & Persiapan Lingkungan
-```bash
+```powershell
 # Kloning repositori proyek
 git clone https://github.com/Rayne-20806/flownote-ippl-tubes.git
 cd flownote-ippl-tubes
@@ -210,19 +210,19 @@ cd flownote-ippl-tubes
 # Buat virtual environment Python
 python -m venv .venv
 
-# Aktifkan virtual environment
-# Windows (PowerShell):
-.\.venv\Scripts\Activate.ps1
-# Linux / macOS:
-source .venv/bin/activate
-
-# Pasang seluruh dependensi yang diperlukan
-pip install -r requirements.txt
+# Pasang dependensi (Windows PowerShell — aman tanpa terkendala ExecutionPolicy)
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+> *Catatan Linux / macOS*: Aktifkan venv via `source .venv/bin/activate`, lalu jalankan `pip install -r requirements.txt`.
 
 ### 2. Konfigurasi Lingkungan (`.env`)
 Salin berkas template `.env.example` menjadi `.env` di direktori *root*:
+```powershell
+# Windows (PowerShell):
+Copy-Item .env.example .env
+```
 ```bash
+# Git Bash / Linux / macOS:
 cp .env.example .env
 ```
 Sesuaikan kredensial koneksi basis data MySQL lokal Anda pada `.env`:
@@ -235,20 +235,29 @@ SECRET_KEY=flownote_secret_academic_key_2026
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=root
-DB_PASSWORD=password_mysql_anda
+DB_PASSWORD=        # Kosongkan jika memakai XAMPP / Laragon bawaan tanpa password
 DB_NAME=flownote_db
 ```
 
 ### 3. Setup Basis Data MySQL
-Jalankan migrasi pembuatan tabel (DDL) dan penyisipan data awal (DML) ke dalam MySQL:
-```bash
-# Masuk ke MySQL CLI atau gunakan MySQL Workbench / phpMyAdmin:
+Pastikan layanan MySQL aktif (XAMPP / Laragon / MySQL Server), lalu pilih salah satu cara berikut:
+
+* **Opsi A — Melalui GUI (phpMyAdmin / MySQL Workbench — Paling Praktis)**:
+  1. Buat database baru bernama `flownote_db`.
+  2. Buka tab **Import**, pilih dan jalankan **`database/migrations/01_create_tables.sql`**.
+  3. Ulangi **Import** untuk **`database/seeds/01_seed_data.sql`**.
+
+* **Opsi B — Melalui Terminal**:
+```powershell
+# Windows (PowerShell — menggunakan pipe | karena PowerShell tidak mendukung <)
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS flownote_db;"
-
-# Impor struktur tabel (DDL)
+Get-Content database/migrations/01_create_tables.sql | mysql -u root -p flownote_db
+Get-Content database/seeds/01_seed_data.sql | mysql -u root -p flownote_db
+```
+```bash
+# Git Bash / CMD / Linux / macOS:
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS flownote_db;"
 mysql -u root -p flownote_db < database/migrations/01_create_tables.sql
-
-# Impor data seed awal (DML)
 mysql -u root -p flownote_db < database/seeds/01_seed_data.sql
 ```
 
