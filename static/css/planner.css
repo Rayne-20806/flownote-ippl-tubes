@@ -882,6 +882,332 @@
     background-color: #C53030;
 }
 
+.cal-dot.consultation {
+    background-color: #8E7260;
+}
+
+.cal-date-cell.is-today {
+    background-color: #FAF6F0;
+}
+
+.cal-today-tag {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-burgundy);
+}
+
+/* =========================================
+   MODE MINGGU (7 HARI) & MODE HARI (TIMELINE)
+   ========================================= */
+.calendar-week-view {
+    margin-bottom: 1.25rem;
+}
+
+.calendar-week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.calendar-week-col {
+    border: 1px solid #EFE7DF;
+    border-radius: 10px;
+    background-color: #FFFCF9;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.calendar-week-col:hover {
+    border-color: var(--color-burgundy);
+    background-color: #FFFFFF;
+}
+
+.calendar-week-col.selected {
+    border: 2px solid var(--color-burgundy);
+    background-color: rgba(123, 63, 75, 0.03);
+    box-shadow: 0 2px 8px rgba(123, 63, 75, 0.08);
+}
+
+.week-col-header {
+    padding: 0.65rem 0.4rem;
+    text-align: center;
+    border-bottom: 1px solid #EFE7DF;
+    background-color: #FAF6F0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+}
+
+.calendar-week-col.selected .week-col-header {
+    background-color: rgba(123, 63, 75, 0.09);
+}
+
+.week-col-dayname {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--color-muted-rose);
+    text-transform: uppercase;
+}
+
+.week-col-datenum {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--color-text);
+    line-height: 1.2;
+}
+
+.calendar-week-col.selected .week-col-datenum {
+    color: var(--color-burgundy);
+}
+
+.week-col-today-pill {
+    font-size: 0.6rem;
+    font-weight: 700;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    padding: 0.08rem 0.38rem;
+    border-radius: 999px;
+    margin-top: 0.1rem;
+}
+
+.week-col-events {
+    padding: 0.45rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+}
+
+.week-event-chip {
+    background-color: #FFFFFF;
+    border: 1px solid #ECE3DB;
+    border-left: 3px solid var(--color-burgundy);
+    border-radius: 6px;
+    padding: 0.35rem 0.45rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.week-event-time {
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--color-muted-rose);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.week-event-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.week-col-empty {
+    margin: auto 0;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--color-muted-rose);
+    opacity: 0.7;
+    padding: 0.5rem 0.2rem;
+}
+
+/* Mode Hari: Single-Day Hourly Schedule */
+.calendar-day-view {
+    margin-bottom: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.calendar-day-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background-color: #FAF6F0;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.85rem 1.05rem;
+    flex-wrap: wrap;
+}
+
+.day-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.day-banner-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.day-banner-num {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.day-banner-mon {
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+}
+
+.day-banner-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.day-banner-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.day-banner-sub {
+    font-size: 0.78rem;
+    color: var(--color-muted-rose);
+}
+
+.btn-day-quick-add {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    color: var(--color-burgundy);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.45rem 0.85rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.btn-day-quick-add:hover {
+    background-color: var(--color-badge-beige);
+    border-color: var(--color-burgundy);
+}
+
+.day-timeline-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: #FFFCF9;
+}
+
+.day-slot-row {
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    border-bottom: 1px solid #F0E8DF;
+    min-height: 46px;
+}
+
+.day-slot-row:last-child {
+    border-bottom: none;
+}
+
+.day-slot-hour {
+    padding: 0.65rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-muted-rose);
+    background-color: #FAF6F0;
+    border-right: 1px solid #F0E8DF;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.day-slot-content {
+    padding: 0.45rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.45rem;
+}
+
+.day-slot-empty-btn {
+    border: 1px dashed transparent;
+    background: transparent;
+    color: var(--color-muted-rose);
+    font-size: 0.75rem;
+    text-align: left;
+    padding: 0.25rem 0.45rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    opacity: 0.55;
+    transition: opacity 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.day-slot-empty-btn:hover {
+    opacity: 1;
+    border-color: var(--color-border);
+    background-color: #FFFFFF;
+}
+
+.day-timeline-event {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-burgundy);
+    border-radius: 8px;
+    padding: 0.6rem 0.8rem;
+}
+
+.day-timeline-ev-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.day-timeline-ev-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.day-timeline-ev-meta {
+    font-size: 0.76rem;
+    color: var(--color-muted-rose);
+    line-height: 1.35;
+}
+
 /* Legend Kalender */
 .calendar-legend-bar {
     display: flex;
@@ -1000,6 +1326,53 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.agenda-top-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.btn-agenda-delete {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-muted-rose);
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn-agenda-delete:hover {
+    background-color: #FFF5F5;
+    border-color: #FED7D7;
+    color: #C53030;
+}
+
+.agenda-empty-state {
+    border: 1px dashed var(--color-border);
+    border-radius: 10px;
+    padding: 1.75rem 1rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-muted-rose);
+    background-color: #FFFCF9;
+}
+
+.agenda-empty-state p {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.4;
 }
 
 .agenda-time-dot-group {
@@ -1240,11 +1613,20 @@
     .category-breakdown-grid {
         grid-template-columns: repeat(2, 1fr);
     }
+
+    .calendar-week-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .calendar-week-col {
+        min-height: 180px;
+    }
 }
 
 @media (max-width: 640px) {
     .summary-metrics-row,
-    .category-breakdown-grid {
+    .category-breakdown-grid,
+    .calendar-week-grid {
         grid-template-columns: 1fr;
     }
 }

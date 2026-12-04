@@ -9,19 +9,49 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" placeholder="Cari catatan, tag, atau dokumen..." aria-label="Cari Dokumen">
+        <input type="text" id="topbarGlobalSearch" name="q" placeholder="Cari catatan, tag, atau dokumen..." aria-label="Cari Dokumen" autocomplete="off">
     </div>
 
     <!-- Ikon Utilitas Kanan: Bantuan, Notifikasi, dan Avatar Profil -->
     <div class="topbar-actions">
-        <!-- 1. Ikon Bantuan (?) -->
-        <button class="topbar-icon-btn" type="button" aria-label="Bantuan" title="Pusat Bantuan & Dokumentasi">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
-        </button>
+        <!-- 1. Ikon Bantuan (?) & Popover Bantuan -->
+        <div class="topbar-popover-wrap" id="topbarHelpWrapper">
+            <button class="topbar-icon-btn" id="btnToggleHelp" type="button" aria-label="Bantuan" title="Pusat Bantuan &amp; Pintasan" onclick="toggleHelpPopover(event)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+            </button>
+            <div class="topbar-mini-popover" id="helpPopover" aria-hidden="true" style="display: none;">
+                <div class="mini-pop-header">
+                    <strong>Pusat Bantuan FlowNote</strong>
+                    <span class="mini-pop-badge">v2.0</span>
+                </div>
+                <div class="mini-pop-body">
+                    <div class="help-shortcut-row">
+                        <span>Format Teks Editor</span>
+                        <kbd>Ctrl + B / I / U</kbd>
+                    </div>
+                    <div class="help-shortcut-row">
+                        <span>Cari Dokumen Cepat</span>
+                        <kbd>Enter di Search</kbd>
+                    </div>
+                    <div class="help-shortcut-row">
+                        <span>Tutup Modal / Panel</span>
+                        <kbd>Esc</kbd>
+                    </div>
+                    <div class="help-shortcut-row">
+                        <span>Voucher Demo Store</span>
+                        <kbd>FLOWNOTE10</kbd>
+                    </div>
+                </div>
+                <div class="mini-pop-footer">
+                    <a href="/notes" onclick="closeHelpPopover()">Jelajahi Catatan</a>
+                    <a href="/settings" onclick="closeHelpPopover()">Pengaturan</a>
+                </div>
+            </div>
+        </div>
 
         <!-- 2. Ikon Notifikasi (Lonceng) & Popover Interaktif -->
         <div class="topbar-notif-wrapper" id="topbarNotifWrapper">
@@ -37,12 +67,37 @@
             {% include "components/popover_notifications.html" %}
         </div>
 
-        <!-- 3. Avatar Profil Bulat Solid Burgundy -->
-        <a href="/logout" title="Akun: {{ session.user.namaLengkap if session.user else 'Pengguna' }} (Klik untuk Keluar / Logout)" class="topbar-avatar">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-        </a>
+        <!-- 3. Avatar Profil & Menu Dropdown Akun -->
+        <div class="topbar-popover-wrap" id="topbarProfileWrapper">
+            <button type="button" id="btnToggleProfile" class="topbar-avatar" onclick="toggleProfilePopover(event)" title="Menu Profil: {{ session.user.namaLengkap if session.user else 'Pengguna' }}" aria-label="Menu Profil Pengguna">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </button>
+
+            <div class="topbar-mini-popover profile-popover" id="profilePopover" aria-hidden="true" style="display: none;">
+                <div class="profile-pop-info">
+                    <strong class="profile-pop-name">{{ session.user.namaLengkap if session.user else 'Ryan Muhamad Saputra' }}</strong>
+                    <span class="profile-pop-email">{{ session.user.email if session.user and session.user.email else 'ryan@telkomuniversity.ac.id' }}</span>
+                    <span class="profile-pop-role">{{ session.user.tipeAkun if session.user else 'Mahasiswa' }}</span>
+                </div>
+                <div class="profile-pop-links">
+                    <a href="/settings" class="profile-pop-item" onclick="closeProfilePopover()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        <span>Pengaturan &amp; Tema</span>
+                    </a>
+                    <a href="/store/receipt" class="profile-pop-item" onclick="closeProfilePopover()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                        <span>Riwayat E-Receipt</span>
+                    </a>
+                    <div class="profile-pop-divider"></div>
+                    <a href="/logout" class="profile-pop-item danger">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        <span>Keluar (Logout)</span>
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
 </header>

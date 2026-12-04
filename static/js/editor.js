@@ -18,6 +18,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    // Jika halaman /notes dibuka dengan ?q= dari Search Global Topbar
+    const searchInput = document.getElementById('inputSmartSearch');
+    if (searchInput) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const query = urlParams.get('q');
+        if (query && query.trim()) {
+            searchInput.value = query.trim();
+            filterAllNotesClientSide();
+        }
+    }
+
     // Inisialisasi hitungan kata dan karakter di editor
     calculateWordAndCharCount();
 });
@@ -75,6 +86,7 @@ function filterAllNotesClientSide() {
 
     const cards = document.querySelectorAll('.all-note-card');
 
+    let visibleCount = 0;
     cards.forEach(card => {
         const title = (card.getAttribute('data-title') || '').toLowerCase();
         const folder = (card.getAttribute('data-folder') || '').toLowerCase();
@@ -99,10 +111,16 @@ function filterAllNotesClientSide() {
 
         if (matchesKeyword && matchesFolder && matchesTag) {
             card.style.display = 'flex';
+            visibleCount++;
         } else {
             card.style.display = 'none';
         }
     });
+
+    const countEl = document.getElementById('displayedNotesCount');
+    if (countEl) {
+        countEl.textContent = `• ${visibleCount} Ditampilkan`;
+    }
 }
 
 function sortAllNotesClientSide() {
@@ -156,7 +174,10 @@ function deleteAllNoteCard(noteId) {
 }
 
 function handleGoToPage(pageNum) {
-    showToast(`Memuat lembar catatan pada halaman ${pageNum}...`);
+    document.querySelectorAll('.page-num-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.trim() === String(pageNum));
+    });
+    showToast(`Menampilkan daftar catatan pada halaman ${pageNum} dari 5.`);
 }
 
 

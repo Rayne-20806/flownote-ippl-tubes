@@ -164,7 +164,7 @@
                             </svg>
                         </button>
                         <div class="note-action-menu" id="noteMenu-{{ n.id }}">
-                            <a href="/notes/tugas-implementasi-ppl" class="note-menu-item">Buka di Editor</a>
+                            <a href="/notes/{{ n.slug }}" class="note-menu-item">Buka di Editor</a>
                             <a href="#" class="note-menu-item" onclick="openModalShareNote('{{ n.id }}'); return false;">Bagikan...</a>
                             <a href="#" class="note-menu-item item-danger" onclick="deleteNoteCard('{{ n.id }}'); return false;">Hapus Catatan</a>
                         </div>
@@ -173,7 +173,7 @@
             </div>
 
             <!-- Isi Judul & Cuplikan Teks -->
-            <a href="/notes/tugas-implementasi-ppl" class="note-card-body-link" title="Buka Catatan di Text Editor">
+            <a href="/notes/{{ n.slug }}" class="note-card-body-link" title="Buka Catatan di Text Editor">
                 <h2 class="note-item-title">{{ n.judul }}</h2>
                 <p class="note-item-excerpt">{{ n.cuplikan }}</p>
             </a>

@@ -10,19 +10,31 @@
     --color-primary: #7B3F4B;          /* Burgundy - Elemen interaktif utama, tombol primer, aksen branding */
     --color-primary-hover: #63323c;    /* Deep Burgundy - Status hover tombol/link primer */
     --color-primary-light: #945361;    /* Light Burgundy - Status fokus / aksen aktif */
+    --color-burgundy: #7B3F4B;
+    --color-burgundy-hover: #63323c;
+    --color-burgundy-light: rgba(123, 63, 75, 0.08);
 
     --color-secondary: #D8C7B8;        /* Warm Beige - Elemen sekunder, border halus, badge, tag */
     --color-secondary-hover: #c9b4a3;  /* Hover state untuk elemen sekunder */
+    --color-warm-beige: #D8C7B8;
 
     --color-background: #F7F3ED;       /* Cream - Background utama seluruh halaman web */
+    --color-cream: #F7F3ED;
     --color-card-bg: #FFFCF8;          /* Card Background - Latar belakang kartu, container form, lembar catatan */
+    --color-card: #FFFCF8;
 
     --color-text-main: #292525;        /* Dark Charcoal - Warna tipografi utama & heading berbobot tebal */
+    --color-text: #292525;
     --color-text-muted: #B98C94;       /* Muted Rose - Teks sekunder, label pembantu, placeholder, subtitle */
+    --color-muted-rose: #B98C94;
 
     /* --- SISTEM BORDER, SHADOW & RADIUS --- */
-    --color-border: #E8DFD5;           /* Border lembut bernuansa netral hangat */
+    --color-border: #EAE0D5;           /* Border lembut bernuansa netral hangat */
     --color-border-focus: #7B3F4B;     /* Border saat input/field form fokus */
+    --color-badge-beige: #F1E9DF;
+    --color-badge-beige-text: #594D42;
+    --sidebar-width: 250px;
+    --topbar-height: 72px;
 
     --shadow-sm: 0 1px 3px rgba(41, 37, 37, 0.05);
     --shadow-md: 0 4px 12px rgba(41, 37, 37, 0.08);
@@ -48,12 +60,12 @@
     --color-card-bg: #1F1B1D;
     --color-card: #1F1B1D;
     --color-border: #352D30;
-    --color-border-focus: #B98C94;
+    --color-border-focus: #C799A2;
 
     --color-text-main: #F4ECE7;
     --color-text: #F4ECE7;
-    --color-text-muted: #B8A1A5;
-    --color-muted-rose: #B8A1A5;
+    --color-text-muted: #C7B3B7;
+    --color-muted-rose: #C7B3B7;
 
     --color-secondary: #453A3D;
     --color-secondary-hover: #5A4C50;
@@ -61,11 +73,11 @@
     --color-badge-beige: #2C2427;
     --color-badge-beige-text: #E8DDD7;
 
-    --color-primary: #8E4957;
-    --color-primary-hover: #7B3F4B;
-    --color-burgundy: #8E4957;
-    --color-burgundy-hover: #7B3F4B;
-    --color-burgundy-light: rgba(142, 73, 87, 0.22);
+    --color-primary: #9E5362;
+    --color-primary-hover: #884452;
+    --color-burgundy: #A85B6B;
+    --color-burgundy-hover: #8E4957;
+    --color-burgundy-light: rgba(168, 91, 107, 0.22);
 
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
@@ -96,11 +108,266 @@
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
     background-color: #262123 !important;
-    color: var(--color-text) !important;
+    color: #F4ECE7 !important;
     border-color: var(--color-border) !important;
 }
 
-[data-theme="dark"] .flownote-modal-card {
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+    color: #9E8B90 !important;
+}
+
+/* Permukaan Kartu & Kontainer Global di Mode Gelap (Semua Halaman User) */
+[data-theme="dark"] .flownote-modal-card,
+[data-theme="dark"] .modal-dialog-card,
+[data-theme="dark"] .topbar-mini-popover,
+[data-theme="dark"] .note-card,
+[data-theme="dark"] .card-panel,
+[data-theme="dark"] .quote-banner,
+[data-theme="dark"] .greeting-date-pill,
+[data-theme="dark"] .folder-card,
+[data-theme="dark"] .note-card-item,
+[data-theme="dark"] .all-note-card,
+[data-theme="dark"] .editor-paper-card,
+[data-theme="dark"] .todo-header-card,
+[data-theme="dark"] .semester-progress-card,
+[data-theme="dark"] .todo-quick-add-bar,
+[data-theme="dark"] .task-card-item,
+[data-theme="dark"] .todo-detail-card,
+[data-theme="dark"] .calendar-month-card,
+[data-theme="dark"] .calendar-agenda-card,
+[data-theme="dark"] .calendar-summary-panel,
+[data-theme="dark"] .tags-quick-add-card,
+[data-theme="dark"] .tags-table-card,
+[data-theme="dark"] .tags-stats-card,
+[data-theme="dark"] .community-requests-card,
+[data-theme="dark"] .community-friends-card,
+[data-theme="dark"] .community-stat-card,
+[data-theme="dark"] .settings-card-panel,
+[data-theme="dark"] .template-choice-card {
     background-color: var(--color-card);
     border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+/* Permukaan Sekunder / Sub-Kartu di Dalam Kontainer Gelap */
+[data-theme="dark"] .all-notes-main-area {
+    background-color: var(--color-background);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .focus-stat-box,
+[data-theme="dark"] .completed-task-card,
+[data-theme="dark"] .substep-row,
+[data-theme="dark"] .extra-notes-content,
+[data-theme="dark"] .cal-date-cell,
+[data-theme="dark"] .agenda-item-card,
+[data-theme="dark"] .metric-summary-card,
+[data-theme="dark"] .category-summary-card,
+[data-theme="dark"] .tags-data-table th,
+[data-theme="dark"] .mini-stat-box,
+[data-theme="dark"] .tags-tip-callout,
+[data-theme="dark"] .community-search-box,
+[data-theme="dark"] .request-item-card,
+[data-theme="dark"] .request-safety-box,
+[data-theme="dark"] .friend-item-row,
+[data-theme="dark"] .friends-readonly-info-box,
+[data-theme="dark"] .readonly-preview-card,
+[data-theme="dark"] .theme-card-option,
+[data-theme="dark"] .license-tier-card,
+[data-theme="dark"] .callout-lecturer-quote,
+[data-theme="dark"] .arch-diagram-block,
+[data-theme="dark"] .arch-col-card,
+[data-theme="dark"] .task-tracker-card,
+[data-theme="dark"] .literature-ref-box,
+[data-theme="dark"] .editor-bottom-bar,
+[data-theme="dark"] .note-action-menu,
+[data-theme="dark"] .folder-menu-popup,
+[data-theme="dark"] .all-note-menu-popup,
+[data-theme="dark"] .friend-dropdown-menu {
+    background-color: #272224;
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .cal-date-cell:hover,
+[data-theme="dark"] .substep-row:hover,
+[data-theme="dark"] .btn-todo-tool,
+[data-theme="dark"] .btn-cal-nav,
+[data-theme="dark"] .btn-cal-today,
+[data-theme="dark"] .btn-tag-action,
+[data-theme="dark"] .btn-change-avatar,
+[data-theme="dark"] .btn-upgrade-license,
+[data-theme="dark"] .btn-request-decline,
+[data-theme="dark"] .btn-pag-nav,
+[data-theme="dark"] .pag-page-num,
+[data-theme="dark"] .page-num-btn,
+[data-theme="dark"] .btn-tool,
+[data-theme="dark"] .folder-chip-btn,
+[data-theme="dark"] .topic-chip-pill,
+[data-theme="dark"] .btn-view-toggle,
+[data-theme="dark"] .btn-export-summary,
+[data-theme="dark"] .btn-import-doc,
+[data-theme="dark"] .btn-editor-share {
+    background-color: #2A2427;
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .btn-view-option.active,
+[data-theme="dark"] .btn-friends-tab.active,
+[data-theme="dark"] .btn-tag-tab.active,
+[data-theme="dark"] .folder-chip-btn.active,
+[data-theme="dark"] .topic-chip-pill.active,
+[data-theme="dark"] .page-num-btn.active,
+[data-theme="dark"] .pag-page-num.active,
+[data-theme="dark"] .btn-view-toggle.active {
+    background-color: var(--color-burgundy);
+    border-color: var(--color-burgundy);
+    color: #FFFFFF;
+}
+
+[data-theme="dark"] .folder-detail-desc,
+[data-theme="dark"] .note-item-excerpt,
+[data-theme="dark"] .all-notes-subtitle,
+[data-theme="dark"] .all-note-excerpt,
+[data-theme="dark"] .callout-lecturer-body,
+[data-theme="dark"] .arch-col-desc,
+[data-theme="dark"] .lit-ref-list,
+[data-theme="dark"] .editor-save-indicator,
+[data-theme="dark"] .status-indicator-dot {
+    color: var(--color-text-muted);
+}
+
+[data-theme="dark"] .all-notes-search-box,
+[data-theme="dark"] .note-search-wrap,
+[data-theme="dark"] .filter-select-control-box,
+[data-theme="dark"] .tags-search-box,
+[data-theme="dark"] .tags-sort-select,
+[data-theme="dark"] .inline-tag-input-box {
+    background-color: #262123;
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .folder-badge-pill,
+[data-theme="dark"] .editor-tag-pill,
+[data-theme="dark"] .version-badge-pill,
+[data-theme="dark"] .task-progress-badge,
+[data-theme="dark"] .badge-deadline,
+[data-theme="dark"] .btn-share-with-friend,
+[data-theme="dark"] .license-status-badge {
+    background-color: #35292E;
+    color: #F4ECE7;
+    border-color: #4D3B42;
+}
+
+[data-theme="dark"] .task-card-item.selected,
+[data-theme="dark"] .theme-card-option.active {
+    background-color: #2B2226;
+    border-color: var(--color-burgundy);
+}
+
+[data-theme="dark"] .custom-checkbox-box,
+[data-theme="dark"] .task-checkbox-circle,
+[data-theme="dark"] .todo-item input[type="checkbox"] {
+    background-color: #262123;
+    border-color: #6B575E;
+}
+
+[data-theme="dark"] .mini-pop-footer {
+    background-color: #1A1618;
+}
+
+[data-theme="dark"] .metric-card-value.danger,
+[data-theme="dark"] .metric-card-value.danger span {
+    color: #F87171 !important;
+}
+
+[data-theme="dark"] .category-count-badge {
+    background-color: #35292E !important;
+    color: #F4ECE7 !important;
+    border: 1px solid #4D3B42;
+}
+
+/* Mode Gelap untuk Tampilan Kalender (Bulan, Minggu, Hari & Hapus Agenda) */
+[data-theme="dark"] .cal-date-cell.is-today {
+    background-color: #2B2427;
+}
+
+[data-theme="dark"] .calendar-week-col,
+[data-theme="dark"] .day-timeline-list,
+[data-theme="dark"] .agenda-empty-state {
+    background-color: #211C1E;
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .calendar-week-col:hover {
+    background-color: #2A2427;
+    border-color: var(--color-burgundy);
+}
+
+[data-theme="dark"] .calendar-week-col.selected {
+    background-color: #2B2226;
+    border-color: var(--color-burgundy);
+}
+
+[data-theme="dark"] .week-col-header,
+[data-theme="dark"] .calendar-day-banner,
+[data-theme="dark"] .day-slot-hour {
+    background-color: #272224;
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .week-event-chip,
+[data-theme="dark"] .day-timeline-event,
+[data-theme="dark"] .btn-day-quick-add {
+    background-color: #2A2427;
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .btn-day-quick-add:hover,
+[data-theme="dark"] .day-slot-empty-btn:hover {
+    background-color: #35292E;
+    border-color: #4D3B42;
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .day-slot-row {
+    border-bottom-color: var(--color-border);
+}
+
+[data-theme="dark"] .week-event-time,
+[data-theme="dark"] .day-banner-sub,
+[data-theme="dark"] .day-timeline-ev-meta,
+[data-theme="dark"] .week-col-empty {
+    color: var(--color-text-muted);
+}
+
+[data-theme="dark"] .agenda-status-pill.badge-done {
+    background-color: #2D333B;
+    color: #D8E0EA;
+}
+
+[data-theme="dark"] .agenda-status-pill.badge-upcoming {
+    background-color: #35292E;
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .agenda-status-pill.badge-deadline {
+    background-color: #3E2226;
+    color: #FCA5A5;
+}
+
+[data-theme="dark"] .btn-agenda-delete {
+    color: var(--color-text-muted);
+}
+
+[data-theme="dark"] .btn-agenda-delete:hover {
+    background-color: #3E2226;
+    border-color: #7F3940;
+    color: #FCA5A5;
 }

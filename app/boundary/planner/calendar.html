@@ -21,49 +21,58 @@
     <div class="calendar-main-grid">
         <!-- KALENDER BULANAN (KIRI) -->
         <div class="calendar-month-card">
-            <!-- Toolbar Navigasi Bulan -->
+            <!-- Toolbar Navigasi Bulan / Minggu / Hari -->
             <div class="calendar-nav-toolbar">
                 <div class="calendar-month-selector">
                     <h2 class="calendar-month-title" id="calendarMonthTitle">{{ month_name }}</h2>
-                    <button type="button" class="btn-cal-nav" onclick="navigateCalendarMonth(-1)" aria-label="Bulan Sebelumnya" title="Bulan Sebelumnya">&#9664;</button>
+                    <button type="button" class="btn-cal-nav" id="btnCalPrev" onclick="navigateCalendarPeriod(-1)" aria-label="Periode Sebelumnya" title="Bulan Sebelumnya">&#9664;</button>
                     <button type="button" class="btn-cal-today" onclick="resetCalendarToToday()">Hari Ini</button>
-                    <button type="button" class="btn-cal-nav" onclick="navigateCalendarMonth(1)" aria-label="Bulan Berikutnya" title="Bulan Berikutnya">&#9654;</button>
+                    <button type="button" class="btn-cal-nav" id="btnCalNext" onclick="navigateCalendarPeriod(1)" aria-label="Periode Berikutnya" title="Bulan Berikutnya">&#9654;</button>
                 </div>
 
                 <!-- Toggle View Mode: Bulan, Minggu, Hari -->
-                <div class="calendar-view-toggle">
-                    <button type="button" class="btn-view-option active" id="btnViewMonth" onclick="setCalendarView('month')">Bulan</button>
-                    <button type="button" class="btn-view-option" id="btnViewWeek" onclick="setCalendarView('week')">Minggu</button>
-                    <button type="button" class="btn-view-option" id="btnViewDay" onclick="setCalendarView('day')">Hari</button>
+                <div class="calendar-view-toggle" role="tablist" aria-label="Mode Tampilan Kalender">
+                    <button type="button" class="btn-view-option active" id="btnViewMonth" onclick="setCalendarView('month')" role="tab" aria-selected="true">Bulan</button>
+                    <button type="button" class="btn-view-option" id="btnViewWeek" onclick="setCalendarView('week')" role="tab" aria-selected="false">Minggu</button>
+                    <button type="button" class="btn-view-option" id="btnViewDay" onclick="setCalendarView('day')" role="tab" aria-selected="false">Hari</button>
                 </div>
             </div>
 
-            <!-- Hari-Hari Kalender (Sen - Min) -->
-            <div class="calendar-days-header-row">
-                <span class="cal-day-name">SEN</span>
-                <span class="cal-day-name">SEL</span>
-                <span class="cal-day-name">RAB</span>
-                <span class="cal-day-name">KAM</span>
-                <span class="cal-day-name">JUM</span>
-                <span class="cal-day-name">SAB</span>
-                <span class="cal-day-name">MIN</span>
-            </div>
+            <!-- Tampilan 1: Mode Bulan (Default) -->
+            <div id="calendarMonthView">
+                <!-- Hari-Hari Kalender (Sen - Min) -->
+                <div class="calendar-days-header-row" id="calendarDaysHeaderRow">
+                    <span class="cal-day-name">SEN</span>
+                    <span class="cal-day-name">SEL</span>
+                    <span class="cal-day-name">RAB</span>
+                    <span class="cal-day-name">KAM</span>
+                    <span class="cal-day-name">JUM</span>
+                    <span class="cal-day-name">SAB</span>
+                    <span class="cal-day-name">MIN</span>
+                </div>
 
-            <!-- Grid Sel Tanggal -->
-            <div class="calendar-dates-grid" id="calendarGridDays">
-                {% for d in days %}
-                <div class="cal-date-cell {% if not d.in_month %}out-month{% endif %} {% if d.is_selected %}selected{% endif %}"
-                     onclick="selectCalendarDate({{ d.day }}, {{ 'true' if d.in_month else 'false' }}, this)"
-                     data-day="{{ d.day }}">
-                    <span class="cal-date-num">{{ d.day }}</span>
-                    <div class="cal-event-dots">
-                        {% for dot in d.dots %}
-                        <span class="cal-dot {{ dot }}"></span>
-                        {% endfor %}
+                <!-- Grid Sel Tanggal Bulanan -->
+                <div class="calendar-dates-grid" id="calendarGridDays">
+                    {% for d in days %}
+                    <div class="cal-date-cell {% if not d.in_month %}out-month{% endif %} {% if d.is_selected %}selected{% endif %}"
+                         {% if d.in_month %}onclick="selectCalendarDate({{ d.day }}, true, this)"{% endif %}
+                         data-day="{{ d.day }}">
+                        <span class="cal-date-num">{{ d.day }}</span>
+                        <div class="cal-event-dots">
+                            {% for dot in d.dots %}
+                            <span class="cal-dot {{ dot }}"></span>
+                            {% endfor %}
+                        </div>
                     </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
             </div>
+
+            <!-- Tampilan 2: Mode Minggu (7 Hari Sen-Min) -->
+            <div id="calendarWeekView" class="calendar-week-view" style="display: none;" aria-label="Tampilan Kalender Mingguan"></div>
+
+            <!-- Tampilan 3: Mode Hari (Timeline Harian) -->
+            <div id="calendarDayView" class="calendar-day-view" style="display: none;" aria-label="Tampilan Agenda Harian"></div>
 
             <!-- Legend Bar & Petunjuk -->
             <div class="calendar-legend-bar">
@@ -83,7 +92,7 @@
                 </div>
                 <div class="legend-hint">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                    <span>Klik tanggal untuk melihat rekap detail</span>
+                    <span id="calendarLegendHintText">Klik tanggal untuk melihat rekap detail</span>
                 </div>
             </div>
         </div>
@@ -113,7 +122,12 @@
                             <span class="agenda-time-dot" style="background-color: {{ item.category_dot }};"></span>
                             <span>{{ item.time }}</span>
                         </div>
-                        <span class="agenda-status-pill {{ item.badge_class }}">{{ item.status_badge }}</span>
+                        <div class="agenda-top-actions">
+                            <span class="agenda-status-pill {{ item.badge_class }}">{{ item.status_badge }}</span>
+                            <button type="button" class="btn-agenda-delete" onclick="deleteAgendaItem('{{ item.id }}')" title="Hapus agenda ini" aria-label="Hapus agenda {{ item.title }}">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </div>
                     </div>
                     <h3 class="agenda-item-title">{{ item.title }}</h3>
                     <p class="agenda-item-desc">{{ item.desc }}</p>
@@ -149,7 +163,7 @@
                     <span class="metric-card-label">Total Agenda Bulan Ini</span>
                     <svg class="metric-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 </div>
-                <div class="metric-card-value">{{ summary.total_agenda }} <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-muted-rose);">Kegiatan</span></div>
+                <div class="metric-card-value"><span id="summaryTotalAgendaCount">{{ summary.total_agenda }}</span> <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-muted-rose);">Kegiatan</span></div>
                 <span class="metric-card-subtext">• {{ summary.agenda_subtitle }}</span>
             </div>
 
@@ -159,8 +173,8 @@
                     <span class="metric-card-label">Kegiatan Selesai & Mendatang</span>
                     <svg class="metric-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                 </div>
-                <div class="metric-card-value">{{ summary.selesai }} / {{ summary.mendatang }} <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-muted-rose);">Selesai / Mendatang</span></div>
-                <span class="metric-card-subtext">• {{ summary.progres_pct }}% progres kegiatan tercapai</span>
+                <div class="metric-card-value"><span id="summaryStatusRatio">{{ summary.selesai }} / {{ summary.mendatang }}</span> <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-muted-rose);">Selesai / Mendatang</span></div>
+                <span class="metric-card-subtext" id="summaryProgressSubtext">• {{ summary.progres_pct }}% progres kegiatan tercapai</span>
             </div>
 
             <!-- Metrik 3: Tenggat & Evaluasi Mendatang -->
@@ -169,7 +183,7 @@
                     <span class="metric-card-label">Tenggat & Evaluasi Mendatang</span>
                     <svg class="metric-card-icon danger" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                 </div>
-                <div class="metric-card-value danger">{{ summary.tenggat_kritis }} <span style="font-size: 0.95rem; font-weight: 600; color: #C53030;">Batas Waktu Kritis</span></div>
+                <div class="metric-card-value danger"><span id="summaryCriticalCount">{{ summary.tenggat_kritis }}</span> <span style="font-size: 0.95rem; font-weight: 600; color: #C53030;">Batas Waktu Kritis</span></div>
                 <span class="metric-card-subtext">• {{ summary.tenggat_subtitle }}</span>
             </div>
         </div>

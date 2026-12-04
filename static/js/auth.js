@@ -1,8 +1,20 @@
 /**
  * FlowNote v2.0 - Auth JavaScript (auth.js)
- * Menangani validasi form login & register serta komunikasi fetch API ke AuthController (Pekan 6)
+ * Menangani helper tampilan antarmuka autentikasi (toggle password & notifikasi SSO).
  */
 
-document.addEventListener("DOMContentLoaded", () => {
-    // Siap untuk implementasi Full-Stack Login pada Pekan 6
-});
+function toggleInputVisibility(inputId) {
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    el.setAttribute('type', el.getAttribute('type') === 'password' ? 'text' : 'password');
+}
+
+function showSsoNotice(mode) {
+    const box = document.getElementById('authSsoNotice');
+    if (!box) return;
+    const msg = mode === 'register'
+        ? 'Gateway SSO Kampus (EduID / Google Workspace) sedang dalam mode pratinjau akademik. Silakan gunakan formulir pendaftaran email institusi (.ac.id / .edu) di atas.'
+        : 'Gateway SSO Kampus (EduID / Google Workspace) memerlukan kredensial API instansi resmi. Silakan masuk menggunakan email kampus & kata sandi terdaftar.';
+    box.innerHTML = '<span>ⓘ</span> <span>' + msg + '</span>';
+    box.style.display = 'flex';
+}

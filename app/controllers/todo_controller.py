@@ -40,10 +40,10 @@ class TodoController:
 # ==============================================================================
 
 TODO_PROGRESS_DUMMY = {
-    "percentage": 60,
+    "percentage": 50,
     "completed_topics": 3,
-    "total_topics": 5,
-    "active_count": 2,
+    "total_topics": 6,
+    "active_count": 3,
     "done_count": 3
 }
 

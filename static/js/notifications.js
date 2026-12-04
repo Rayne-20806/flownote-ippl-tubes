@@ -1,43 +1,84 @@
 /**
- * FlowNote v2.0 - Notifications Popover Controller (notifications.js)
- * Mengelola interaksi floating popover notifikasi topbar, filter kategori,
- * status belum dibaca, dan aksi pertemanan/jadwal secara client-side.
+ * FlowNote v2.0 - Topbar Global Controller (notifications.js)
+ * Mengelola Popover Notifikasi, Popover Bantuan (?), Dropdown Profil, & Search Global Topbar.
  */
 
 document.addEventListener('DOMContentLoaded', function() {
     initNotificationsSystem();
+    initGlobalTopbarSearch();
 });
 
 function initNotificationsSystem() {
-    // Tutup popover saat klik di luar area popover
+    // Tutup popover saat klik di luar elemen masing-masing
     document.addEventListener('click', function(e) {
-        const wrapper = document.getElementById('topbarNotifWrapper');
-        const popover = document.getElementById('notificationsPopover');
-        if (wrapper && popover && popover.style.display === 'block') {
-            if (!wrapper.contains(e.target)) {
-                closeNotificationsPopover();
-            }
+        const notifWrap = document.getElementById('topbarNotifWrapper');
+        const notifPop = document.getElementById('notificationsPopover');
+        if (notifWrap && notifPop && notifPop.style.display === 'block' && !notifWrap.contains(e.target)) {
+            closeNotificationsPopover();
+        }
+
+        const helpWrap = document.getElementById('topbarHelpWrapper');
+        const helpPop = document.getElementById('helpPopover');
+        if (helpWrap && helpPop && helpPop.style.display === 'block' && !helpWrap.contains(e.target)) {
+            closeHelpPopover();
+        }
+
+        const profWrap = document.getElementById('topbarProfileWrapper');
+        const profPop = document.getElementById('profilePopover');
+        if (profWrap && profPop && profPop.style.display === 'block' && !profWrap.contains(e.target)) {
+            closeProfilePopover();
         }
     });
 
-    // Tutup popover saat tombol Escape ditekan
+    // Tutup semua popover saat Escape ditekan
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
             closeNotificationsPopover();
+            closeHelpPopover();
+            closeProfilePopover();
         }
     });
 
     updateUnreadCounterDisplay();
 }
 
-/**
- * Buka / Tutup Popover Notifikasi Topbar
- */
+function initGlobalTopbarSearch() {
+    const topSearch = document.getElementById('topbarGlobalSearch');
+    if (!topSearch) return;
+
+    topSearch.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const q = topSearch.value.trim();
+            if (!q) {
+                showFlowToast('Ketik kata kunci catatan atau tag untuk mencari.');
+                return;
+            }
+
+            // Jika sedang berada di halaman /notes, sinkronkan langsung ke Smart Search lokal
+            const smartSearch = document.getElementById('inputSmartSearch');
+            if (smartSearch && typeof filterAllNotesClientSide === 'function') {
+                smartSearch.value = q;
+                filterAllNotesClientSide();
+                return;
+            }
+
+            // Jika di halaman lain, arahkan langsung ke /notes?q=...
+            window.location.href = '/notes?q=' + encodeURIComponent(q);
+        }
+    });
+}
+
+/* ==============================================================================
+   1. POPOVER NOTIFIKASI
+   ============================================================================== */
 function toggleNotificationsPopover(e) {
     if (e) {
         e.preventDefault();
         e.stopPropagation();
     }
+    closeHelpPopover();
+    closeProfilePopover();
 
     const popover = document.getElementById('notificationsPopover');
     if (!popover) return;
@@ -50,27 +91,91 @@ function toggleNotificationsPopover(e) {
     }
 }
 
-/**
- * Tutup Popover Notifikasi Topbar
- */
 function closeNotificationsPopover() {
     const popover = document.getElementById('notificationsPopover');
+    const toggleBtn = document.getElementById('btnToggleNotifications');
     if (popover) {
+        if (popover.contains(document.activeElement) && toggleBtn) {
+            toggleBtn.focus();
+        }
         popover.style.display = 'none';
         popover.setAttribute('aria-hidden', 'true');
     }
 }
 
-/**
- * Filter Notifikasi berdasarkan Tab (Semua, Belum Dibaca, Pertemanan, Jadwal)
- */
+/* ==============================================================================
+   2. POPOVER BANTUAN (?) & DROPDOWN PROFIL AVATAR
+   ============================================================================== */
+function toggleHelpPopover(e) {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    closeNotificationsPopover();
+    closeProfilePopover();
+
+    const pop = document.getElementById('helpPopover');
+    if (!pop) return;
+
+    if (pop.style.display === 'none' || pop.style.display === '') {
+        pop.style.display = 'block';
+        pop.setAttribute('aria-hidden', 'false');
+    } else {
+        closeHelpPopover();
+    }
+}
+
+function closeHelpPopover() {
+    const pop = document.getElementById('helpPopover');
+    const btn = document.getElementById('btnToggleHelp');
+    if (pop) {
+        if (pop.contains(document.activeElement) && btn) {
+            btn.focus();
+        }
+        pop.style.display = 'none';
+        pop.setAttribute('aria-hidden', 'true');
+    }
+}
+
+function toggleProfilePopover(e) {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    closeNotificationsPopover();
+    closeHelpPopover();
+
+    const pop = document.getElementById('profilePopover');
+    if (!pop) return;
+
+    if (pop.style.display === 'none' || pop.style.display === '') {
+        pop.style.display = 'block';
+        pop.setAttribute('aria-hidden', 'false');
+    } else {
+        closeProfilePopover();
+    }
+}
+
+function closeProfilePopover() {
+    const pop = document.getElementById('profilePopover');
+    const btn = document.getElementById('btnToggleProfile');
+    if (pop) {
+        if (pop.contains(document.activeElement) && btn) {
+            btn.focus();
+        }
+        pop.style.display = 'none';
+        pop.setAttribute('aria-hidden', 'true');
+    }
+}
+
+/* ==============================================================================
+   3. FILTER & AKSI NOTIFIKASI
+   ============================================================================== */
 function filterNotifTab(filterType, buttonEl) {
-    // 1. Update status aktif tombol tab
     const tabBtns = document.querySelectorAll('.btn-notif-tab');
     tabBtns.forEach(btn => btn.classList.remove('active'));
     if (buttonEl) buttonEl.classList.add('active');
 
-    // 2. Filter item-item notifikasi
     const rows = document.querySelectorAll('.notif-item-row');
     const emptyState = document.getElementById('notifEmptyState');
     let visibleCount = 0;
@@ -98,15 +203,11 @@ function filterNotifTab(filterType, buttonEl) {
         }
     });
 
-    // 3. Tampilkan empty state jika hasil filter kosong
     if (emptyState) {
         emptyState.style.display = (visibleCount === 0) ? 'flex' : 'none';
     }
 }
 
-/**
- * Tandai Semua Notifikasi sebagai Sudah Dibaca
- */
 function markAllNotificationsAsRead() {
     const unreadRows = document.querySelectorAll('.notif-item-row.unread');
     unreadRows.forEach(row => {
@@ -116,16 +217,9 @@ function markAllNotificationsAsRead() {
     });
 
     updateUnreadCounterDisplay();
-
-    // Beri notifikasi toast jika fungsi toast tersedia
-    if (typeof showStoreNotification === 'function') {
-        showStoreNotification('Semua notifikasi telah ditandai dibaca.', 'success');
-    }
+    showFlowToast('Semua notifikasi telah ditandai dibaca.');
 }
 
-/**
- * Tandai 1 Notifikasi Tertentu sebagai Sudah Dibaca saat Diklik
- */
 function markSingleNotifAsRead(rowEl, e) {
     if (!rowEl || !rowEl.classList.contains('unread')) return;
 
@@ -136,9 +230,6 @@ function markSingleNotifAsRead(rowEl, e) {
     updateUnreadCounterDisplay();
 }
 
-/**
- * Aksi Menerima Permintaan Pertemanan dari Notifikasi
- */
 function acceptFriendRequestNotif(e, btn) {
     if (e) {
         e.preventDefault();
@@ -158,14 +249,9 @@ function acceptFriendRequestNotif(e, btn) {
         updateUnreadCounterDisplay();
     }
 
-    if (typeof showStoreNotification === 'function') {
-        showStoreNotification('Permintaan pertemanan dari Dwi Rahayu berhasil diterima.', 'success');
-    }
+    showFlowToast('Permintaan pertemanan dari Dwi Rahayu berhasil diterima.');
 }
 
-/**
- * Aksi Menolak Permintaan Pertemanan dari Notifikasi
- */
 function declineFriendRequestNotif(e, btn) {
     if (e) {
         e.preventDefault();
@@ -185,14 +271,9 @@ function declineFriendRequestNotif(e, btn) {
         updateUnreadCounterDisplay();
     }
 
-    if (typeof showStoreNotification === 'function') {
-        showStoreNotification('Permintaan pertemanan ditolak.', 'info');
-    }
+    showFlowToast('Permintaan pertemanan ditolak.');
 }
 
-/**
- * Sinkronisasi Angka Counter Belum Dibaca pada Badge Topbar & Header Popover
- */
 function updateUnreadCounterDisplay() {
     const unreadCount = document.querySelectorAll('.notif-item-row.unread').length;
     const headerCounter = document.getElementById('notifUnreadBadgeCounter');
@@ -215,4 +296,34 @@ function updateUnreadCounterDisplay() {
     if (tabUnreadBtn) {
         tabUnreadBtn.textContent = `Belum Dibaca (${unreadCount})`;
     }
+}
+
+/* ==============================================================================
+   4. GLOBAL TOAST HELPER (FALLBACK AMAN DI SEMUA HALAMAN USER)
+   ============================================================================== */
+function showFlowToast(message) {
+    if (typeof showToast === 'function') {
+        showToast(message);
+        return;
+    }
+    if (typeof showStoreNotification === 'function') {
+        showStoreNotification(message, 'success');
+        return;
+    }
+
+    let toast = document.getElementById('flowGlobalToast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'flowGlobalToast';
+        toast.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9999;background:#292525;color:#FFFCF8;padding:0.78rem 1.15rem;border-radius:10px;font-size:0.86rem;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,0.2);opacity:0;transform:translateY(8px);transition:all 0.2s ease;';
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateY(0)';
+    clearTimeout(window.__flowToastTimer);
+    window.__flowToastTimer = setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+    }, 3000);
 }

@@ -241,7 +241,7 @@
             </div>
 
             <!-- Tombol Daftar dengan SSO Kampus -->
-            <button type="button" class="btn-sso-auth" onclick="alert('Pendaftaran melalui SSO Kampus (EduID) sedang disinkronkan.');">
+            <button type="button" class="btn-sso-auth" onclick="showSsoNotice('register')">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="3" y1="21" x2="21" y2="21"></line>
                     <line x1="6" y1="18" x2="6" y2="11"></line>
@@ -252,6 +252,7 @@
                 </svg>
                 Daftar dengan SSO Kampus (EduID / Google Workspace)
             </button>
+            <div class="auth-sso-banner" id="authSsoNotice" role="status" style="display: none;"></div>
 
             <!-- Footer Panel -->
             <footer class="auth-footer">
@@ -261,7 +262,8 @@
         </main>
     </div>
 
-    <!-- Script Interaktif untuk Password Toggle -->
+    <!-- Script Interaktif Autentikasi & Password Toggle -->
+    <script src="/static/js/auth.js"></script>
     <script>
         const btnToggleRegPwd = document.getElementById('btnToggleRegPwd');
         const inputRegPwd = document.getElementById('regPassword');

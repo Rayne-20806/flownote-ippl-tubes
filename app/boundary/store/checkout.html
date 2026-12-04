@@ -142,7 +142,7 @@
             </section>
 
             <!-- Link Kepatuhan Lisensi -->
-            <a href="#" class="checkout-compliance-link">
+            <a href="#" class="checkout-compliance-link" onclick="showStoreNotification('Lisensi Akademik Resmi (EULA FlowNote 2026): Penggunaan pribadi &amp; riset sivitas tanpa batas waktu.', 'info'); return false;">
                 <span>Kepatuhan Lisensi Penggunaan Akademik (EULA FlowNote 2026) | Unduh Ketentuan</span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -290,7 +290,7 @@
             </div>
         </div>
         <div class="modal-footer" style="justify-content: center; gap: 1rem;">
-            <button type="button" class="btn-download-template" onclick="alert('Mengunduh faktur resmi E-Receipt (PDF)...');">
+            <button type="button" class="btn-download-template" onclick="window.print();">
                 Unduh Invoice PDF
             </button>
             <button type="button" class="btn-add-cart" onclick="closeSuccessPaymentModal()">

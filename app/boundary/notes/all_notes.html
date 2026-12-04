@@ -141,7 +141,7 @@
             </div>
 
             <div class="cloud-capacity-status-group">
-                <span class="status-indicator-dot">• 9 Ditampilkan</span>
+                <span class="status-indicator-dot" id="displayedNotesCount">• 9 Ditampilkan</span>
                 <span class="cloud-meter-text">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
                     <span>Kapasitas Cloud 1.4 GB / 5 GB</span>
@@ -231,7 +231,7 @@
         <div class="pagination-pages-right">
             <button type="button" class="btn-page-nav-text" disabled>&lt; Sebelumnya</button>
             <div class="page-numbers-list">
-                <button type="button" class="page-num-btn active">1</button>
+                <button type="button" class="page-num-btn active" onclick="handleGoToPage(1)">1</button>
                 <button type="button" class="page-num-btn" onclick="handleGoToPage(2)">2</button>
                 <button type="button" class="page-num-btn" onclick="handleGoToPage(3)">3</button>
                 <span class="page-dots">...</span>
@@ -241,4 +241,9 @@
         </div>
     </div>
 </main>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script Interaksi Halaman Semua Catatan & Editor (UC-04 & UC-02) -->
+<script src="/static/js/editor.js"></script>
 {% endblock %}

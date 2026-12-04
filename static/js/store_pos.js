@@ -4,6 +4,9 @@
    timer sesi checkout, dan validasi defensif input (Defensive Programming).
    ============================================================================== */
 
+// Fallback gambar lokal SVG agar katalog & keranjang tetap rapi walau sedang offline
+const STORE_FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#F1E9DF"/><rect x="230" y="130" width="140" height="140" rx="22" fill="#7B3F4B"/><text x="300" y="218" text-anchor="middle" font-family="Georgia,serif" font-size="64" font-weight="bold" fill="#FFFCF8">F</text></svg>');
+
 // --- DATA PRODUK MASTER (KATALOG STORE) ---
 const STORE_PRODUCTS = [
     {
@@ -244,7 +247,7 @@ function initCatalogPage() {
             card.className = 'product-card';
             card.innerHTML = `
                 <div class="product-thumb-wrapper" onclick="openProductDetailModal('${p.id}')">
-                    <img src="${p.image}" alt="${p.title}" class="product-img" loading="lazy">
+                    <img src="${p.image}" alt="${p.title}" class="product-img" loading="lazy" onerror="this.onerror=null;this.src=STORE_FALLBACK_IMG;">
                     <span class="product-badge badge-${p.badgeType}">${p.badge}</span>
                 </div>
                 <div class="product-body">
@@ -370,6 +373,21 @@ function initCatalogPage() {
         sanitizeAndFilter();
     };
 
+    // Pagination Katalog Interaktif
+    const pageBtns = document.querySelectorAll('.pagination-ctrls .page-btn');
+    pageBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const label = btn.textContent.trim();
+            if (label === '<' || label === '>') {
+                showStoreNotification('Menavigasi halaman katalog template...', 'info');
+                return;
+            }
+            pageBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            showStoreNotification(`Menampilkan halaman katalog ${label} dari 4.`, 'info');
+        });
+    });
+
     // Render Awal
     sanitizeAndFilter();
 }
@@ -398,7 +416,11 @@ window.openProductDetailModal = function(id) {
     document.getElementById('modalProductCategory').textContent = p.category;
     document.getElementById('modalProductPrice').textContent = p.isFree ? 'Gratis' : formatRupiah(p.price);
     document.getElementById('modalProductRating').textContent = `★ ${p.rating} (${p.reviews} ulasan)`;
-    document.getElementById('modalProductImg').src = p.image;
+    const modalImg = document.getElementById('modalProductImg');
+    if (modalImg) {
+        modalImg.onerror = function() { this.onerror = null; this.src = STORE_FALLBACK_IMG; };
+        modalImg.src = p.image || STORE_FALLBACK_IMG;
+    }
 
     const actionBtn = document.getElementById('modalAddToCartBtn');
     if (actionBtn) {
@@ -491,7 +513,7 @@ function initCartPage() {
                 tr.innerHTML = `
                     <td class="col-product">
                         <div class="cart-product-cell">
-                            <img src="${item.image}" alt="${item.title}" class="cart-product-thumb">
+                            <img src="${item.image}" alt="${item.title}" class="cart-product-thumb" onerror="this.onerror=null;this.src=STORE_FALLBACK_IMG;">
                             <div class="cart-product-info">
                                 <h4 class="cart-product-title">${item.title}</h4>
                                 <span class="cart-product-author">by ${item.author}</span>
@@ -757,19 +779,19 @@ function initCheckoutPage() {
                 return;
             }
 
-            // Skenario 4: Kode Voucher Valid
-            if (codeUpper === 'TELKOM20') {
+            // Skenario 4: Kode Voucher Valid (Mendukung kode SKPL & katalog demo)
+            if (codeUpper === 'TELKOM20' || codeUpper === 'TELKOMHEMAT20') {
                 appliedDiscountPercent = 20;
                 appliedVoucherCode = codeUpper;
                 voucherMsg.classList.add('msg-success');
-                voucherMsg.textContent = "Voucher TELKOM20 berhasil diterapkan! Potongan 20% telah dihitung.";
+                voucherMsg.textContent = `Voucher ${codeUpper} berhasil diterapkan! Potongan 20% telah dihitung.`;
                 calculateTotal();
                 return;
-            } else if (codeUpper === 'FLOWNOTE10') {
+            } else if (codeUpper === 'FLOWNOTE10' || codeUpper === 'FLOWMAHASISWA10') {
                 appliedDiscountPercent = 10;
                 appliedVoucherCode = codeUpper;
                 voucherMsg.classList.add('msg-success');
-                voucherMsg.textContent = "Voucher FLOWNOTE10 berhasil diterapkan! Potongan 10% telah dihitung.";
+                voucherMsg.textContent = `Voucher ${codeUpper} berhasil diterapkan! Potongan 10% telah dihitung.`;
                 calculateTotal();
                 return;
             }
@@ -834,25 +856,36 @@ function initCheckoutPage() {
             const totalData = calculateTotal();
             
             // Simpan detail order ke localStorage untuk halaman E-Receipt (UC-11)
+            const shortDateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
             const orderRecord = {
                 trxId: trxId,
                 invoiceNumber: invoiceNumber,
-                dateStr: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+                dateStr: shortDateStr + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+                shortDate: shortDateStr,
                 paymentMethod: (selectedPaymentMethod || 'qris').toUpperCase() + ' (Instan)',
+                paymentMethodShort: (selectedPaymentMethod || 'QRIS').toUpperCase(),
                 items: cartItems.map(item => ({
                     id: item.id,
                     name: item.title,
                     desc: item.desc || 'Modul Digital Akademik Terpadu • FlowNote Official',
-                    category: item.category || 'Academic',
+                    category: item.categoryBadge || item.category || 'Academic',
                     access: 'Aktif Permanen',
                     price: item.price
                 })),
                 subtotal: totalData.subtotal,
-                discount: totalData.discount,
+                discount: totalData.discountAmount,
                 total: totalData.total,
-                voucherCode: totalData.discount > 0 ? (voucherInput && voucherInput.value.trim() ? voucherInput.value.trim().toUpperCase() : 'FLOWMAHASISWA10') : null
+                voucherCode: totalData.discountAmount > 0 ? (appliedVoucherCode || 'FLOWMAHASISWA10') : null
             };
             localStorage.setItem('flownote_last_order', JSON.stringify(orderRecord));
+
+            // Tambahkan ke riwayat transaksi lokal agar tampil di tabel riwayat E-Receipt
+            try {
+                const histRaw = localStorage.getItem('flownote_order_history');
+                const histArr = histRaw ? JSON.parse(histRaw) : [];
+                histArr.unshift(orderRecord);
+                localStorage.setItem('flownote_order_history', JSON.stringify(histArr.slice(0, 10)));
+            } catch (e) {}
 
             FlowNoteCart.clear();
             sessionStorage.removeItem(SESSION_KEY);
@@ -1016,6 +1049,54 @@ function initReceiptPage() {
                 `;
                 unlockedList.appendChild(a);
             });
+        }
+
+        // 5. Render Riwayat Transaksi Tambahan dari localStorage
+        const histTbody = document.getElementById('receiptHistoryTbody');
+        const histCountEl = document.getElementById('receiptHistoryCount');
+        const histRaw = localStorage.getItem('flownote_order_history');
+        if (histTbody && histRaw) {
+            const histArr = JSON.parse(histRaw);
+            if (Array.isArray(histArr) && histArr.length > 0) {
+                [...histArr].reverse().forEach(h => {
+                    if (!h || !h.trxId || !h.items || h.items.length === 0) return;
+                    const firstName = h.items[0].name;
+                    const extraText = h.items.length > 1 ? `(+${h.items.length - 1} modul lainnya)` : '(Baru dibeli)';
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><span class="trx-id-mono">${h.trxId}</span></td>
+                        <td>${h.shortDate || 'Hari ini'}</td>
+                        <td>
+                            <div class="trx-item-text">
+                                <span class="trx-item-title">${firstName}</span>
+                                <span class="trx-item-extra">${extraText}</span>
+                            </div>
+                        </td>
+                        <td><span class="trx-method-tag">${h.paymentMethodShort || 'QRIS'}</span></td>
+                        <td class="trx-price-bold">${formatRupiah(h.total)}</td>
+                        <td>
+                            <span class="receipt-pill-success">
+                                <span class="receipt-dot-green"></span> Lunas
+                            </span>
+                        </td>
+                        <td style="text-align: center;">
+                            <button type="button" class="btn-history-download" onclick="handleDownloadInvoicePDF('${h.trxId}')">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Unduh PDF</span>
+                            </button>
+                        </td>
+                    `;
+                    histTbody.prepend(row);
+                });
+                const totalRows = histTbody.querySelectorAll('tr').length;
+                if (histCountEl) {
+                    histCountEl.textContent = `Menampilkan ${totalRows} dari ${totalRows} total transaksi resmi FlowNote`;
+                }
+            }
         }
     } catch (e) {
         console.warn('Gagal membaca data pesanan terakhir:', e);

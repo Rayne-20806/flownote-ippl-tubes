@@ -136,6 +136,37 @@ class AuthController:
         """Menghapus sesi login pengguna aktif."""
         return True
 
+    def reset_password(self, emailOrUsername: str, newPasswordPlain: str) -> tuple[bool, str]:
+        """
+        Memperbarui passwordHash akun pengguna terdaftar di tabel Pengguna (Lupa Password).
+        """
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                sql = "SELECT idPengguna, email FROM Pengguna WHERE email = %s OR idPengguna = %s LIMIT 1;"
+                cursor.execute(sql, (emailOrUsername, emailOrUsername))
+                user = cursor.fetchone()
+
+                if not user:
+                    return False, "Email atau Username tidak ditemukan dalam sistem FlowNote."
+
+                salt = bcrypt.gensalt(rounds=12)
+                new_hash = bcrypt.hashpw(newPasswordPlain.encode('utf-8'), salt).decode('utf-8')
+
+                update_sql = "UPDATE Pengguna SET passwordHash = %s WHERE idPengguna = %s;"
+                cursor.execute(update_sql, (new_hash, user['idPengguna']))
+                return True, "Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru Anda."
+        except pymysql.MySQLError as err:
+            print(f"[AuthController.reset_password] Database Error: {err}")
+            return False, "Gagal terhubung ke basis data MySQL. Pastikan layanan database aktif."
+        except Exception as e:
+            print(f"[AuthController.reset_password] Error: {e}")
+            return False, "Terjadi kesalahan saat memproses pembaruan kata sandi."
+        finally:
+            if conn:
+                conn.close()
+
     def verifikasiAksesAdmin(self, idPengguna: str, kodeAkses: str) -> bool:
         """Memverifikasi hak akses khusus admin."""
         conn = None
@@ -322,6 +353,63 @@ def register():
             error="Pendaftaran gagal. Email mungkin sudah digunakan atau database offline.",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
+            email=email
+        ), 400
+
+
+@auth_bp.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    """
+    Rute pemulihan / reset kata sandi pengguna (Terhubung langsung ke MySQL Pengguna).
+    """
+    if request.method == 'GET':
+        if 'user' in session:
+            return redirect(url_for('auth.index'))
+        return render_template('auth/forgot_password.html')
+
+    email = request.form.get('email', '').strip()
+    new_password = request.form.get('new_password', '')
+    confirm_password = request.form.get('confirm_password', '')
+
+    if not email or not new_password or not confirm_password:
+        return render_template(
+            'auth/forgot_password.html',
+            error="Semua bidang wajib diisi.",
+            email=email
+        ), 400
+
+    if len(new_password) < 8:
+        return render_template(
+            'auth/forgot_password.html',
+            error="Password baru minimal 8 karakter.",
+            email=email
+        ), 400
+
+    if not (re.search(r"[A-Za-z]", new_password) and re.search(r"\d", new_password)):
+        return render_template(
+            'auth/forgot_password.html',
+            error="Password baru wajib mengandung kombinasi karakter huruf dan angka.",
+            email=email
+        ), 400
+
+    if new_password != confirm_password:
+        return render_template(
+            'auth/forgot_password.html',
+            error="Konfirmasi password tidak cocok dengan password baru.",
+            email=email
+        ), 400
+
+    ok, msg = auth_controller.reset_password(email, new_password)
+    if ok:
+        return render_template(
+            'auth/login.html',
+            success=msg,
+            email=email
+        )
+    else:
+        return render_template(
+            'auth/forgot_password.html',
+            error=msg,
             email=email
         ), 400
 

@@ -65,6 +65,10 @@ let activeSelectedTaskId = "TODO-001";
 let isAccordionCollapsed = false;
 
 document.addEventListener('DOMContentLoaded', function () {
+    // Sinkronkan jumlah tugas aktif/selesai dan persentase progres sejak render awal
+    updateTasksCounter();
+    updateProgressPercentage();
+
     // Escape key untuk menutup panel jika layar kecil
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
@@ -265,6 +269,7 @@ function handleQuickAddTask(event) {
 
     input.value = '';
     updateTasksCounter();
+    updateProgressPercentage();
     selectTaskDetail(newId);
     showToast(`Tugas "${title}" berhasil ditambahkan!`);
 }
@@ -395,6 +400,7 @@ function clearCompletedTasks() {
     if (confirm('Hapus seluruh riwayat tugas yang telah selesai?')) {
         completedContainer.innerHTML = '';
         updateTasksCounter();
+        updateProgressPercentage();
         showToast('Daftar tugas selesai berhasil dibersihkan.');
     }
 }
@@ -433,6 +439,7 @@ function deleteActiveTask() {
 
         delete currentTasksData[activeSelectedTaskId];
         updateTasksCounter();
+        updateProgressPercentage();
 
         const remainingKeys = Object.keys(currentTasksData);
         if (remainingKeys.length > 0) {
@@ -488,13 +495,11 @@ function updateProgressPercentage() {
     const doneCount = completedContainer ? completedContainer.children.length : 0;
     const total = activeCount + doneCount;
 
-    if (total > 0) {
-        const pct = Math.round((doneCount / total) * 100);
-        const bar = document.getElementById('semesterProgressBar');
-        const text = document.getElementById('semesterProgressText');
-        if (bar) bar.style.width = `${pct}%`;
-        if (text) text.textContent = `${pct}% Selesai (${doneCount}/${total} Topik)`;
-    }
+    const bar = document.getElementById('semesterProgressBar');
+    const text = document.getElementById('semesterProgressText');
+    const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+    if (bar) bar.style.width = `${pct}%`;
+    if (text) text.textContent = `${pct}% Selesai (${doneCount}/${total} Topik)`;
 }
 
 function escapeHtml(text) {

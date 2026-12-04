@@ -84,6 +84,7 @@ DUMMY_FOLDERS: List[Dict[str, Any]] = [
 DUMMY_NOTES: List[Dict[str, Any]] = [
     {
         "id": "NOT-001",
+        "slug": "tugas-implementasi-ppl",
         "kategori": "REKAYASA PERANGKAT LUNAK",
         "judul": "Tugas Implementasi PPL - Refactoring Arsitektur...",
         "cuplikan": "Penerapan prinsip Clean Architecture memprioritaskan independensi domain inti terhadap framework dan antarmuka eksternal.",
@@ -94,6 +95,7 @@ DUMMY_NOTES: List[Dict[str, Any]] = [
     },
     {
         "id": "NOT-002",
+        "slug": "arsitektur-microservices",
         "kategori": "ALGORITMA & PEMROGRAMAN",
         "judul": "Optimasi Dynamic Programming pada Kasus...",
         "cuplikan": "Implementasi pendekatan bottom-up memoization untuk mereduksi kompleksitas waktu dari O(2^n) menjadi O(n*W) pada Knapsack problem.",
@@ -104,6 +106,7 @@ DUMMY_NOTES: List[Dict[str, Any]] = [
     },
     {
         "id": "NOT-003",
+        "slug": "eksplorasi-fine-tuning-llm",
         "kategori": "KECERDASAN BUATAN",
         "judul": "Eksplorasi Fine-Tuning Transformer & Attention...",
         "cuplikan": "Perbandingan arsitektur Self-Attention berbobot QKV dengan linear attention untuk pemrosesan konteks token panjang.",
@@ -114,6 +117,7 @@ DUMMY_NOTES: List[Dict[str, Any]] = [
     },
     {
         "id": "NOT-004",
+        "slug": "catatan-kuliah-basis-data",
         "kategori": "BASIS DATA LANJUT",
         "judul": "Skalabilitas Distributed SQL & Sharding Strategi",
         "cuplikan": "Analisis konsistensi Raft consensus engine dan trade-off CAP theorem saat menerapkan partitioning hash-range data multi-node.",
@@ -124,6 +128,7 @@ DUMMY_NOTES: List[Dict[str, Any]] = [
     },
     {
         "id": "NOT-005",
+        "slug": "review-jurnal-attention-mechanism",
         "kategori": "SISTEM OPERASI",
         "judul": "Manajemen Memori Virtual & Algoritma Page...",
         "cuplikan": "Simulasi performa algoritma LRU, FIFO, dan Second-Chance terhadap tingkat page fault rate pada sistem operasi multi-tasking.",
@@ -134,6 +139,7 @@ DUMMY_NOTES: List[Dict[str, Any]] = [
     },
     {
         "id": "NOT-006",
+        "slug": "spesifikasi-kebutuhan-sso",
         "kategori": "JARINGAN KOMPUTER",
         "judul": "Protokol QUIC vs HTTP/3: Latency & Head-of-Line...",
         "cuplikan": "Evaluasi pengurangan round-trip time (0-RTT handshake) dan pemulihan kehilangan paket data independen melalui koneksi UDP.",

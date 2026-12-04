@@ -53,7 +53,7 @@
                 <h2 class="section-title">Catatan Terakhir</h2>
                 <span class="badge-active-count">3 file aktif</span>
             </div>
-            <a href="#" class="link-see-all">
+            <a href="/notes" class="link-see-all">
                 <span>Lihat Semua</span>
                 <span>→</span>
             </a>
@@ -65,7 +65,7 @@
                 <div>
                     <div class="note-card-top">
                         <span class="note-tag-pill">• Kuliah</span>
-                        <button class="btn-bookmark" aria-label="Bookmark">
+                        <button class="btn-bookmark" type="button" onclick="toggleDashboardBookmark(this)" aria-label="Bookmark">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                             </svg>
@@ -92,7 +92,7 @@
                         </svg>
                         Diperbarui 15 menit lalu
                     </span>
-                    <a href="#" class="link-open-note">Buka</a>
+                    <a href="/notes/rangkuman-metodologi-riset" class="link-open-note">Buka</a>
                 </div>
             </article>
 
@@ -101,7 +101,7 @@
                 <div>
                     <div class="note-card-top">
                         <span class="note-tag-pill">• Tugas</span>
-                        <button class="btn-bookmark" aria-label="Bookmark">
+                        <button class="btn-bookmark" type="button" onclick="toggleDashboardBookmark(this)" aria-label="Bookmark">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                             </svg>
@@ -126,7 +126,7 @@
                         </svg>
                         Diperbarui 2 jam lalu
                     </span>
-                    <a href="#" class="link-open-note">Buka</a>
+                    <a href="/notes/tugas-implementasi-ppl" class="link-open-note">Buka</a>
                 </div>
             </article>
 
@@ -135,7 +135,7 @@
                 <div>
                     <div class="note-card-top">
                         <span class="note-tag-pill">• Riset Skripsi</span>
-                        <button class="btn-bookmark active" aria-label="Bookmark">
+                        <button class="btn-bookmark active" type="button" onclick="toggleDashboardBookmark(this)" aria-label="Bookmark">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                             </svg>
@@ -162,7 +162,7 @@
                         </svg>
                         Kemarin, 19:40
                     </span>
-                    <a href="#" class="link-open-note">Buka</a>
+                    <a href="/notes/review-jurnal-attention-mechanism" class="link-open-note">Buka</a>
                 </div>
             </article>
         </div>
@@ -186,13 +186,13 @@
                             <p class="panel-head-subtitle">Prioritas akademik minggu ke-8</p>
                         </div>
                     </div>
-                    <span class="panel-badge-pink">4 Belum Selesai</span>
+                    <span class="panel-badge-pink" id="dashboardTodoBadge">4 Belum Selesai</span>
                 </div>
 
                 <div class="todo-item-list">
                     <!-- Tugas 1 -->
                     <div class="todo-item">
-                        <input type="checkbox" id="todo1">
+                        <input type="checkbox" id="todo1" onchange="updateDashboardTodoBadge()">
                         <div class="todo-content">
                             <label for="todo1" class="todo-title">Submit Laporan Progres Bab 3 Skripsi</label>
                             <div class="todo-meta">
@@ -204,7 +204,7 @@
 
                     <!-- Tugas 2 -->
                     <div class="todo-item">
-                        <input type="checkbox" id="todo2">
+                        <input type="checkbox" id="todo2" onchange="updateDashboardTodoBadge()">
                         <div class="todo-content">
                             <label for="todo2" class="todo-title">Review Bahan Bacaan Jurnal IEEE Access</label>
                             <div class="todo-meta">
@@ -215,7 +215,7 @@
 
                     <!-- Tugas 3 -->
                     <div class="todo-item">
-                        <input type="checkbox" id="todo3">
+                        <input type="checkbox" id="todo3" onchange="updateDashboardTodoBadge()">
                         <div class="todo-content">
                             <label for="todo3" class="todo-title">Menyusun Slide Presentasi Tim IMK</label>
                             <div class="todo-meta">
@@ -226,7 +226,7 @@
 
                     <!-- Tugas 4 -->
                     <div class="todo-item">
-                        <input type="checkbox" id="todo4">
+                        <input type="checkbox" id="todo4" onchange="updateDashboardTodoBadge()">
                         <div class="todo-content">
                             <label for="todo4" class="todo-title">Sinkronisasi Catatan Kuliah Aljabar Linier</label>
                             <div class="todo-meta">
@@ -237,9 +237,9 @@
                 </div>
             </div>
 
-            <button class="btn-add-todo" type="button" onclick="alert('Membuka dialog tambah tugas to-do baru...');">
+            <a href="/todo" class="btn-add-todo" style="text-decoration: none;">
                 + Tambah Tugas Baru
-            </button>
+            </a>
         </div>
 
         <!-- Kolom 2: Agenda Terdekat (Timeline) -->
@@ -362,4 +362,32 @@
         </div>
     </section>
 </main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleDashboardBookmark(btn) {
+        const isActive = btn.classList.toggle('active');
+        const svg = btn.querySelector('svg');
+        if (svg) svg.setAttribute('fill', isActive ? 'currentColor' : 'none');
+        if (typeof showFlowToast === 'function') {
+            showFlowToast(isActive ? 'Catatan ditambahkan ke Bookmark.' : 'Bookmark catatan dilepas.');
+        }
+    }
+
+    function updateDashboardTodoBadge() {
+        const boxes = document.querySelectorAll('.todo-item-list input[type="checkbox"]');
+        let pending = 0;
+        boxes.forEach(cb => {
+            const title = cb.closest('.todo-item')?.querySelector('.todo-title');
+            if (title) {
+                title.style.textDecoration = cb.checked ? 'line-through' : 'none';
+                title.style.opacity = cb.checked ? '0.6' : '1';
+            }
+            if (!cb.checked) pending++;
+        });
+        const badge = document.getElementById('dashboardTodoBadge');
+        if (badge) badge.textContent = `${pending} Belum Selesai`;
+    }
+</script>
 {% endblock %}

@@ -1986,6 +1986,7 @@
 
 .invoice-items-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     font-size: 0.86rem;
 }
@@ -1996,13 +1997,14 @@
     color: var(--color-muted-rose, #7A6B6B);
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    padding: 0.75rem 0.5rem;
+    padding: 0.75rem 0.45rem;
     border-bottom: 1px solid var(--color-border, #E8DFD8);
     text-align: left;
+    white-space: nowrap;
 }
 
 .invoice-items-table td {
-    padding: 0.85rem 0.5rem;
+    padding: 0.85rem 0.45rem;
     border-bottom: 1px solid #F0EAE4;
     vertical-align: middle;
 }
@@ -2011,6 +2013,8 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    width: 100%;
+    min-width: 0;
 }
 
 .invoice-item-icon {
@@ -2029,7 +2033,9 @@
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
+    flex: 1;
     min-width: 0;
+    overflow: hidden;
 }
 
 .invoice-item-name {
@@ -2544,49 +2550,147 @@
     }
 }
 
-/* Dukungan Mode Gelap (Dark Mode) untuk E-Receipt */
-[data-theme= dark] .receipt-banner-card,
-[data-theme=dark] .receipt-invoice-card,
-[data-theme=dark] .receipt-side-card,
-[data-theme=dark] .receipt-history-card {
-    background-color: #24222A;
+/* Dukungan Mode Gelap (Dark Mode) untuk Digital Store, Cart, Checkout, & E-Receipt */
+[data-theme="dark"] .store-header-row h1,
+[data-theme="dark"] .receipt-banner-title,
+[data-theme="dark"] .invoice-main-heading,
+[data-theme="dark"] .meta-strip-value,
+[data-theme="dark"] .buyer-full-name,
+[data-theme="dark"] .buyer-email-address,
+[data-theme="dark"] .invoice-item-name,
+[data-theme="dark"] .invoice-price-cell,
+[data-theme="dark"] .calc-val,
+[data-theme="dark"] .grand-main-label,
+[data-theme="dark"] .side-card-title,
+[data-theme="dark"] .template-name-truncate,
+[data-theme="dark"] .storage-heading,
+[data-theme="dark"] .history-main-title,
+[data-theme="dark"] .trx-item-title,
+[data-theme="dark"] .trx-price-bold,
+[data-theme="dark"] .trx-id-mono,
+[data-theme="dark"] .receipt-email-pill,
+[data-theme="dark"] .product-title,
+[data-theme="dark"] .price-value,
+[data-theme="dark"] .cart-product-title,
+[data-theme="dark"] .cart-price-num,
+[data-theme="dark"] .checkout-item-name,
+[data-theme="dark"] .checkout-item-price,
+[data-theme="dark"] .cost-total-label,
+[data-theme="dark"] .store-info-texts h4 {
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .receipt-banner-desc,
+[data-theme="dark"] .meta-strip-label,
+[data-theme="dark"] .buyer-label-sub,
+[data-theme="dark"] .invoice-item-desc,
+[data-theme="dark"] .calc-row,
+[data-theme="dark"] .grand-tax-hint,
+[data-theme="dark"] .invoice-footer-footnote,
+[data-theme="dark"] .side-card-desc,
+[data-theme="dark"] .storage-sub,
+[data-theme="dark"] .history-subtitle,
+[data-theme="dark"] .trx-item-extra,
+[data-theme="dark"] .product-desc,
+[data-theme="dark"] .product-author,
+[data-theme="dark"] .store-info-texts p,
+[data-theme="dark"] .checkout-item-qty {
+    color: #C7B3B7;
+}
+
+[data-theme="dark"] .cart-header-widget,
+[data-theme="dark"] .store-filter-panel,
+[data-theme="dark"] .product-card,
+[data-theme="dark"] .store-info-card,
+[data-theme="dark"] .cart-table-card,
+[data-theme="dark"] .cart-summary-card,
+[data-theme="dark"] .checkout-summary-card,
+[data-theme="dark"] .payment-option-card,
+[data-theme="dark"] .store-modal-content,
+[data-theme="dark"] .receipt-banner-card,
+[data-theme="dark"] .receipt-invoice-card,
+[data-theme="dark"] .receipt-side-card,
+[data-theme="dark"] .receipt-history-card {
+    background-color: #1F1B1D;
+    border-color: #352D30;
+}
+
+[data-theme="dark"] .store-search-field,
+[data-theme="dark"] .store-select-dropdown,
+[data-theme="dark"] .filter-chip,
+[data-theme="dark"] .page-btn,
+[data-theme="dark"] .note-bulb-box,
+[data-theme="dark"] .qris-dynamic-box,
+[data-theme="dark"] .checkout-item-row,
+[data-theme="dark"] .membership-promo-card,
+[data-theme="dark"] .modal-footer,
+[data-theme="dark"] .invoice-meta-strip,
+[data-theme="dark"] .invoice-buyer-panel,
+[data-theme="dark"] .invoice-calc-box,
+[data-theme="dark"] .receipt-email-pill,
+[data-theme="dark"] .unlocked-template-item,
+[data-theme="dark"] .cart-table tbody tr:hover {
+    background-color: #272224;
+    border-color: #3B3236;
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .filter-chip.active,
+[data-theme="dark"] .page-btn.active {
+    background-color: var(--color-burgundy);
+    border-color: var(--color-burgundy);
+    color: #FFFFFF;
+}
+
+[data-theme="dark"] .payment-option-card.selected {
+    background-color: #2B2125;
+    border-color: var(--color-burgundy);
+}
+
+[data-theme="dark"] .invoice-badge-number,
+[data-theme="dark"] .badge-ready-count,
+[data-theme="dark"] .btn-history-download,
+[data-theme="dark"] .voucher-pill-tag {
+    background-color: #35262B;
+    color: #F4D2DA;
+    border-color: #5C3A45;
+}
+
+[data-theme="dark"] .receipt-pill-neutral {
+    background-color: #2F282B;
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .invoice-items-table th,
+[data-theme="dark"] .history-table th {
     border-color: #383442;
+    color: #C7B3B7;
 }
 
-[data-theme=dark] .invoice-meta-strip,
-[data-theme=dark] .invoice-buyer-panel,
-[data-theme=dark] .invoice-calc-box,
-[data-theme=dark] .receipt-email-pill,
-[data-theme=dark] .unlocked-template-item {
-    background-color: #2B2834;
-    border-color: #3D3949;
-}
-
-[data-theme=dark] .receipt-pill-neutral {
-    background-color: #363242;
-    color: #F0ECE1;
-}
-
-[data-theme=dark] .invoice-items-table th,
-[data-theme=dark] .history-table th {
-    border-color: #383442;
-}
-
-[data-theme=dark] .invoice-items-table td,
-[data-theme=dark] .history-table td {
+[data-theme="dark"] .invoice-items-table td,
+[data-theme="dark"] .history-table td {
     border-color: #332F3D;
+    color: #F4ECE7;
 }
 
-[data-theme=dark] .btn-receipt-outline,
-[data-theme=dark] .btn-resend-email {
-    background-color: #2B2834;
-    border-color: #4A4458;
-    color: #F0ECE1;
+[data-theme="dark"] .btn-receipt-outline,
+[data-theme="dark"] .btn-resend-email,
+[data-theme="dark"] .btn-download-template {
+    background-color: #272224;
+    border-color: #4A3E42;
+    color: #F4ECE7;
 }
 
-[data-theme=dark] .btn-receipt-outline:hover,
-[data-theme=dark] .btn-resend-email:hover {
-    background-color: #383444;
+[data-theme="dark"] .btn-receipt-outline:hover,
+[data-theme="dark"] .btn-resend-email:hover,
+[data-theme="dark"] .btn-download-template:hover {
+    background-color: #362C30;
     border-color: #E28D9D;
     color: #E28D9D;
+}
+
+[data-theme="dark"] .checkout-timer-badge {
+    background-color: #332225;
+    border-color: #5E343B;
+    color: #F4C4CB;
 }
