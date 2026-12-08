@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" {% if global_config and global_config.modeTema|lower == 'dark' %}data-theme="dark"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,13 +15,18 @@
     <link rel="stylesheet" href="/static/css/theme.css">
     <link rel="stylesheet" href="/static/css/layout.css">
 
-    <!-- Script Inisialisasi Tema Instan (Dark/Light Mode Prevention of FOUC) -->
+    <!-- Script Inisialisasi Tema Tersinkronisasi dengan MySQL Konfigurasi -->
     <script>
+        window.FLOWNOTE_USER_THEME = "{{ (global_config.modeTema if global_config else 'Light')|lower }}";
+        window.FLOWNOTE_AUTOSAVE = {{ 'true' if (not global_config or global_config.autoSaveAktif) else 'false' }};
         (function() {
             try {
-                var savedTheme = localStorage.getItem('flownote_theme');
-                if (savedTheme === 'dark') {
+                var serverTheme = window.FLOWNOTE_USER_THEME || 'light';
+                localStorage.setItem('flownote_theme', serverTheme);
+                if (serverTheme === 'dark') {
                     document.documentElement.setAttribute('data-theme', 'dark');
+                } else {
+                    document.documentElement.removeAttribute('data-theme');
                 }
             } catch (e) {}
         })();

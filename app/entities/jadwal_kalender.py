@@ -20,25 +20,25 @@ class JadwalKalender:
 
     # --- GETTER & SETTER ---
     def getIdJadwal(self) -> str:
-        pass
+        return self.__idJadwal
 
     def getIdPengguna(self) -> str:
-        pass
+        return self.__idPengguna
 
     def getJudulKegiatan(self) -> str:
-        pass
+        return self.__judulKegiatan
 
     def setJudulKegiatan(self, judul: str) -> None:
-        pass
+        self.__judulKegiatan = judul
 
     def getTanggalJadwal(self) -> datetime:
-        pass
+        return self.__tanggalJadwal
 
     def setTanggalJadwal(self, tgl: datetime) -> None:
-        pass
+        self.__tanggalJadwal = tgl
 
     def getPengingatAktif(self) -> bool:
-        pass
+        return self.__pengingatAktif
 
     def setStatusPengingat(self, status: bool) -> None:
-        pass
+        self.__pengingatAktif = bool(status)

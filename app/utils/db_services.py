@@ -1,0 +1,392 @@
+# ==============================================================================
+# FlowNote v2.0 - Shared Database Services (Entity & Global Context Helpers)
+# Layanan bersama untuk isolasi data per pengguna, kepemilikan Digital Store,
+# konfigurasi default, notifikasi real-time, dan formatting waktu Indonesia.
+# ==============================================================================
+
+import json
+import re
+from datetime import datetime
+from typing import Dict, Any, List, Set, Optional
+from flask import has_request_context, session
+from database.connection import get_db_connection
+from app.utils.helpers import generate_id, slugify_text
+
+
+MONTHS_ID = [
+    "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+]
+
+MONTHS_SHORT_ID = [
+    "", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+]
+
+
+def format_tanggal_id(dt: Optional[datetime], with_time: bool = False) -> str:
+    """Memformat datetime Python menjadi string tanggal bahasa Indonesia."""
+    if not isinstance(dt, datetime):
+        return "-"
+    base = f"{dt.day} {MONTHS_ID[dt.month]} {dt.year}"
+    if with_time:
+        return f"{base} • {dt.strftime('%H:%M')} WIB"
+    return base
+
+
+def format_relative_id(dt: Optional[datetime]) -> str:
+    """Memformat selisih waktu ke bahasa Indonesia yang mudah dibaca."""
+    if not isinstance(dt, datetime):
+        return "Baru saja"
+    now = datetime.now()
+    diff = now - dt
+    secs = int(diff.total_seconds())
+    if secs < 0:
+        return f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year}, {dt.strftime('%H:%M')}"
+    if secs < 60:
+        return "Baru saja"
+    mins = secs // 60
+    if mins < 60:
+        return f"Diperbarui {mins} menit lalu"
+    hours = mins // 60
+    if hours < 24 and dt.date() == now.date():
+        return f"Diperbarui {hours} jam lalu"
+    if (now.date() - dt.date()).days == 1:
+        return f"Kemarin, {dt.strftime('%H:%M')}"
+    return f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year}, {dt.strftime('%H:%M')}"
+
+
+def strip_html(html_text: str) -> str:
+    """Menghapus tag HTML untuk membuat cuplikan teks bersih pada kartu catatan."""
+    text = re.sub(r"<[^>]+>", " ", str(html_text or ""))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def compute_initials(nama: str) -> str:
+    """Menghasilkan maksimal 2 huruf inisial dari nama lengkap."""
+    parts = [p for p in str(nama or "").strip().split() if p]
+    if len(parts) >= 2:
+        return (parts[0][0] + parts[1][0]).upper()
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return "FN"
+
+
+def parse_product_list(raw_val: Any) -> List[str]:
+    """Mem-parsing kolom Keranjang.listIdProduk menjadi list string ID produk."""
+    if isinstance(raw_val, list):
+        return [str(x) for x in raw_val if x]
+    if not raw_val:
+        return []
+    try:
+        parsed = json.loads(str(raw_val))
+        if isinstance(parsed, list):
+            return [str(x) for x in parsed if x]
+    except (ValueError, TypeError):
+        pass
+    return [x.strip() for x in str(raw_val).split(",") if x.strip()]
+
+
+def ensure_default_config(conn, id_pengguna: str) -> Dict[str, Any]:
+    """
+    Memastikan baris Konfigurasi ada di MySQL untuk id_pengguna dan mengembalikannya.
+    """
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT idConfig, idPengguna, modeTema, bahasa, autoSaveAktif
+            FROM Konfigurasi
+            WHERE idPengguna = %s
+            LIMIT 1;
+            """,
+            (id_pengguna,),
+        )
+        cfg = cursor.fetchone()
+        if cfg:
+            cfg["autoSaveAktif"] = bool(cfg.get("autoSaveAktif", True))
+            return cfg
+
+        new_cfg_id = generate_id("CFG", 8)
+        cursor.execute(
+            """
+            INSERT INTO Konfigurasi (idConfig, idPengguna, modeTema, bahasa, autoSaveAktif)
+            VALUES (%s, %s, 'Light', 'Indonesia', TRUE);
+            """,
+            (new_cfg_id, id_pengguna),
+        )
+        return {
+            "idConfig": new_cfg_id,
+            "idPengguna": id_pengguna,
+            "modeTema": "Light",
+            "bahasa": "Indonesia",
+            "autoSaveAktif": True,
+        }
+
+
+def get_user_owned_product_ids(conn, id_pengguna: str) -> Set[str]:
+    """
+    Mengembalikan himpunan idProduk yang sah dimiliki user berdasarkan
+    TransaksiPoS berstatus 'Lunas' yang terhubung ke Keranjang.
+    """
+    owned: Set[str] = set()
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT k.listIdProduk
+            FROM TransaksiPoS t
+            JOIN Keranjang k ON t.idKeranjang = k.idKeranjang
+            WHERE t.idPengguna = %s AND LOWER(t.statusPembayaran) = 'lunas';
+            """,
+            (id_pengguna,),
+        )
+        for row in cursor.fetchall():
+            for pid in parse_product_list(row.get("listIdProduk")):
+                owned.add(pid)
+    return owned
+
+
+def get_user_notifications(
+    conn,
+    id_pengguna: str,
+    read_ids: Optional[Set[str]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Mengambil daftar notifikasi real-time milik pengguna dari MySQL:
+    1. Permintaan Pertemanan masuk (Pending) -> kategori 'pertemanan'
+    2. Pengingat Jadwal Kalender aktif 7 hari ke depan -> kategori 'jadwal'
+    3. Catatan yang dibagikan ke pengguna (Read-Only) -> kategori 'catatan'
+    4. Transaksi Digital Store terbaru berstatus Lunas -> kategori 'store'
+    """
+    read_set = set(read_ids or set())
+    items: List[Dict[str, Any]] = []
+
+    with conn.cursor() as cursor:
+        # 1. Pertemanan (Incoming Pending)
+        cursor.execute(
+            """
+            SELECT pt.idPertemanan, pt.idPengirim, u.namaLengkap, u.email
+            FROM Pertemanan pt
+            JOIN Pengguna u ON pt.idPengirim = u.idPengguna
+            WHERE pt.idPenerima = %s AND pt.status = 'Pending'
+            ORDER BY pt.idPertemanan DESC
+            LIMIT 10;
+            """,
+            (id_pengguna,),
+        )
+        for row in cursor.fetchall():
+            nid = f"fr-{row['idPertemanan']}"
+            sender_name = row.get("namaLengkap") or "Pengguna FlowNote"
+            items.append({
+                "id": nid,
+                "category": "pertemanan",
+                "is_unread": nid not in read_set,
+                "actionable": True,
+                "idPertemanan": row["idPertemanan"],
+                "sender_name": sender_name,
+                "sender_initials": compute_initials(sender_name),
+                "title": sender_name,
+                "message": "mengirimkan permintaan pertemanan kepada Anda.",
+                "meta": "Permintaan Masuk • Komunitas",
+                "link": "/community",
+                "_sort_weight": 4,
+            })
+
+        # 2. JadwalKalender (Upcoming 7 days with pengingatAktif = TRUE)
+        cursor.execute(
+            """
+            SELECT idJadwal, judulKegiatan, tanggalJadwal
+            FROM JadwalKalender
+            WHERE idPengguna = %s AND pengingatAktif = TRUE
+              AND tanggalJadwal >= NOW()
+              AND tanggalJadwal <= DATE_ADD(NOW(), INTERVAL 7 DAY)
+            ORDER BY tanggalJadwal ASC
+            LIMIT 10;
+            """,
+            (id_pengguna,),
+        )
+        for row in cursor.fetchall():
+            nid = f"cal-{row['idJadwal']}"
+            tgl = row.get("tanggalJadwal")
+            items.append({
+                "id": nid,
+                "category": "jadwal",
+                "is_unread": nid not in read_set,
+                "actionable": False,
+                "title": f"Pengingat: {row.get('judulKegiatan') or 'Jadwal'}",
+                "message": f"Jadwal mendatang pada {format_tanggal_id(tgl, with_time=True)}.",
+                "meta": f"{format_tanggal_id(tgl, with_time=True)} • Kalender",
+                "link": "/calendar",
+                "_sort_weight": 3,
+            })
+
+        # 3. AksesCatatanDibagi (Shared notes received)
+        cursor.execute(
+            """
+            SELECT a.idAkses, a.idCatatan, a.hakAkses, a.tglDibagikan,
+                   c.judulCatatan, u.namaLengkap AS owner_name
+            FROM AksesCatatanDibagi a
+            JOIN Catatan c ON a.idCatatan = c.idCatatan
+            JOIN Pengguna u ON c.idPengguna = u.idPengguna
+            WHERE a.idPenggunaPenerima = %s
+            ORDER BY a.tglDibagikan DESC
+            LIMIT 10;
+            """,
+            (id_pengguna,),
+        )
+        for row in cursor.fetchall():
+            nid = f"shr-{row['idAkses']}"
+            owner_name = row.get("owner_name") or "Pengguna"
+            note_title = row.get("judulCatatan") or "Catatan Tanpa Judul"
+            hak_akses = row.get("hakAkses") or "Read-Only"
+            items.append({
+                "id": nid,
+                "category": "catatan",
+                "is_unread": nid not in read_set,
+                "actionable": False,
+                "title": owner_name,
+                "note_title": note_title,
+                "hak_akses": hak_akses,
+                "message": f'membagikan catatan "{note_title}"',
+                "meta": f"{format_relative_id(row.get('tglDibagikan'))} • Catatan Dibagikan",
+                "link": f"/notes/{row['idCatatan']}",
+                "_sort_weight": 2,
+            })
+
+        # 4. TransaksiPoS (Latest Lunas purchases for current user)
+        cursor.execute("SELECT idProduk, namaProduk FROM ProdukDigital;")
+        prod_map = {p["idProduk"]: p["namaProduk"] for p in cursor.fetchall()}
+
+        cursor.execute(
+            """
+            SELECT t.idTransaksi, t.tglTransaksi, t.totalBiaya, k.listIdProduk
+            FROM TransaksiPoS t
+            LEFT JOIN Keranjang k ON t.idKeranjang = k.idKeranjang
+            WHERE t.idPengguna = %s AND LOWER(t.statusPembayaran) = 'lunas'
+            ORDER BY t.tglTransaksi DESC
+            LIMIT 5;
+            """,
+            (id_pengguna,),
+        )
+        for row in cursor.fetchall():
+            nid = f"trx-{row['idTransaksi']}"
+            pids = parse_product_list(row.get("listIdProduk"))
+            names = [prod_map.get(pid, pid) for pid in pids]
+            product_summary = ", ".join(names) if names else "Item Digital Store"
+            items.append({
+                "id": nid,
+                "category": "store",
+                "is_unread": False,
+                "actionable": False,
+                "title": f"Pembayaran Lunas — {row['idTransaksi']}",
+                "message": f'Produk "{product_summary}" terbuka & E-Receipt tersedia.',
+                "meta": f"{format_relative_id(row.get('tglTransaksi'))} • Digital Store",
+                "link": f"/store/receipt/{row['idTransaksi']}",
+                "_sort_weight": 1,
+            })
+
+    return items
+
+
+def get_user_notif_count(conn, id_pengguna: str, read_ids: Optional[Set[str]] = None) -> int:
+    """Menghitung total notifikasi aktif belum dibaca milik pengguna."""
+    items = get_user_notifications(conn, id_pengguna, read_ids=read_ids)
+    return sum(1 for item in items if item.get("is_unread"))
+
+
+def build_global_template_context(id_pengguna: str) -> Dict[str, Any]:
+    """
+    Mengambil data konteks global untuk Jinja2 (sidebar notebooks, tema MySQL,
+    template store yang dimiliki, status premium, dan badge notifikasi).
+    """
+    conn = None
+    try:
+        conn = get_db_connection()
+        cfg = ensure_default_config(conn, id_pengguna)
+
+        with conn.cursor() as cursor:
+            # 1. Notifikasi preference check from JadwalKalender (or default True)
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS total_j, SUM(CASE WHEN pengingatAktif = 1 THEN 1 ELSE 0 END) AS active_j
+                FROM JadwalKalender WHERE idPengguna = %s;
+                """,
+                (id_pengguna,),
+            )
+            j_row = cursor.fetchone() or {}
+            total_j = int(j_row.get("total_j") or 0)
+            active_j = int(j_row.get("active_j") or 0)
+            cfg["notifAktif"] = True if total_j == 0 else (active_j > 0)
+
+            # 2. Notebooks milik pengguna
+            cursor.execute(
+                """
+                SELECT n.idNotebook, n.NamaNotebook, n.tanggalDibuat,
+                       COUNT(c.idCatatan) AS real_count
+                FROM Notebook n
+                LEFT JOIN Catatan c ON n.idNotebook = c.idNotebook
+                WHERE n.idPengguna = %s
+                GROUP BY n.idNotebook, n.NamaNotebook, n.tanggalDibuat
+                ORDER BY n.tanggalDibuat ASC, n.NamaNotebook ASC;
+                """,
+                (id_pengguna,),
+            )
+            notebooks = []
+            for row in cursor.fetchall():
+                notebooks.append({
+                    "idNotebook": row["idNotebook"],
+                    "NamaNotebook": row["NamaNotebook"],
+                    "slug": slugify_text(row["NamaNotebook"]),
+                    "jumlahCatatan": int(row["real_count"] or 0),
+                })
+
+            # 3. Kepemilikan Digital Store & Template Catatan
+            owned_ids = get_user_owned_product_ids(conn, id_pengguna)
+            is_premium = "PRD005" in owned_ids
+
+            cursor.execute(
+                """
+                SELECT idProduk, namaProduk, deskripsi, harga, statusTersedia, fileTemplateUrl
+                FROM ProdukDigital
+                WHERE statusTersedia = TRUE
+                ORDER BY idProduk ASC;
+                """
+            )
+            owned_templates = []
+            for prod in cursor.fetchall():
+                pid = prod["idProduk"]
+                if pid == "PRD005":
+                    continue
+                if is_premium or (pid in owned_ids):
+                    owned_templates.append({
+                        "idProduk": pid,
+                        "namaProduk": prod["namaProduk"],
+                        "deskripsi": prod["deskripsi"],
+                        "fileTemplateUrl": prod["fileTemplateUrl"],
+                    })
+
+        read_ids = set(session.get("notif_read_ids", [])) if has_request_context() else set()
+        notifications = get_user_notifications(conn, id_pengguna, read_ids=read_ids)
+        notif_count = sum(1 for item in notifications if item.get("is_unread"))
+        return {
+            "global_config": cfg,
+            "sidebar_notebooks": notebooks,
+            "owned_templates": owned_templates,
+            "owned_product_ids": sorted(list(owned_ids)),
+            "user_is_premium": is_premium,
+            "global_notifications": notifications,
+            "global_notif_count": notif_count,
+        }
+    except Exception as exc:
+        print(f"[build_global_template_context] Error: {exc}")
+        return {
+            "global_config": {"modeTema": "Light", "bahasa": "Indonesia", "autoSaveAktif": True, "notifAktif": True},
+            "sidebar_notebooks": [],
+            "owned_templates": [],
+            "owned_product_ids": [],
+            "user_is_premium": False,
+            "global_notifications": [],
+            "global_notif_count": 0,
+        }
+    finally:
+        if conn:
+            conn.close()

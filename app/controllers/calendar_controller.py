@@ -1,197 +1,426 @@
 # ==============================================================================
 # FlowNote v2.0 - Calendar & Agenda Controller (UC-07)
-# Sinkronisasi Kalender Akademik, Penjadwalan Sesi, & Batas Tenggat
-# Ref Desain: Gambar 5.1 (Figma & SKPL Bab 4.1)
+# Sinkronisasi Kalender Akademik, Penjadwalan Sesi, & Batas Tenggat (MySQL)
 # ==============================================================================
 
-from datetime import date, time
-from typing import List, Dict, Any, Optional
-from flask import Blueprint, render_template, request, session, redirect, url_for, jsonify
+import calendar as pycal
+from datetime import datetime, date, time
+from typing import List, Dict, Any, Optional, Tuple
+from flask import Blueprint, render_template, request, redirect, url_for
+from database.connection import get_db_connection
+from app.utils.helpers import api_response, generate_id, get_current_user, get_current_user_id
+from app.utils.db_services import MONTHS_ID, MONTHS_SHORT_ID
+from app.entities.jadwal_kalender import JadwalKalender
 
-calendar_bp = Blueprint('calendar', __name__)
+calendar_bp = Blueprint("calendar", __name__)
+
+
+CATEGORY_STYLE = {
+    "regular": {"dot": "#7B3F4B", "label": "Akan Datang", "badge_cls": "badge-upcoming"},
+    "discussion": {"dot": "#4A5568", "label": "Diskusi / Praktikum", "badge_cls": "badge-upcoming"},
+    "deadline": {"dot": "#C53030", "label": "Tenggat", "badge_cls": "badge-deadline"},
+    "consultation": {"dot": "#8E7260", "label": "Konsultasi", "badge_cls": "badge-upcoming"},
+}
+
+
+def _infer_category(judul: str) -> str:
+    low = judul.lower()
+    if any(k in low for k in ("deadline", "tenggat", "submit", "uas", "uts", "evaluasi", "kuis")):
+        return "deadline"
+    if any(k in low for k in ("diskusi", "meeting", "rapat", "praktikum", "lab", "kelompok")):
+        return "discussion"
+    if any(k in low for k in ("bimbingan", "konsultasi", "dosen", "pa")):
+        return "consultation"
+    return "regular"
+
+
+def _serialize_schedule(row: Dict[str, Any], now_dt: datetime) -> Dict[str, Any]:
+    dt: datetime = row["tanggalJadwal"]
+    raw_title = str(row.get("judulKegiatan") or "")
+    if " • " in raw_title:
+        title, desc = raw_title.split(" • ", 1)
+    else:
+        title, desc = raw_title, ("Pengingat aktif 1 jam sebelum acara" if row.get("pengingatAktif") else "Tanpa pengingat")
+
+    cat = _infer_category(raw_title)
+    style = CATEGORY_STYLE[cat]
+    is_past = isinstance(dt, datetime) and dt < now_dt
+    badge_label = "Selesai" if is_past else style["label"]
+    badge_cls = "badge-done" if is_past else style["badge_cls"]
+
+    date_key = dt.strftime("%Y-%m-%d") if isinstance(dt, datetime) else ""
+    time_str = dt.strftime("%H:%M") if isinstance(dt, datetime) else "09:00"
+    return {
+        "id": row["idJadwal"],
+        "idJadwal": row["idJadwal"],
+        "dateKey": date_key,
+        "time": time_str,
+        "title": title,
+        "desc": desc,
+        "badge": badge_label,
+        "status_badge": badge_label,
+        "badgeClass": badge_cls,
+        "badge_class": badge_cls,
+        "category": cat,
+        "dotColor": style["dot"],
+        "category_dot": style["dot"],
+        "pengingatAktif": bool(row.get("pengingatAktif", True)),
+    }
+
+
+def _build_month_grid(year: int, month: int, agenda_by_date: Dict[str, List[Dict[str, Any]]], selected_day: int) -> List[Dict[str, Any]]:
+    cal = pycal.Calendar(firstweekday=0)
+    days_out: List[Dict[str, Any]] = []
+    for d in cal.itermonthdates(year, month):
+        in_month = (d.month == month and d.year == year)
+        dkey = d.strftime("%Y-%m-%d")
+        evs = agenda_by_date.get(dkey, []) if in_month else []
+        dots = [ev["category"] for ev in evs[:4]]
+        days_out.append({
+            "day": d.day,
+            "in_month": in_month,
+            "dots": dots,
+            "is_selected": in_month and (d.day == selected_day),
+        })
+    return days_out
+
 
 class CalendarController:
     """
     Controller untuk menangani use case UC-07: Sinkronisasi Kalender & Agenda Perkuliahan.
-    Mempertahankan baseline arsitektur kelas dari artefak Tugas Pekan 6.
     """
+
     def __init__(self) -> None:
         pass
 
-    def tambahJadwal(self, idPengguna: str, judul: str, tgl: date, jam: Optional[time] = None, deskripsi: str = "") -> bool:
-        """Menambahkan jadwal acara/agenda baru ke kalender."""
-        pass
+    def tambahJadwal(
+        self,
+        idPengguna: str,
+        judul: str,
+        tgl: date,
+        jam: Optional[time] = None,
+        deskripsi: str = "",
+        pengingatAktif: bool = True,
+    ) -> Tuple[Optional[Dict[str, Any]], str]:
+        """Menambahkan jadwal acara/agenda baru ke JadwalKalender."""
+        title_clean = str(judul or "").strip()
+        if len(title_clean) < 2:
+            return None, "Judul agenda minimal 2 karakter."
 
-    def ubahJadwal(self, idKalender: str, judul: str, tgl: date, jam: Optional[time], deskripsi: str) -> bool:
-        """Memperbarui informasi agenda kalender."""
-        pass
+        desc_clean = str(deskripsi or "").strip()
+        combined = f"{title_clean} • {desc_clean}" if desc_clean else title_clean
+        combined = combined[:150]
 
-    def hapusJadwal(self, idKalender: str) -> bool:
-        """Menghapus agenda dari kalender."""
-        pass
+        if jam is None:
+            jam = time(9, 0)
+        dt_val = datetime.combine(tgl, jam)
 
-    def getAgendaBulan(self, idPengguna: str, bulan: int, tahun: int) -> List[Dict[str, Any]]:
-        """Mengambil seluruh jadwal pengguna pada bulan dan tahun tertentu."""
-        pass
+        conn = None
+        try:
+            conn = get_db_connection()
+            new_id = generate_id("CAL", 8)
+            entity = JadwalKalender(new_id, idPengguna, combined, dt_val, bool(pengingatAktif))
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    INSERT INTO JadwalKalender (idJadwal, idPengguna, judulKegiatan, tanggalJadwal, pengingatAktif)
+                    VALUES (%s, %s, %s, %s, %s);
+                    """,
+                    (
+                        entity.getIdJadwal(),
+                        entity.getIdPengguna(),
+                        entity.getJudulKegiatan(),
+                        entity.getTanggalJadwal(),
+                        entity.getPengingatAktif(),
+                    ),
+                )
+                cursor.execute(
+                    "SELECT idJadwal, idPengguna, judulKegiatan, tanggalJadwal, pengingatAktif FROM JadwalKalender WHERE idJadwal = %s;",
+                    (new_id,),
+                )
+                row = cursor.fetchone()
+            return _serialize_schedule(row, datetime.now()), "Jadwal agenda berhasil disimpan."
+        except Exception as exc:
+            print(f"[CalendarController.tambahJadwal] Error: {exc}")
+            return None, "Gagal menambahkan jadwal ke database."
+        finally:
+            if conn:
+                conn.close()
+
+    def ubahJadwal(
+        self,
+        idKalender: str,
+        idPengguna: str,
+        judul: str,
+        tgl: date,
+        jam: Optional[time],
+        deskripsi: str = "",
+        pengingatAktif: bool = True,
+    ) -> Tuple[bool, str]:
+        """Memperbarui informasi agenda kalender milik idPengguna."""
+        title_clean = str(judul or "").strip()
+        if len(title_clean) < 2:
+            return False, "Judul agenda minimal 2 karakter."
+        combined = f"{title_clean} • {deskripsi.strip()}" if deskripsi and deskripsi.strip() else title_clean
+        dt_val = datetime.combine(tgl, jam or time(9, 0))
+
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE JadwalKalender
+                    SET judulKegiatan = %s, tanggalJadwal = %s, pengingatAktif = %s
+                    WHERE idJadwal = %s AND idPengguna = %s;
+                    """,
+                    (combined[:150], dt_val, bool(pengingatAktif), idKalender, idPengguna),
+                )
+                if cursor.rowcount == 0:
+                    return False, "Jadwal tidak ditemukan atau bukan milik Anda."
+            return True, "Jadwal berhasil diperbarui."
+        except Exception as exc:
+            print(f"[CalendarController.ubahJadwal] Error: {exc}")
+            return False, "Gagal mengubah jadwal."
+        finally:
+            if conn:
+                conn.close()
+
+    def hapusJadwal(self, idKalender: str, idPengguna: str) -> Tuple[bool, str]:
+        """Menghapus agenda dari JadwalKalender milik idPengguna."""
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "DELETE FROM JadwalKalender WHERE idJadwal = %s AND idPengguna = %s;",
+                    (idKalender, idPengguna),
+                )
+                if cursor.rowcount == 0:
+                    return False, "Agenda tidak ditemukan atau bukan milik Anda."
+            return True, "Agenda berhasil dihapus dari kalender."
+        except Exception as exc:
+            print(f"[CalendarController.hapusJadwal] Error: {exc}")
+            return False, "Gagal menghapus jadwal."
+        finally:
+            if conn:
+                conn.close()
+
+    def getAgendaBulan(self, idPengguna: str, bulan: Optional[int] = None, tahun: Optional[int] = None) -> Dict[str, Any]:
+        """Mengambil seluruh jadwal milik user & metrik bulan tertentu (atau seluruh jadwal)."""
+        now_dt = datetime.now()
+        target_month = bulan or now_dt.month
+        target_year = tahun or now_dt.year
+        conn = None
+        agenda_by_date: Dict[str, List[Dict[str, Any]]] = {}
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT idJadwal, idPengguna, judulKegiatan, tanggalJadwal, pengingatAktif
+                    FROM JadwalKalender
+                    WHERE idPengguna = %s
+                    ORDER BY tanggalJadwal ASC;
+                    """,
+                    (idPengguna,),
+                )
+                rows = cursor.fetchall()
+
+            all_items = [_serialize_schedule(r, now_dt) for r in rows]
+            for item in all_items:
+                if item["dateKey"]:
+                    agenda_by_date.setdefault(item["dateKey"], []).append(item)
+
+            month_prefix = f"{target_year:04d}-{target_month:02d}-"
+            month_items = [it for it in all_items if it["dateKey"].startswith(month_prefix)]
+
+            done_cnt = sum(1 for it in month_items if it["badgeClass"] == "badge-done")
+            upcoming_cnt = sum(1 for it in month_items if it["badgeClass"] != "badge-done")
+            crit_cnt = sum(1 for it in month_items if it["category"] == "deadline")
+            total_cnt = len(month_items)
+            pct = int(round((done_cnt / total_cnt) * 100)) if total_cnt > 0 else 0
+
+            cat_counts = {"regular": 0, "discussion": 0, "deadline": 0, "consultation": 0}
+            for it in month_items:
+                cat_counts[it["category"]] = cat_counts.get(it["category"], 0) + 1
+
+            summary = {
+                "total_agenda": total_cnt,
+                "agenda_subtitle": f"Data tersimpan bulan {MONTHS_ID[target_month]}",
+                "selesai": done_cnt,
+                "mendatang": upcoming_cnt,
+                "progres_pct": pct,
+                "tenggat_kritis": crit_cnt,
+                "tenggat_subtitle": f"{crit_cnt} agenda tenggat/evaluasi bulan ini",
+            }
+            categories = [
+                {
+                    "title": "Perkuliahan Reguler",
+                    "count_badge": f"{cat_counts['regular']} Sesi",
+                    "dot_color": "#7B3F4B",
+                    "badge_bg": "#F5EFEB",
+                    "desc": "Perkuliahan tatap muka & teori kelas mingguan sesuai jadwal.",
+                },
+                {
+                    "title": "Praktikum & Diskusi",
+                    "count_badge": f"{cat_counts['discussion']} Sesi",
+                    "dot_color": "#4A5568",
+                    "badge_bg": "#EDF2F7",
+                    "desc": "Praktikum laboratorium komputer dan diskusi proyek tim.",
+                },
+                {
+                    "title": "Tenggat & Evaluasi",
+                    "count_badge": f"{cat_counts['deadline']} Jadwal",
+                    "dot_color": "#C53030",
+                    "badge_bg": "#FFF5F5",
+                    "desc": "Batas pengumpulan laporan, kuis daring, dan ujian evaluasi.",
+                },
+                {
+                    "title": "Konsultasi Dosen",
+                    "count_badge": f"{cat_counts['consultation']} Sesi",
+                    "dot_color": "#D8C7B8",
+                    "badge_bg": "#F7F3ED",
+                    "desc": "Bimbingan berkala akademik dan konsultasi riset mandiri.",
+                },
+            ]
+            today_key = now_dt.strftime("%Y-%m-%d")
+            days_grid = _build_month_grid(target_year, target_month, agenda_by_date, now_dt.day)
+
+            return {
+                "today_year": target_year,
+                "today_month": target_month,
+                "today_day": now_dt.day,
+                "today_key": today_key,
+                "month_name": f"{MONTHS_ID[target_month]} {target_year}",
+                "selected_date_label": f"{now_dt.day} {MONTHS_SHORT_ID[target_month]}",
+                "days": days_grid,
+                "today_agenda": agenda_by_date.get(today_key, []),
+                "agenda_by_date": agenda_by_date,
+                "summary": summary,
+                "categories": categories,
+            }
+        except Exception as exc:
+            print(f"[CalendarController.getAgendaBulan] Error: {exc}")
+            return {
+                "today_year": target_year,
+                "today_month": target_month,
+                "today_day": now_dt.day,
+                "today_key": now_dt.strftime("%Y-%m-%d"),
+                "month_name": f"{MONTHS_ID[target_month]} {target_year}",
+                "selected_date_label": f"{now_dt.day} {MONTHS_SHORT_ID[target_month]}",
+                "days": [],
+                "today_agenda": [],
+                "agenda_by_date": {},
+                "summary": {"total_agenda": 0, "agenda_subtitle": "-", "selesai": 0, "mendatang": 0, "progres_pct": 0, "tenggat_kritis": 0, "tenggat_subtitle": "-"},
+                "categories": [],
+            }
+        finally:
+            if conn:
+                conn.close()
 
 
-# ==============================================================================
-# DATA DUMMY CLIENT-SIDE (STANDAR REF GAMBAR 5.1 SKPL)
-# ==============================================================================
+calendar_controller = CalendarController()
 
-# Data Kalender Bulan Oktober 2026 (Grid Kalender 35 hari)
-CALENDAR_OCTOBER_DAYS = [
-    # Baris 1: Transisi September - Oktober
-    {"day": 28, "in_month": False, "dots": []},
-    {"day": 29, "in_month": False, "dots": []},
-    {"day": 30, "in_month": False, "dots": []},
-    {"day": 1,  "in_month": True,  "dots": []},
-    {"day": 2,  "in_month": True,  "dots": []},
-    {"day": 3,  "in_month": True,  "dots": []},
-    {"day": 4,  "in_month": True,  "dots": []},
-    # Baris 2
-    {"day": 5,  "in_month": True,  "dots": ["regular"]},
-    {"day": 6,  "in_month": True,  "dots": []},
-    {"day": 7,  "in_month": True,  "dots": []},
-    {"day": 8,  "in_month": True,  "dots": []},
-    {"day": 9,  "in_month": True,  "dots": []},
-    {"day": 10, "in_month": True,  "dots": []},
-    {"day": 11, "in_month": True,  "dots": []},
-    # Baris 3
-    {"day": 12, "in_month": True,  "dots": ["regular"]},
-    {"day": 13, "in_month": True,  "dots": []},
-    {"day": 14, "in_month": True,  "dots": []},
-    {"day": 15, "in_month": True,  "dots": ["regular"]},
-    {"day": 16, "in_month": True,  "dots": []},
-    {"day": 17, "in_month": True,  "dots": []},
-    {"day": 18, "in_month": True,  "dots": []},
-    # Baris 4 (Hari ini: 20 Oktober dengan 3 titik penanda)
-    {"day": 19, "in_month": True,  "dots": []},
-    {"day": 20, "in_month": True,  "dots": ["regular", "discussion", "deadline"], "is_selected": True},
-    {"day": 21, "in_month": True,  "dots": []},
-    {"day": 22, "in_month": True,  "dots": ["regular"]},
-    {"day": 23, "in_month": True,  "dots": []},
-    {"day": 24, "in_month": True,  "dots": ["deadline"]},
-    {"day": 25, "in_month": True,  "dots": []},
-    # Baris 5
-    {"day": 26, "in_month": True,  "dots": []},
-    {"day": 27, "in_month": True,  "dots": []},
-    {"day": 28, "in_month": True,  "dots": ["regular"]},
-    {"day": 29, "in_month": True,  "dots": []},
-    {"day": 30, "in_month": True,  "dots": ["regular"]},
-    {"day": 31, "in_month": True,  "dots": []},
-    {"day": 1,  "in_month": False, "dots": []},
-    # Baris 6 (Bulan Depan / November)
-    {"day": 2,  "in_month": False, "dots": []},
-    {"day": 3,  "in_month": False, "dots": []},
-    {"day": 4,  "in_month": False, "dots": []},
-    {"day": 5,  "in_month": False, "dots": []},
-    {"day": 6,  "in_month": False, "dots": []},
-    {"day": 7,  "in_month": False, "dots": []},
-    {"day": 8,  "in_month": False, "dots": []}
-]
-
-# Agenda Hari Ini (20 Okt 2026)
-AGENDA_TODAY_DUMMY = [
-    {
-        "id": "EVT-001",
-        "time": "08:00 – 10:00",
-        "title": "Kuliah IPPL",
-        "desc": "Implementasi Pola Perancangan Perangkat Lunak • Lab 302",
-        "status_badge": "Selesai",
-        "badge_class": "badge-done",
-        "category_dot": "#7B3F4B"
-    },
-    {
-        "id": "EVT-002",
-        "time": "14:00 – 15:30",
-        "title": "Meeting Kelompok 5",
-        "desc": "Diskusi Finalisasi Diagram ERD & Arsitektur Cloud",
-        "status_badge": "Akan Datang",
-        "badge_class": "badge-upcoming",
-        "category_dot": "#8E7260"
-    },
-    {
-        "id": "EVT-003",
-        "time": "23:59",
-        "title": "Deadline Laporan SRS",
-        "desc": "Unggah berkas PDF v1.2 ke portal LMS Kampus",
-        "status_badge": "Tenggat",
-        "badge_class": "badge-deadline",
-        "category_dot": "#C53030"
-    }
-]
-
-# Rangkuman Metrik & Kategori Bulan Oktober 2026
-MONTHLY_SUMMARY_DUMMY = {
-    "total_agenda": 24,
-    "agenda_subtitle": "Tersebar dalam 4 minggu aktif",
-    "selesai": 14,
-    "mendatang": 10,
-    "progres_pct": 58,
-    "tenggat_kritis": 3,
-    "tenggat_subtitle": "Terdekat: Hari ini 23:59 (SRS)"
-}
-
-CATEGORY_BREAKDOWN_DUMMY = [
-    {
-        "title": "Perkuliahan Reguler",
-        "count_badge": "14 Sesi",
-        "dot_color": "#7B3F4B",
-        "badge_bg": "#F5EFEB",
-        "desc": "Perkuliahan tatap muka & teori kelas mingguan sesuai kurikulum program studi."
-    },
-    {
-        "title": "Praktikum & Riset",
-        "count_badge": "5 Sesi",
-        "dot_color": "#4A5568",
-        "badge_bg": "#EDF2F7",
-        "desc": "Praktikum laboratorium komputer dan forum diskusi kelompok proyek tugas akhir."
-    },
-    {
-        "title": "Tenggat & Evaluasi",
-        "count_badge": "3 Jadwal",
-        "dot_color": "#C53030",
-        "badge_bg": "#FFF5F5",
-        "desc": "Pengunggahan laporan berkas (SRS), kuis daring, dan batas pengumpulan revisi."
-    },
-    {
-        "title": "Konsultasi Dosen",
-        "count_badge": "2 Sesi",
-        "dot_color": "#D8C7B8",
-        "badge_bg": "#F7F3ED",
-        "desc": "Bimbingan berkala akademik dengan Dosen PA dan koordinasi proposal riset mandiri."
-    }
-]
-
-
-# ==============================================================================
-# AUTENTIKASI AKSES & SESI PENGGUNA (DEFENSIVE ACCESS CONTROL)
-# ==============================================================================
 
 @calendar_bp.before_request
 def require_login():
-    """
-    Memastikan seluruh rute modul Kalender hanya dapat diakses
-    oleh pengguna yang memiliki sesi aktif ('user' in session).
-    """
-    if 'user' not in session:
-        return redirect(url_for('auth.login'))
+    """Memastikan seluruh rute Kalender hanya diakses user login."""
+    if not get_current_user():
+        if request.path.startswith("/api/"):
+            return api_response(False, "Sesi login diperlukan.", status_code=401)
+        return redirect(url_for("auth.login"))
 
 
-# ==============================================================================
-# ROUTE FLASK (BOUNDARY DISPATCHER)
-# ==============================================================================
-
-@calendar_bp.route('/calendar', methods=['GET'])
+@calendar_bp.route("/calendar", methods=["GET"])
 def calendar_page():
-    """Menampilkan halaman utama Kalender & Agenda (UC-07)."""
+    """Menampilkan halaman utama Kalender & Agenda (UC-07) dari MySQL."""
+    user_id = get_current_user_id()
+    month = request.args.get("month", type=int)
+    year = request.args.get("year", type=int)
+    data = calendar_controller.getAgendaBulan(user_id, month, year)
     return render_template(
-        'planner/calendar.html',
-        month_name="Oktober 2026",
-        days=CALENDAR_OCTOBER_DAYS,
-        selected_date_label="20 Okt",
-        today_agenda=AGENDA_TODAY_DUMMY,
-        summary=MONTHLY_SUMMARY_DUMMY,
-        categories=CATEGORY_BREAKDOWN_DUMMY
+        "planner/calendar.html",
+        month_name=data["month_name"],
+        days=data["days"],
+        selected_date_label=data["selected_date_label"],
+        today_agenda=data["today_agenda"],
+        summary=data["summary"],
+        categories=data["categories"],
+        calendar_bootstrap={
+            "todayYear": data["today_year"],
+            "todayMonth": data["today_month"],
+            "todayDay": data["today_day"],
+            "todayKey": data["today_key"],
+            "agendaByDate": data["agenda_by_date"],
+        },
     )
+
+
+@calendar_bp.route("/api/calendar", methods=["GET"])
+def api_get_calendar():
+    """JSON seluruh agenda kalender user login."""
+    user_id = get_current_user_id()
+    month = request.args.get("month", type=int)
+    year = request.args.get("year", type=int)
+    return api_response(True, "Agenda kalender berhasil diambil.", calendar_controller.getAgendaBulan(user_id, month, year))
+
+
+@calendar_bp.route("/api/calendar", methods=["POST"])
+def api_create_schedule():
+    """Menyimpan jadwal agenda baru ke tabel JadwalKalender."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    judul = payload.get("judulKegiatan") or payload.get("title") or ""
+    tgl_str = str(payload.get("date") or payload.get("tanggal") or "").strip()
+    jam_str = str(payload.get("startTime") or payload.get("jam") or "09:00").strip()
+    desc = payload.get("desc") or payload.get("deskripsi") or ""
+    remind = bool(payload.get("pengingatAktif", True))
+
+    try:
+        parsed_date = datetime.strptime(tgl_str, "%Y-%m-%d").date()
+    except ValueError:
+        return api_response(False, "Format tanggal tidak valid (gunakan YYYY-MM-DD).", status_code=400)
+
+    try:
+        parsed_time = datetime.strptime(jam_str[:5], "%H:%M").time()
+    except ValueError:
+        parsed_time = time(9, 0)
+
+    created, msg = calendar_controller.tambahJadwal(user_id, judul, parsed_date, parsed_time, desc, remind)
+    if not created:
+        return api_response(False, msg, status_code=400)
+    return api_response(True, msg, {"event": created}, status_code=201)
+
+
+@calendar_bp.route("/api/calendar/<idJadwal>", methods=["PUT"])
+def api_update_schedule(idJadwal: str):
+    """Memperbarui agenda jadwal milik user."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    judul = payload.get("judulKegiatan") or payload.get("title") or ""
+    tgl_str = str(payload.get("date") or "").strip()
+    jam_str = str(payload.get("startTime") or "09:00").strip()
+    desc = payload.get("desc") or ""
+    remind = bool(payload.get("pengingatAktif", True))
+
+    try:
+        parsed_date = datetime.strptime(tgl_str, "%Y-%m-%d").date()
+        parsed_time = datetime.strptime(jam_str[:5], "%H:%M").time()
+    except ValueError:
+        return api_response(False, "Format tanggal atau jam tidak valid.", status_code=400)
+
+    ok, msg = calendar_controller.ubahJadwal(idJadwal, user_id, judul, parsed_date, parsed_time, desc, remind)
+    if not ok:
+        return api_response(False, msg, status_code=400)
+    return api_response(True, msg)
+
+
+@calendar_bp.route("/api/calendar/<idJadwal>", methods=["DELETE"])
+def api_delete_schedule(idJadwal: str):
+    """Menghapus jadwal agenda dari JadwalKalender."""
+    user_id = get_current_user_id()
+    ok, msg = calendar_controller.hapusJadwal(idJadwal, user_id)
+    if not ok:
+        return api_response(False, msg, status_code=404)
+    return api_response(True, msg)

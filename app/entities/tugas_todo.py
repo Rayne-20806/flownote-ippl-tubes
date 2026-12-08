@@ -20,22 +20,22 @@ class TugasTodo:
 
     # --- GETTER & SETTER ---
     def getIdTugas(self) -> str:
-        pass
+        return self.__idTugas
 
     def getIdPengguna(self) -> str:
-        pass
+        return self.__idPengguna
 
     def getIsiTugas(self) -> str:
-        pass
+        return self.__isiTugas
 
     def setIsiTugas(self, isi: str) -> None:
-        pass
+        self.__isiTugas = isi
 
     def getStatusTugas(self) -> bool:
-        pass
+        return self.__isSelesai
 
     def setStatusSelesai(self, status: bool) -> None:
-        pass
+        self.__isSelesai = bool(status)
 
     def getTglDibuat(self) -> datetime:
-        pass
+        return self.__tglDibuat

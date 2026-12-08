@@ -1,154 +1,251 @@
 # ==============================================================================
 # FlowNote v2.0 - Notebook Controller (UC-01 & UC-02)
-# Controller untuk menangani Manajemen Folder Notebook dan Navigasi Lembar Catatan
+# Controller Full-Stack Manajemen Folder Notebook (MySQL Per Pengguna)
 # ==============================================================================
 
 from typing import List, Dict, Any, Optional
-from flask import Blueprint, render_template, request, session, redirect, url_for
+from flask import Blueprint, render_template, request, redirect, url_for
+from database.connection import get_db_connection, db_transaction
+from app.utils.helpers import (
+    api_response,
+    generate_id,
+    slugify_text,
+    get_current_user,
+    get_current_user_id,
+)
+from app.utils.db_services import format_relative_id, strip_html, format_tanggal_id
+from app.entities.notebook import Notebook
 
-notebooks_bp = Blueprint('notebooks', __name__)
+notebooks_bp = Blueprint("notebooks", __name__)
+
 
 class NotebookController:
     """
     Controller untuk menangani use case UC-01: Pengelolaan Notebook (Folder Catatan).
+    Seluruh operasi diverifikasi kepemilikan terhadap idPengguna.
     """
+
     def __init__(self) -> None:
         pass
 
-    def buatNotebook(self, idPengguna: str, namaNotebook: str) -> Optional[Dict[str, Any]]:
-        """Membuat notebook baru milik pengguna."""
-        pass
+    def buatNotebook(self, idPengguna: str, namaNotebook: str) -> tuple[Optional[Dict[str, Any]], str]:
+        """Membuat notebook baru milik pengguna tanpa duplikasi nama."""
+        nama_clean = str(namaNotebook or "").strip()
+        if len(nama_clean) < 2:
+            return None, "Nama notebook wajib diisi minimal 2 karakter."
+        if len(nama_clean) > 100:
+            nama_clean = nama_clean[:100]
 
-    def ubahNamaNotebook(self, idNotebook: str, namaBaru: str) -> bool:
-        """Mengubah label nama notebook."""
-        pass
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT idNotebook FROM Notebook
+                    WHERE idPengguna = %s AND LOWER(NamaNotebook) = LOWER(%s)
+                    LIMIT 1;
+                    """,
+                    (idPengguna, nama_clean),
+                )
+                if cursor.fetchone():
+                    return None, f"Notebook '{nama_clean}' sudah ada di workspace Anda."
 
-    def hapusNotebook(self, idNotebook: str) -> bool:
-        """Menghapus notebook berserta seluruh catatan di dalamnya."""
-        pass
+                nb_id = generate_id("NB", 8)
+                cursor.execute(
+                    """
+                    INSERT INTO Notebook (idNotebook, idPengguna, NamaNotebook, tanggalDibuat, jumlahCatatan)
+                    VALUES (%s, %s, %s, NOW(), 0);
+                    """,
+                    (nb_id, idPengguna, nama_clean),
+                )
+                cursor.execute(
+                    "SELECT idNotebook, idPengguna, NamaNotebook, tanggalDibuat, jumlahCatatan FROM Notebook WHERE idNotebook = %s;",
+                    (nb_id,),
+                )
+                row = cursor.fetchone()
+
+            entity = Notebook(
+                idNotebook=row["idNotebook"],
+                idPengguna=row["idPengguna"],
+                namaNotebook=row["NamaNotebook"],
+                tanggalDibuat=row["tanggalDibuat"],
+                jumlahCatatan=0,
+            )
+            detail = entity.getDetailNotebook()
+            detail["slug"] = slugify_text(detail["NamaNotebook"])
+            detail["update_time"] = "Baru saja dibuat"
+            detail["total_catatan"] = 0
+            detail["nama"] = detail["NamaNotebook"]
+            return detail, "Folder notebook berhasil dibuat."
+        except Exception as exc:
+            print(f"[NotebookController.buatNotebook] Error: {exc}")
+            return None, "Gagal membuat notebook di database."
+        finally:
+            if conn:
+                conn.close()
+
+    def ubahNamaNotebook(self, idNotebook: str, idPengguna: str, namaBaru: str) -> tuple[bool, str]:
+        """Mengubah label nama notebook milik pengguna."""
+        nama_clean = str(namaBaru or "").strip()
+        if len(nama_clean) < 2:
+            return False, "Nama notebook baru minimal 2 karakter."
+
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT idNotebook FROM Notebook WHERE idNotebook = %s AND idPengguna = %s LIMIT 1;",
+                    (idNotebook, idPengguna),
+                )
+                if not cursor.fetchone():
+                    return False, "Notebook tidak ditemukan atau akses ditolak."
+
+                cursor.execute(
+                    """
+                    SELECT idNotebook FROM Notebook
+                    WHERE idPengguna = %s AND LOWER(NamaNotebook) = LOWER(%s) AND idNotebook <> %s
+                    LIMIT 1;
+                    """,
+                    (idPengguna, nama_clean, idNotebook),
+                )
+                if cursor.fetchone():
+                    return False, f"Folder '{nama_clean}' sudah digunakan."
+
+                cursor.execute(
+                    "UPDATE Notebook SET NamaNotebook = %s WHERE idNotebook = %s AND idPengguna = %s;",
+                    (nama_clean[:100], idNotebook, idPengguna),
+                )
+            return True, f"Nama notebook diubah menjadi '{nama_clean}'."
+        except Exception as exc:
+            print(f"[NotebookController.ubahNamaNotebook] Error: {exc}")
+            return False, "Gagal mengubah nama notebook."
+        finally:
+            if conn:
+                conn.close()
+
+    def hapusNotebook(self, idNotebook: str, idPengguna: str) -> tuple[bool, str]:
+        """Menghapus notebook beserta seluruh catatan di dalamnya (CASCADE)."""
+        try:
+            with db_transaction() as conn:
+                with conn.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT idNotebook, NamaNotebook FROM Notebook WHERE idNotebook = %s AND idPengguna = %s LIMIT 1;",
+                        (idNotebook, idPengguna),
+                    )
+                    row = cursor.fetchone()
+                    if not row:
+                        return False, "Notebook tidak ditemukan atau bukan milik Anda."
+
+                    cursor.execute(
+                        "DELETE FROM Notebook WHERE idNotebook = %s AND idPengguna = %s;",
+                        (idNotebook, idPengguna),
+                    )
+            return True, f"Notebook '{row['NamaNotebook']}' beserta isinya berhasil dihapus."
+        except Exception as exc:
+            print(f"[NotebookController.hapusNotebook] Error: {exc}")
+            return False, "Gagal menghapus notebook dari database."
 
     def getDaftarNotebook(self, idPengguna: str) -> List[Dict[str, Any]]:
-        """Mengambil seluruh daftar notebook milik pengguna."""
-        pass
+        """Mengambil seluruh daftar notebook milik idPengguna beserta jumlah catatan aktual."""
+        conn = None
+        folders: List[Dict[str, Any]] = []
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT n.idNotebook, n.idPengguna, n.NamaNotebook, n.tanggalDibuat,
+                           COUNT(c.idCatatan) AS real_count,
+                           MAX(c.tglDiubah) AS last_note_update
+                    FROM Notebook n
+                    LEFT JOIN Catatan c ON n.idNotebook = c.idNotebook
+                    WHERE n.idPengguna = %s
+                    GROUP BY n.idNotebook, n.idPengguna, n.NamaNotebook, n.tanggalDibuat
+                    ORDER BY n.tanggalDibuat DESC, n.NamaNotebook ASC;
+                    """,
+                    (idPengguna,),
+                )
+                for row in cursor.fetchall():
+                    real_cnt = int(row["real_count"] or 0)
+                    last_dt = row.get("last_note_update") or row.get("tanggalDibuat")
+                    folders.append({
+                        "idNotebook": row["idNotebook"],
+                        "slug": slugify_text(row["NamaNotebook"]),
+                        "nama": row["NamaNotebook"],
+                        "NamaNotebook": row["NamaNotebook"],
+                        "total_catatan": real_cnt,
+                        "update_time": format_relative_id(last_dt),
+                        "deskripsi": f"Repositori catatan akademik dalam folder {row['NamaNotebook']} milik Anda.",
+                    })
+            return folders
+        except Exception as exc:
+            print(f"[NotebookController.getDaftarNotebook] Error: {exc}")
+            return []
+        finally:
+            if conn:
+                conn.close()
+
+    def getNotebookDetail(self, idPengguna: str, slug_or_id: str) -> Optional[Dict[str, Any]]:
+        """Mencari notebook milik idPengguna berdasarkan idNotebook atau slug nama."""
+        target = str(slug_or_id or "").strip().lower()
+        folders = self.getDaftarNotebook(idPengguna)
+        for f in folders:
+            if f["idNotebook"].lower() == target or f["slug"] == target:
+                return f
+        return None
+
+    def getNotesInsideNotebook(self, idNotebook: str, idPengguna: str) -> List[Dict[str, Any]]:
+        """Mengambil catatan lengkap dengan tag di dalam notebook milik idPengguna."""
+        conn = None
+        notes: List[Dict[str, Any]] = []
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT c.idCatatan, c.judulCatatan, c.isiKonten, c.tglDibuat, c.tglDiubah, c.statusSimpan
+                    FROM Catatan c
+                    WHERE c.idNotebook = %s AND c.idPengguna = %s
+                    ORDER BY c.tglDiubah DESC;
+                    """,
+                    (idNotebook, idPengguna),
+                )
+                note_rows = cursor.fetchall()
+                for row in note_rows:
+                    cursor.execute(
+                        "SELECT namaTag FROM Tag WHERE idCatatan = %s ORDER BY idTag ASC;",
+                        (row["idCatatan"],),
+                    )
+                    tag_names = [r["namaTag"] for r in cursor.fetchall()]
+                    is_bookmarked = any(t.lstrip("#").lower() == "bookmark" for t in tag_names)
+                    display_tags = [t if t.startswith("#") else f"#{t}" for t in tag_names]
+                    plain = strip_html(row.get("isiKonten") or "")
+                    word_count = len(plain.split()) if plain else 0
+                    read_mins = max(1, (word_count + 179) // 180)
+                    notes.append({
+                        "id": row["idCatatan"],
+                        "idCatatan": row["idCatatan"],
+                        "slug": row["idCatatan"],
+                        "kategori": display_tags[0].lstrip("#").upper() if display_tags else "CATATAN",
+                        "judul": row["judulCatatan"],
+                        "cuplikan": (plain[:150] + "...") if len(plain) > 150 else (plain or "Belum ada isi konten."),
+                        "tgl": format_tanggal_id(row.get("tglDiubah")),
+                        "estimasi": f"{read_mins} min baca",
+                        "tags": display_tags,
+                        "is_bookmarked": is_bookmarked,
+                    })
+            return notes
+        except Exception as exc:
+            print(f"[NotebookController.getNotesInsideNotebook] Error: {exc}")
+            return []
+        finally:
+            if conn:
+                conn.close()
 
 
-# ==============================================================================
-# DATA DUMMY CLIENT-SIDE (STANDAR REF SKPL BAB 4.1 & DESAIN FIGMA)
-# ==============================================================================
-
-DUMMY_FOLDERS: List[Dict[str, Any]] = [
-    {
-        "slug": "kuliah",
-        "nama": "Kuliah",
-        "total_catatan": 12,
-        "update_time": "Diperbarui 2 jam lalu",
-        "deskripsi": "Kumpulan catatan kuliah terstruktur, ringkasan materi komprehensif, modul praktikum laboratorium, dan arsip referensi ujian semester aktif."
-    },
-    {
-        "slug": "tugas",
-        "nama": "Tugas",
-        "total_catatan": 8,
-        "update_time": "Diperbarui Kemarin",
-        "deskripsi": "Daftar pengerjaan tugas mandiri, laporan praktikum mingguan, serta lembar kerja asesmen akademik berkala."
-    },
-    {
-        "slug": "project",
-        "nama": "Project",
-        "total_catatan": 15,
-        "update_time": "Diperbarui 3 hari lalu",
-        "deskripsi": "Dokumentasi sprint backlog, diagram arsitektur perangkat lunak, dan catatan implementasi tugas besar tim."
-    },
-    {
-        "slug": "pribadi",
-        "nama": "Pribadi",
-        "total_catatan": 5,
-        "update_time": "Diperbarui 5 hari lalu",
-        "deskripsi": "Catatan refleksi personal, ide kreatif, jurnal harian, dan perencanaan pengembangan diri mandiri."
-    },
-    {
-        "slug": "riset-skripsi",
-        "nama": "Riset Skripsi",
-        "total_catatan": 24,
-        "update_time": "Diperbarui 1 minggu lalu",
-        "deskripsi": "Tinjauan pustaka, matriks perbandingan riset terdahulu, resume jurnal internasional, dan catatan bimbingan dosen."
-    },
-    {
-        "slug": "organisasi-kampus",
-        "nama": "Organisasi Kampus",
-        "total_catatan": 9,
-        "update_time": "Diperbarui 2 minggu lalu",
-        "deskripsi": "Notula rapat koordinasi divisi, berkas proposal kegiatan himpunan, dan arsip kelembagaan mahasiswa."
-    }
-]
-
-DUMMY_NOTES: List[Dict[str, Any]] = [
-    {
-        "id": "NOT-001",
-        "slug": "tugas-implementasi-ppl",
-        "kategori": "REKAYASA PERANGKAT LUNAK",
-        "judul": "Tugas Implementasi PPL - Refactoring Arsitektur...",
-        "cuplikan": "Penerapan prinsip Clean Architecture memprioritaskan independensi domain inti terhadap framework dan antarmuka eksternal.",
-        "tgl": "Hari ini, 10:45 WIB",
-        "estimasi": "3 min baca",
-        "tags": ["#IPPL", "#Semester5", "#CleanArch"],
-        "is_bookmarked": False
-    },
-    {
-        "id": "NOT-002",
-        "slug": "arsitektur-microservices",
-        "kategori": "ALGORITMA & PEMROGRAMAN",
-        "judul": "Optimasi Dynamic Programming pada Kasus...",
-        "cuplikan": "Implementasi pendekatan bottom-up memoization untuk mereduksi kompleksitas waktu dari O(2^n) menjadi O(n*W) pada Knapsack problem.",
-        "tgl": "Kemarin, 16:20 WIB",
-        "estimasi": "5 min baca",
-        "tags": ["#Tugas", "#Algoritma", "#Semester5"],
-        "is_bookmarked": True
-    },
-    {
-        "id": "NOT-003",
-        "slug": "eksplorasi-fine-tuning-llm",
-        "kategori": "KECERDASAN BUATAN",
-        "judul": "Eksplorasi Fine-Tuning Transformer & Attention...",
-        "cuplikan": "Perbandingan arsitektur Self-Attention berbobot QKV dengan linear attention untuk pemrosesan konteks token panjang.",
-        "tgl": "3 hari yang lalu",
-        "estimasi": "8 min baca",
-        "tags": ["#AI", "#DeepLearning", "#NLP"],
-        "is_bookmarked": False
-    },
-    {
-        "id": "NOT-004",
-        "slug": "catatan-kuliah-basis-data",
-        "kategori": "BASIS DATA LANJUT",
-        "judul": "Skalabilitas Distributed SQL & Sharding Strategi",
-        "cuplikan": "Analisis konsistensi Raft consensus engine dan trade-off CAP theorem saat menerapkan partitioning hash-range data multi-node.",
-        "tgl": "12 Okt 2024",
-        "estimasi": "4 min baca",
-        "tags": ["#Database", "#Distributed"],
-        "is_bookmarked": False
-    },
-    {
-        "id": "NOT-005",
-        "slug": "review-jurnal-attention-mechanism",
-        "kategori": "SISTEM OPERASI",
-        "judul": "Manajemen Memori Virtual & Algoritma Page...",
-        "cuplikan": "Simulasi performa algoritma LRU, FIFO, dan Second-Chance terhadap tingkat page fault rate pada sistem operasi multi-tasking.",
-        "tgl": "8 Okt 2024",
-        "estimasi": "6 min baca",
-        "tags": ["#SistemOperasi", "#Linux", "#Ujian"],
-        "is_bookmarked": True
-    },
-    {
-        "id": "NOT-006",
-        "slug": "spesifikasi-kebutuhan-sso",
-        "kategori": "JARINGAN KOMPUTER",
-        "judul": "Protokol QUIC vs HTTP/3: Latency & Head-of-Line...",
-        "cuplikan": "Evaluasi pengurangan round-trip time (0-RTT handshake) dan pemulihan kehilangan paket data independen melalui koneksi UDP.",
-        "tgl": "4 Okt 2024",
-        "estimasi": "4 min baca",
-        "tags": ["#Jarkom", "#Protokol", "#Riset"],
-        "is_bookmarked": False
-    }
-]
+notebook_controller = NotebookController()
 
 
 # ==============================================================================
@@ -157,38 +254,89 @@ DUMMY_NOTES: List[Dict[str, Any]] = [
 
 @notebooks_bp.before_request
 def require_login():
-    """
-    Memastikan seluruh rute modul Notebooks hanya dapat diakses
-    oleh pengguna yang memiliki sesi aktif ('user' in session).
-    """
-    if 'user' not in session:
-        return redirect(url_for('auth.login'))
+    """Memastikan seluruh rute modul Notebooks hanya diakses user login."""
+    if not get_current_user():
+        if request.path.startswith("/api/"):
+            return api_response(False, "Sesi login diperlukan.", status_code=401)
+        return redirect(url_for("auth.login"))
 
 
 # ==============================================================================
-# ROUTE FLASK (BOUNDARY DISPATCHER)
+# ROUTE FLASK (BOUNDARY DISPATCHER + REST API)
 # ==============================================================================
 
-@notebooks_bp.route('/notebooks', methods=['GET'])
+@notebooks_bp.route("/notebooks", methods=["GET"])
 def list_notebooks():
-    """Menampilkan halaman utama daftar folder notebook (UC-01)."""
-    return render_template(
-        'notes/notebooks.html',
-        folders=DUMMY_FOLDERS
-    )
+    """Menampilkan halaman utama daftar folder notebook milik user (UC-01)."""
+    user_id = get_current_user_id()
+    folders = notebook_controller.getDaftarNotebook(user_id)
+    return render_template("notes/notebooks.html", folders=folders)
 
-@notebooks_bp.route('/notebooks/<slug>', methods=['GET'])
+
+@notebooks_bp.route("/notebooks/<slug>", methods=["GET"])
 def detail_notebook(slug: str):
-    """Menampilkan lembar isi catatan dalam suatu folder notebook (UC-01 & UC-02)."""
-    # Cari folder yang sesuai slug atau gunakan default 'kuliah'
-    current_folder = next((f for f in DUMMY_FOLDERS if f["slug"] == slug.lower()), None)
+    """Menampilkan isi catatan dalam suatu notebook milik user (UC-01 & UC-02)."""
+    user_id = get_current_user_id()
+    folders = notebook_controller.getDaftarNotebook(user_id)
+    current_folder = notebook_controller.getNotebookDetail(user_id, slug)
     if not current_folder:
-        # Fallback ke folder pertama (Kuliah) jika slug tidak ditemukan
-        current_folder = DUMMY_FOLDERS[0]
+        return (
+            render_template(
+                "notes/notebooks.html",
+                folders=folders,
+                error_msg="Notebook tidak ditemukan atau bukan milik akun Anda.",
+            ),
+            404,
+        )
 
+    notes = notebook_controller.getNotesInsideNotebook(current_folder["idNotebook"], user_id)
     return render_template(
-        'notes/notebook_detail.html',
+        "notes/notebook_detail.html",
         folder=current_folder,
-        folders=DUMMY_FOLDERS,
-        notes=DUMMY_NOTES
+        folders=folders,
+        notes=notes,
     )
+
+
+@notebooks_bp.route("/api/notebooks", methods=["GET"])
+def api_list_notebooks():
+    """JSON daftar notebook milik pengguna login."""
+    user_id = get_current_user_id()
+    folders = notebook_controller.getDaftarNotebook(user_id)
+    return api_response(True, "Daftar notebook berhasil diambil.", {"notebooks": folders})
+
+
+@notebooks_bp.route("/api/notebooks", methods=["POST"])
+def api_create_notebook():
+    """Membuat notebook baru milik pengguna login."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    nama = payload.get("namaNotebook") or payload.get("nama") or ""
+    created, msg = notebook_controller.buatNotebook(user_id, nama)
+    if not created:
+        status = 409 if "sudah ada" in msg.lower() else 400
+        return api_response(False, msg, status_code=status)
+    return api_response(True, msg, {"notebook": created}, status_code=201)
+
+
+@notebooks_bp.route("/api/notebooks/<idNotebook>", methods=["PUT", "PATCH"])
+def api_rename_notebook(idNotebook: str):
+    """Mengubah nama notebook milik pengguna login."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    nama_baru = payload.get("namaNotebook") or payload.get("namaBaru") or ""
+    ok, msg = notebook_controller.ubahNamaNotebook(idNotebook, user_id, nama_baru)
+    if not ok:
+        status = 404 if "tidak ditemukan" in msg.lower() else 400
+        return api_response(False, msg, status_code=status)
+    return api_response(True, msg, {"idNotebook": idNotebook, "NamaNotebook": nama_baru.strip(), "slug": slugify_text(nama_baru)})
+
+
+@notebooks_bp.route("/api/notebooks/<idNotebook>", methods=["DELETE"])
+def api_delete_notebook(idNotebook: str):
+    """Menghapus notebook beserta catatan di dalamnya secara atomik."""
+    user_id = get_current_user_id()
+    ok, msg = notebook_controller.hapusNotebook(idNotebook, user_id)
+    if not ok:
+        return api_response(False, msg, status_code=404)
+    return api_response(True, msg)

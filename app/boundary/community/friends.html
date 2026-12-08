@@ -70,6 +70,7 @@
 
             <!-- Container List Permintaan Masuk -->
             <div id="pendingRequestsContainer">
+                {% if pending_requests %}
                 {% for req in pending_requests %}
                 <div class="request-item-card" id="requestCard-{{ req.id }}">
                     <div class="request-top-row">
@@ -92,6 +93,9 @@
                     </div>
                 </div>
                 {% endfor %}
+                {% else %}
+                <div style="padding: 1rem 0; font-size: 0.85rem; color: var(--color-text-muted);">Tidak ada permintaan pertemanan masuk saat ini.</div>
+                {% endif %}
             </div>
 
             <!-- Kotak Info Izin Otomatis .ac.id -->
@@ -109,15 +113,16 @@
                 <h2 class="friends-card-title" id="friendsCountHeader">Daftar Teman ({{ friends|length }} Teman Aktif)</h2>
                 <div class="friends-filter-tabs">
                     <button type="button" class="btn-friends-tab active" id="tabFriendsAll" onclick="filterFriendsByTab('all', this)">Semua ({{ friends|length }})</button>
-                    <button type="button" class="btn-friends-tab" id="tabFriendsOnline" onclick="filterFriendsByTab('online', this)">Online (1)</button>
+                    <button type="button" class="btn-friends-tab" id="tabFriendsOnline" onclick="filterFriendsByTab('online', this)">Aktif ({{ friends|length }})</button>
                     <button type="button" class="btn-friends-tab" id="tabFriendsRecent" onclick="filterFriendsByTab('recent', this)">Terbaru</button>
                 </div>
             </div>
 
             <!-- List Teman -->
             <div class="friends-items-list" id="friendsContainerList">
+                {% if friends %}
                 {% for f in friends %}
-                <div class="friend-item-row" id="friendRow-{{ f.id }}" data-name="{{ f.name }}" data-online="{{ 'true' if f.is_online else 'false' }}">
+                <div class="friend-item-row" id="friendRow-{{ f.id }}" data-name="{{ f.name }} {{ f.email }}" data-online="{{ 'true' if f.is_online else 'false' }}">
                     <div class="friend-item-left">
                         <div class="friend-avatar-wrap" style="background-color: {{ f.avatar_bg }}; color: {{ f.avatar_color }};">
                             {{ f.initials }}
@@ -126,13 +131,13 @@
                         <div class="friend-info-group">
                             <span class="friend-display-name">{{ f.name }}</span>
                             <span class="friend-role-status">
-                                {{ f.role }} • <span class="{% if f.is_online %}status-online-text{% endif %}">{{ f.status }}</span>
+                                {{ f.role }} • <span class="status-online-text">{{ f.email }}</span>
                             </span>
                         </div>
                     </div>
 
                     <div class="friend-actions-group">
-                        <button type="button" class="btn-share-with-friend" onclick="openModalShareWithFriend('{{ f.name }}')" title="Bagikan Catatan ke Rekan Ini">
+                        <button type="button" class="btn-share-with-friend" onclick="openModalShareWithFriend('{{ f.name }}', '{{ f.email }}')" title="Bagikan Catatan ke Rekan Ini">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="18" cy="5" r="3"></circle>
                                 <circle cx="6" cy="12" r="3"></circle>
@@ -158,11 +163,37 @@
                     </div>
                 </div>
                 {% endfor %}
+                {% else %}
+                <div style="padding: 1.5rem; text-align: center; color: var(--color-text-muted); font-size: 0.9rem;">
+                    Belum ada teman terhubung. Klik <strong>"+ Tambah Teman"</strong> untuk mengirim permintaan pertemanan.
+                </div>
+                {% endif %}
             </div>
 
-            <!-- Kotak Info Baca Online (Read-Only) -->
-            <div class="friends-readonly-info-box">
-                <p class="readonly-desc-text">Bagikan catatan atau notebook secara instan ke rekan teman Anda dengan opsi izin Baca Online (Read-Only) yang aman dan terproteksi.</p>
+            <!-- Catatan yang Dibagikan Ke Saya (Read-Only Access) -->
+            <div class="friends-readonly-info-box" style="margin-top: 1.25rem;">
+                <p class="readonly-desc-text"><strong>Catatan Dibagikan Ke Saya (Read-Only):</strong> Klik catatan di bawah ini untuk membuka mode baca online terproteksi.</p>
+                {% if shared_with_me %}
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.65rem;">
+                    {% for sh in shared_with_me %}
+                    <a href="/notes/{{ sh.idCatatan }}" class="readonly-preview-card" style="text-decoration: none; color: inherit;">
+                        <div class="readonly-preview-left">
+                            <div class="readonly-preview-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 0.15rem;">
+                                <span class="readonly-preview-title">{{ sh.judulCatatan }}</span>
+                                <span class="readonly-preview-sub">Oleh {{ sh.pemilik }} • {{ sh.folder_name }} • {{ sh.dibagikan }}</span>
+                            </div>
+                        </div>
+                        <span class="readonly-badge-standard">{{ sh.hakAkses }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
                 <div class="readonly-preview-card">
                     <div class="readonly-preview-left">
                         <div class="readonly-preview-icon">
@@ -172,12 +203,13 @@
                             </svg>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 0.15rem;">
-                            <span class="readonly-preview-title">Baca Online (Read-Only)</span>
-                            <span class="readonly-preview-sub">Akses membaca catatan secara aman tanpa izin menyunting</span>
+                            <span class="readonly-preview-title">Belum Ada Catatan Dibagikan ke Anda</span>
+                            <span class="readonly-preview-sub">Catatan yang dibagikan teman akan muncul di sini</span>
                         </div>
                     </div>
-                    <span class="readonly-badge-standard">Standar</span>
+                    <span class="readonly-badge-standard">Read-Only</span>
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -206,8 +238,8 @@
                 </svg>
             </div>
             <div class="stat-info-wrap">
-                <span class="stat-label-text">Ruang Kerja Kelompok</span>
-                <span class="stat-value-bold">{{ stats.active_labs }} Lab Aktif</span>
+                <span class="stat-label-text">Catatan Diterima</span>
+                <span class="stat-value-bold">{{ stats.received_notes }} Dibagikan Ke Saya</span>
             </div>
         </div>
 
@@ -249,4 +281,10 @@
         </form>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.FLOWNOTE_USER_NOTES = {{ user_notes|tojson|safe }};
+</script>
 {% endblock %}

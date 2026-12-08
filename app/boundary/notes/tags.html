@@ -27,7 +27,17 @@
             </svg>
         </div>
         <input type="text" id="inputNewTagName" class="tag-text-input" placeholder="Tambah tag baru... (contoh: #Skripsi)" autocomplete="off" required>
-        
+
+        <select id="selectTagTargetNote" style="max-width: 220px; border: 1px solid var(--color-border); border-radius: 8px; padding: 0.45rem 0.6rem; background: var(--color-surface); color: var(--color-text-primary); font-size: 0.84rem;" title="Pilih catatan yang akan dilabeli">
+            {% if user_notes %}
+                {% for n in user_notes %}
+                <option value="{{ n.idCatatan }}">{{ n.judulCatatan[:32] }}{% if n.judulCatatan|length > 32 %}...{% endif %}</option>
+                {% endfor %}
+            {% else %}
+                <option value="">Belum ada catatan</option>
+            {% endif %}
+        </select>
+
         <div class="tag-color-picker-wrap">
             <input type="color" id="inputNewTagColor" value="#7B3F4B" style="display: none;" onchange="updateTagColorPickerPreview(this.value)">
             <button type="button" class="tag-color-circle-btn" id="tagColorPickerBtn" onclick="document.getElementById('inputNewTagColor').click()" title="Pilih Warna Tag" style="background-color: #7B3F4B;"></button>
@@ -86,7 +96,7 @@
             <!-- Filter Tabs -->
             <div class="tags-filter-tabs">
                 <button type="button" class="btn-tag-tab active" id="tabTagAll" onclick="setTagsTabFilter('all', this)">Semua Tag ({{ total_tags }})</button>
-                <button type="button" class="btn-tag-tab" id="tabTagPopular" onclick="setTagsTabFilter('popular', this)">Populer (&gt;10)</button>
+                <button type="button" class="btn-tag-tab" id="tabTagPopular" onclick="setTagsTabFilter('popular', this)">Populer (&ge;3)</button>
                 <button type="button" class="btn-tag-tab" id="tabTagRare" onclick="setTagsTabFilter('rare', this)">Jarang Digunakan (&lt;3)</button>
             </div>
 
@@ -143,13 +153,9 @@
 
             <!-- Pagination Bar -->
             <div class="tags-pagination-row">
-                <span id="tagsPaginationInfo">Menampilkan 1 - 6 dari 18 tag terdaftar</span>
+                <span id="tagsPaginationInfo">Menampilkan {{ tags|length }} tag terdaftar di akun Anda (MySQL)</span>
                 <div class="pagination-controls-group">
-                    <button type="button" class="btn-pag-nav" onclick="changeTagsPage(1)">&ltrif; Sebelumnya</button>
-                    <a href="#" class="pag-page-num active" onclick="changeTagsPage(1); return false;">1</a>
-                    <a href="#" class="pag-page-num" onclick="changeTagsPage(2); return false;">2</a>
-                    <a href="#" class="pag-page-num" onclick="changeTagsPage(3); return false;">3</a>
-                    <button type="button" class="btn-pag-nav" onclick="changeTagsPage(2)">Berikutnya &rtrif;</button>
+                    <span class="pag-page-num active">1</span>
                 </div>
             </div>
         </div>
@@ -244,11 +250,9 @@
                 <label for="selectSourceTag" class="modal-form-label">TAG ASAL (AKAN DILEBUR)</label>
                 <div class="modal-select-wrapper">
                     <select id="selectSourceTag" class="modal-select-folder">
-                        <option value="#Algoritma">#Algoritma (15 catatan)</option>
-                        <option value="#Tugas_Akhir">#Tugas_Akhir (8 catatan)</option>
-                        <option value="#Referensi_Buku">#Referensi_Buku (4 catatan)</option>
-                        <option value="#Seminar_Proposal">#Seminar_Proposal (11 catatan)</option>
-                        <option value="#Sistem_Terdistribusi">#Sistem_Terdistribusi (6 catatan)</option>
+                        {% for tag in tags %}
+                        <option value="{{ tag.name }}">{{ tag.name }} ({{ tag.count }} catatan)</option>
+                        {% endfor %}
                     </select>
                     <span class="select-chevron-icon">▼</span>
                 </div>
@@ -258,10 +262,9 @@
                 <label for="selectTargetTag" class="modal-form-label">TAG TARGET (TUJUAN AKHIR)</label>
                 <div class="modal-select-wrapper">
                     <select id="selectTargetTag" class="modal-select-folder">
-                        <option value="#Machine_Learning">#Machine_Learning (19 catatan)</option>
-                        <option value="#Algoritma">#Algoritma (15 catatan)</option>
-                        <option value="#Tugas_Akhir">#Tugas_Akhir (8 catatan)</option>
-                        <option value="#Seminar_Proposal">#Seminar_Proposal (11 catatan)</option>
+                        {% for tag in tags %}
+                        <option value="{{ tag.name }}">{{ tag.name }} ({{ tag.count }} catatan)</option>
+                        {% endfor %}
                     </select>
                     <span class="select-chevron-icon">▼</span>
                 </div>

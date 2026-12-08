@@ -21,25 +21,31 @@ class Pengguna:
 
     # --- GETTER & OPERASI DATA ---
     def getIdPengguna(self) -> str:
-        pass
+        return self.__idPengguna
 
     def getNamaLengkap(self) -> str:
-        pass
+        return self.__namaLengkap
 
     def getEmail(self) -> str:
-        pass
+        return self.__email
 
     def getTipeAkun(self) -> str:
-        pass
+        return self.__tipeAkun
 
     def getPasswordHash(self) -> str:
-        pass
+        return self.__passwordHash
 
     def updateProfil(self, nama: str, email: str) -> None:
-        pass
+        self.__namaLengkap = nama
+        self.__email = email
 
     def updatePassword(self, hashBaru: str) -> None:
-        pass
+        self.__passwordHash = hashBaru
 
     def getDetailAkun(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idPengguna": self.__idPengguna,
+            "namaLengkap": self.__namaLengkap,
+            "email": self.__email,
+            "tipeAkun": self.__tipeAkun,
+        }

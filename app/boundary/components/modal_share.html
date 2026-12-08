@@ -11,7 +11,13 @@
         <!-- Header Modal -->
         <div class="modal-header-block" style="margin-bottom: 1.15rem;">
             <h2 id="modalShareNoteTitle" class="modal-title-serif">Bagikan Catatan</h2>
-            <p class="modal-subtitle" id="shareModalNoteSubtitle">Tugas Algoritma Pemrograman • Kuliah Semester 5</p>
+            <p class="modal-subtitle" id="shareModalNoteSubtitle">Pilih rekan teman untuk akses baca (Read-Only)</p>
+        </div>
+
+        <!-- Pilih Catatan (Tampil jika dibuka dari Halaman Komunitas) -->
+        <div class="modal-form-group" id="shareNoteSelectorWrap" style="display: none; margin-bottom: 0.9rem;">
+            <label for="shareSelectNoteDropdown" class="share-invite-label">Pilih Catatan yang Ingin Dibagikan</label>
+            <select id="shareSelectNoteDropdown" class="modal-select-folder" onchange="onShareTargetNoteChanged(this.value)" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary);"></select>
         </div>
 
         <!-- Info Box Read-Only Terkunci (Ref Gambar 11.1) -->
@@ -54,34 +60,12 @@
         <!-- Daftar Rekan yang Memiliki Akses -->
         <div class="share-members-section">
             <div class="share-members-header">
-                <span class="share-members-title" id="shareMembersCountTitle">REKAN YANG MEMILIKI AKSES (2)</span>
+                <span class="share-members-title" id="shareMembersCountTitle">REKAN YANG MEMILIKI AKSES (0)</span>
                 <span class="share-members-protect-label">Peran Terproteksi</span>
             </div>
 
             <div class="share-members-list" id="shareMembersContainer">
-                <!-- Member 1: Rizky Al Kahfi -->
-                <div class="share-member-card" id="shareMember-RK" data-username="@rizkyalkahfi">
-                    <div class="share-member-left">
-                        <div class="share-member-avatar-box" style="background-color: #F8EDED; color: #7B3F4B;">RK</div>
-                        <div class="share-member-info">
-                            <span class="share-member-name">Rizky Al Kahfi</span>
-                            <span class="share-member-role-mode">Mahasiswa Informatika • Hanya Lihat</span>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-revoke-share" onclick="revokeShareAccess('shareMember-RK', 'Rizky Al Kahfi')">Cabut Akses</button>
-                </div>
-
-                <!-- Member 2: Rafael Aditya -->
-                <div class="share-member-card" id="shareMember-RA" data-username="@rafael_aditya">
-                    <div class="share-member-left">
-                        <div class="share-member-avatar-box" style="background-color: #F0EAE1; color: #7A5E3F;">RA</div>
-                        <div class="share-member-info">
-                            <span class="share-member-name">Rafael Aditya</span>
-                            <span class="share-member-role-mode">Mahasiswa Informatika • Hanya Lihat</span>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-revoke-share" onclick="revokeShareAccess('shareMember-RA', 'Rafael Aditya')">Cabut Akses</button>
-                </div>
+                <div style="font-size: 0.85rem; color: var(--color-text-muted); padding: 0.5rem 0;">Belum ada rekan dengan akses catatan ini.</div>
             </div>
         </div>
 

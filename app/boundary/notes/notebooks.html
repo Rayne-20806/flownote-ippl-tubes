@@ -58,10 +58,15 @@
         </div>
     </div>
 
-    <!-- 4. Grid Kartu Folder Notebook (6 Folder + 1 Dashed Card) -->
+    <!-- 4. Grid Kartu Folder Notebook -->
+    {% if error_msg %}
+    <div style="background: #FDECEA; color: #9E3B4D; border: 1px solid #F5C2C7; padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.9rem;">
+        {{ error_msg }}
+    </div>
+    {% endif %}
     <div class="notebooks-grid" id="notebooksGridContainer">
         {% for f in folders %}
-        <div class="folder-card" data-slug="{{ f.slug }}" data-name="{{ f.nama }}" data-count="{{ f.total_catatan }}">
+        <div class="folder-card" data-id="{{ f.idNotebook }}" data-slug="{{ f.slug }}" data-name="{{ f.nama }}" data-count="{{ f.total_catatan }}">
             <!-- Baris Atas: Ikon Folder & Titik Tiga Aksi -->
             <div class="folder-card-top">
                 <div class="folder-icon-box">
@@ -70,19 +75,19 @@
                     </svg>
                 </div>
                 <div class="folder-dropdown-wrap">
-                    <button type="button" class="btn-folder-dots" onclick="toggleFolderMenu(event, '{{ f.slug }}')" aria-label="Menu folder {{ f.nama }}">
+                    <button type="button" class="btn-folder-dots" onclick="toggleFolderMenu(event, '{{ f.idNotebook }}')" aria-label="Menu folder {{ f.nama }}">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="1.5"></circle>
                             <circle cx="12" cy="5" r="1.5"></circle>
                             <circle cx="12" cy="19" r="1.5"></circle>
                         </svg>
                     </button>
-                    <div class="folder-menu-popup" id="menu-{{ f.slug }}">
-                        <button type="button" class="menu-action-btn" onclick="renameFolder('{{ f.slug }}', '{{ f.nama }}')">
+                    <div class="folder-menu-popup" id="menu-{{ f.idNotebook }}">
+                        <button type="button" class="menu-action-btn" onclick="renameFolder('{{ f.idNotebook }}', '{{ f.nama }}')">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             <span>Ganti Nama</span>
                         </button>
-                        <button type="button" class="menu-action-btn danger" onclick="deleteFolder('{{ f.slug }}', '{{ f.nama }}')">
+                        <button type="button" class="menu-action-btn danger" onclick="deleteFolder('{{ f.idNotebook }}', '{{ f.nama }}')">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                             <span>Hapus</span>
                         </button>

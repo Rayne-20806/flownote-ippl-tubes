@@ -18,28 +18,30 @@ class Konfigurasi:
 
     # --- GETTER & SETTER ---
     def getIdConfig(self) -> str:
-        pass
+        return self.__idConfig
 
     def getIdPengguna(self) -> str:
-        pass
+        return self.__idPengguna
 
     def getModeTema(self) -> str:
-        pass
+        return self.__modeTema
 
     def setModeTema(self, mode: str) -> None:
-        pass
+        self.__modeTema = "Dark" if str(mode).strip().lower() == "dark" else "Light"
 
     def getBahasa(self) -> str:
-        pass
+        return self.__bahasa
 
     def setBahasa(self, bahasa: str) -> None:
-        pass
+        self.__bahasa = bahasa
 
     def getAutoSaveAktif(self) -> bool:
-        pass
+        return self.__autoSaveAktif
 
     def setAutoSave(self, status: bool) -> None:
-        pass
+        self.__autoSaveAktif = bool(status)
 
     def resetKeDefault(self) -> None:
-        pass
+        self.__modeTema = "Light"
+        self.__bahasa = "Indonesia"
+        self.__autoSaveAktif = True

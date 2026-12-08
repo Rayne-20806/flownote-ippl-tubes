@@ -164,12 +164,17 @@
                     </div>
                     <div class="admin-banner-texts">
                         <span class="admin-banner-label">Pencadangan Sukses Terakhir</span>
-                        <span class="admin-banner-value" id="bannerLastBackupFilename">19 Oktober 2026 — flownote_backup.sql</span>
+                        <span class="admin-banner-value" id="bannerLastBackupFilename">{% if last_backup %}{{ last_backup.bannerDate }} — {{ last_backup.filename }}{% else %}Belum ada backup tercatat{% endif %}</span>
                     </div>
                 </div>
-                <div class="admin-badge-success">
-                    <span class="admin-badge-dot-green"></span>
-                    <span>Status: Berhasil</span>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="btn-admin-outline-burgundy" style="padding: 0.45rem 0.9rem; font-size: 0.82rem; width: auto;" onclick="handleOptimizeTables()">
+                        Optimalkan {{ stats.total_tables }} Tabel
+                    </button>
+                    <div class="admin-badge-success">
+                        <span class="admin-badge-dot-green"></span>
+                        <span>Status: Optimal ({{ stats.total_users }} User • {{ stats.total_notes }} Catatan)</span>
+                    </div>
                 </div>
             </section>
 
@@ -292,114 +297,58 @@
                         <h2>Riwayat Eksekusi Backup Server</h2>
                         <p>Log retensi 30 hari pencadangan otomatis & manual MySQL.</p>
                     </div>
-                    <span class="admin-count-pill" id="backupCountBadge">3 Berkas Tersedia</span>
+                    <span class="admin-count-pill" id="backupCountBadge">{{ backups|length }} Berkas Tersedia</span>
                 </div>
 
-                <!-- Tabel Riwayat Backup -->
+                <!-- Tabel Riwayat Backup (MySQL LogBackup) -->
                 <div class="admin-table-wrapper">
                     <table class="admin-db-table" aria-label="Tabel Riwayat Backup">
                         <thead>
                             <tr>
-                                <th style="width: 25%;">WAKTU</th>
-                                <th style="width: 35%;">NAMA FILE</th>
-                                <th style="width: 15%;">UKURAN</th>
-                                <th style="width: 15%;">STATUS</th>
-                                <th style="width: 10%; text-align: center;">AKSI</th>
+                                <th style="width: 24%;">WAKTU</th>
+                                <th style="width: 34%;">NAMA FILE</th>
+                                <th style="width: 14%;">UKURAN</th>
+                                <th style="width: 14%;">STATUS</th>
+                                <th style="width: 14%; text-align: center;">AKSI</th>
                             </tr>
                         </thead>
                         <tbody id="backupHistoryTableBody">
-                            <!-- Baris 1 -->
-                            <tr data-file="flownote_backup.sql">
-                                <td>19 Okt 2026, 23:00 WIB</td>
+                            {% for b in backups %}
+                            <tr id="backupRow-{{ b.idLog }}" data-id="{{ b.idLog }}" data-file="{{ b.filename }}">
+                                <td>{{ b.waktuFormatted }}</td>
                                 <td>
                                     <div class="admin-filename-cell">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                                             <polyline points="14 2 14 8 20 8"></polyline>
                                         </svg>
-                                        <span>flownote_backup.sql</span>
+                                        <span>{{ b.filename }}</span>
                                     </div>
                                 </td>
-                                <td>412.4 MB</td>
+                                <td>{{ b.sizeFormatted }}</td>
                                 <td>
                                     <span class="admin-badge-success">
                                         <span class="admin-badge-dot-green"></span>
-                                        <span>Berhasil</span>
+                                        <span>{% if b.statusSukses %}Berhasil{% else %}Gagal{% endif %}</span>
                                     </span>
                                 </td>
                                 <td style="text-align: center;">
-                                    <button type="button" class="btn-table-download" onclick="downloadBackupFile('flownote_backup.sql')" title="Unduh Berkas SQL">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                            <polyline points="7 10 12 15 17 10"></polyline>
-                                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                                        </svg>
-                                        <span>Unduh</span>
-                                    </button>
-                                </td>
-                            </tr>
-
-                            <!-- Baris 2 -->
-                            <tr data-file="flownote_backup_snapshot_1810.sql">
-                                <td>18 Okt 2026, 23:00 WIB</td>
-                                <td>
-                                    <div class="admin-filename-cell">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                            <polyline points="14 2 14 8 20 8"></polyline>
-                                        </svg>
-                                        <span>flownote_backup_snapshot_1810.sql</span>
+                                    <div style="display: inline-flex; gap: 0.35rem; align-items: center;">
+                                        <button type="button" class="btn-table-download" onclick="downloadBackupFile('{{ b.idLog }}')" title="Unduh Berkas SQL">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                <polyline points="7 10 12 15 17 10"></polyline>
+                                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                                            </svg>
+                                            <span>Unduh</span>
+                                        </button>
+                                        <button type="button" class="btn-table-download" style="color: var(--color-error);" onclick="deleteBackupLog('{{ b.idLog }}', '{{ b.filename }}')" title="Hapus Log Cadangan">
+                                            &times;
+                                        </button>
                                     </div>
                                 </td>
-                                <td>410.8 MB</td>
-                                <td>
-                                    <span class="admin-badge-success">
-                                        <span class="admin-badge-dot-green"></span>
-                                        <span>Berhasil</span>
-                                    </span>
-                                </td>
-                                <td style="text-align: center;">
-                                    <button type="button" class="btn-table-download" onclick="downloadBackupFile('flownote_backup_snapshot_1810.sql')" title="Unduh Berkas SQL">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                            <polyline points="7 10 12 15 17 10"></polyline>
-                                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                                        </svg>
-                                        <span>Unduh</span>
-                                    </button>
-                                </td>
                             </tr>
-
-                            <!-- Baris 3 -->
-                            <tr data-file="flownote_backup_snapshot_1710.sql">
-                                <td>17 Okt 2026, 23:00 WIB</td>
-                                <td>
-                                    <div class="admin-filename-cell">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                            <polyline points="14 2 14 8 20 8"></polyline>
-                                        </svg>
-                                        <span>flownote_backup_snapshot_1710.sql</span>
-                                    </div>
-                                </td>
-                                <td>408.2 MB</td>
-                                <td>
-                                    <span class="admin-badge-success">
-                                        <span class="admin-badge-dot-green"></span>
-                                        <span>Berhasil</span>
-                                    </span>
-                                </td>
-                                <td style="text-align: center;">
-                                    <button type="button" class="btn-table-download" onclick="downloadBackupFile('flownote_backup_snapshot_1710.sql')" title="Unduh Berkas SQL">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                            <polyline points="7 10 12 15 17 10"></polyline>
-                                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                                        </svg>
-                                        <span>Unduh</span>
-                                    </button>
-                                </td>
-                            </tr>
+                            {% endfor %}
                         </tbody>
                     </table>
                 </div>

@@ -21,25 +21,33 @@ class Voucher:
 
     # --- GETTER & SETTER ---
     def getIdVoucher(self) -> str:
-        pass
+        return self.__idVoucher
 
     def getKodeVoucher(self) -> str:
-        pass
+        return self.__kodeVoucher
 
     def getPersentaseDiskon(self) -> float:
-        pass
+        return self.__persentaseDiskon
 
     def getTglKadaluarsa(self) -> date:
-        pass
+        return self.__tglKadaluarsa
 
     def getIsAktif(self) -> bool:
-        pass
+        return self.__isAktif
 
     def hitungPotonganHarga(self, totalBelanja: float) -> float:
-        pass
+        if not self.getIsAktif() or self.cekKadaluarsa():
+            return 0.0
+        return round(float(totalBelanja) * (float(self.__persentaseDiskon) / 100.0), 2)
 
     def cekKadaluarsa(self) -> bool:
-        pass
+        from datetime import datetime
+        exp = self.__tglKadaluarsa
+        if isinstance(exp, datetime):
+            return exp < datetime.now()
+        if isinstance(exp, date):
+            return exp < datetime.now().date()
+        return True
 
     def setStatusAktif(self, status: bool) -> None:
-        pass
+        self.__isAktif = bool(status)

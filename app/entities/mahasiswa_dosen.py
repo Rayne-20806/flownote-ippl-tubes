@@ -21,13 +21,13 @@ class MahasiswaDosen(Pengguna):
 
     # --- GETTER & SETTER ---
     def getNomorInduk(self) -> str:
-        pass
+        return self.__nomorInduk
 
     def getProdi(self) -> str:
-        pass
+        return self.__prodi
 
     def setProdi(self, prodiBaru: str) -> None:
-        pass
+        self.__prodi = prodiBaru
 
     # --- BOUNDARY INTERACTION METHODS (Sesuai Class Diagram) ---
     def buatCatatanBaru(self) -> None:

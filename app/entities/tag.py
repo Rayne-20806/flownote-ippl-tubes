@@ -16,19 +16,23 @@ class Tag:
 
     # --- GETTER & SETTER ---
     def getIdTag(self) -> str:
-        pass
+        return self.__idTag
 
     def getNamaTag(self) -> str:
-        pass
+        return self.__namaTag
 
     def setNamaTag(self, nama: str) -> None:
-        pass
+        self.__namaTag = nama
 
     def getWarnaLabel(self) -> str:
-        pass
+        return self.__warnaLabel
 
     def setWarnaLabel(self, kodeHex: str) -> None:
-        pass
+        self.__warnaLabel = kodeHex
 
     def getDetailTag(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idTag": self.__idTag,
+            "namaTag": self.__namaTag,
+            "warnaLabel": self.__warnaLabel,
+        }

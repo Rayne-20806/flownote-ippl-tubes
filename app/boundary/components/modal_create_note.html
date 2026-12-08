@@ -20,12 +20,13 @@
                 <label for="selectNoteNotebook" class="modal-form-label">LOKASI NOTEBOOK</label>
                 <div class="modal-select-wrapper">
                     <select id="selectNoteNotebook" class="modal-select-folder">
-                        <option value="kuliah" selected>📁 Kuliah</option>
-                        <option value="tugas">📁 Tugas</option>
-                        <option value="project">📁 Project</option>
-                        <option value="pribadi">📁 Pribadi</option>
-                        <option value="riset-skripsi">📁 Riset Skripsi</option>
-                        <option value="organisasi-kampus">📁 Organisasi Kampus</option>
+                        {% if sidebar_notebooks %}
+                            {% for nb in sidebar_notebooks %}
+                            <option value="{{ nb.idNotebook }}" data-slug="{{ nb.slug }}" {% if loop.first %}selected{% endif %}>📁 {{ nb.NamaNotebook }}</option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="">-- Otomatis Buat Notebook Kuliah --</option>
+                        {% endif %}
                     </select>
                     <span class="select-chevron-icon">▼</span>
                 </div>
@@ -42,7 +43,7 @@
             <div class="modal-form-group">
                 <div class="template-header-row">
                     <span class="template-section-label">Gunakan Template (Opsional)</span>
-                    <span class="template-count-badge">2 Tersedia</span>
+                    <span class="template-count-badge">{{ owned_templates|length }} Tersedia</span>
                 </div>
 
                 <div class="template-cards-grid">
@@ -65,37 +66,22 @@
                         </div>
                     </div>
 
-                    <!-- Template 2: Ultimate Student Planner -->
-                    <div class="template-choice-card" data-template-id="academic" onclick="selectNoteTemplate('academic', this)">
-                        <div class="template-card-badge-top">ACADEMIC</div>
+                    {% for tpl in owned_templates %}
+                    <div class="template-choice-card" data-template-id="{{ tpl.idProduk }}" onclick="selectNoteTemplate('{{ tpl.idProduk }}', this)">
+                        <div class="template-card-badge-top">TEMPLATE STORE</div>
                         <div class="template-preview-box template-preview-planner">
                             <div class="mini-preview-art planner-art">
-                                <span class="mini-art-title">ACADEMIC 2026</span>
-                                <span class="mini-art-sub">PLANNER</span>
+                                <span class="mini-art-title">{{ tpl.namaProduk[:16] }}</span>
+                                <span class="mini-art-sub">SIAP PAKAI</span>
                             </div>
                         </div>
-                        <div class="template-card-name">Ultimate Student...</div>
+                        <div class="template-card-name" title="{{ tpl.namaProduk }}">{{ tpl.namaProduk[:20] }}{% if tpl.namaProduk|length > 20 %}...{% endif %}</div>
                         <div class="template-card-footer">
-                            <span class="template-format">PDF & Note</span>
+                            <span class="template-format">Struktur Akademik</span>
                             <span class="template-pill owned">Dimiliki</span>
                         </div>
                     </div>
-
-                    <!-- Template 3: Minimalist Thesis Tracker -->
-                    <div class="template-choice-card" data-template-id="thesis" onclick="selectNoteTemplate('thesis', this)">
-                        <div class="template-card-badge-top">RISET & SKRIPSI</div>
-                        <div class="template-preview-box template-preview-thesis">
-                            <div class="mini-preview-art thesis-art">
-                                <span class="mini-art-title">THESIS TRACKER</span>
-                                <span class="mini-art-sub">v2.4 • 78% Selesai</span>
-                            </div>
-                        </div>
-                        <div class="template-card-name">Minimalist Thesis...</div>
-                        <div class="template-card-footer">
-                            <span class="template-format">Bab I - V & Sitasi</span>
-                            <span class="template-pill owned">Dimiliki</span>
-                        </div>
-                    </div>
+                    {% endfor %}
                 </div>
 
                 <!-- Tautan ke Digital Store -->

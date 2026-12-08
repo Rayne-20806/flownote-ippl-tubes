@@ -72,6 +72,15 @@ function initGlobalTopbarSearch() {
 /* ==============================================================================
    1. POPOVER NOTIFIKASI
    ============================================================================== */
+function escapeNotifHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function toggleNotificationsPopover(e) {
     if (e) {
         e.preventDefault();
@@ -86,9 +95,136 @@ function toggleNotificationsPopover(e) {
     if (popover.style.display === 'none' || popover.style.display === '') {
         popover.style.display = 'block';
         popover.setAttribute('aria-hidden', 'false');
+        fetchAndRenderNotifications();
     } else {
         closeNotificationsPopover();
     }
+}
+
+async function fetchAndRenderNotifications() {
+    const container = document.getElementById('notifItemsContainer');
+    if (!container) return;
+
+    try {
+        const res = await fetch('/api/notifications', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!json.success || !json.data) return;
+
+        const items = json.data.notifications || [];
+        renderNotificationItems(items);
+    } catch (_) {
+        // Pertahankan render SSR jika terjadi gangguan jaringan sementara
+    }
+}
+
+function renderNotificationItems(items) {
+    const container = document.getElementById('notifItemsContainer');
+    if (!container) return;
+
+    const existingRows = container.querySelectorAll('.notif-item-row');
+    existingRows.forEach(r => r.remove());
+
+    const emptyState = document.getElementById('notifEmptyState');
+
+    items.forEach(notif => {
+        const article = document.createElement('article');
+        article.className = 'notif-item-row' + (notif.is_unread ? ' unread' : '');
+        article.setAttribute('data-category', notif.category || 'store');
+        article.setAttribute('data-id', notif.id || '');
+        article.setAttribute('onclick', 'markSingleNotifAsRead(this, event)');
+
+        const cat = notif.category || 'store';
+        let iconHtml = '';
+        let bodyHtml = '';
+
+        if (cat === 'pertemanan') {
+            iconHtml = `<div class="notif-avatar-circle">${escapeNotifHtml(notif.sender_initials || 'FN')}</div>`;
+            const safeFid = escapeNotifHtml(notif.idPertemanan || '');
+            const safeSender = escapeNotifHtml(notif.sender_name || notif.title || 'Pengguna');
+            bodyHtml = `
+                <p class="notif-text"><strong>${escapeNotifHtml(notif.title)}</strong> ${escapeNotifHtml(notif.message)}</p>
+                <span class="notif-meta-sub">${escapeNotifHtml(notif.meta)}</span>
+                <div class="notif-action-btn-row">
+                    <button type="button" class="btn-notif-accept" data-fid="${safeFid}" data-sender="${safeSender}" onclick="acceptFriendRequestNotif(event, this)">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        <span>Terima</span>
+                    </button>
+                    <button type="button" class="btn-notif-decline" data-fid="${safeFid}" onclick="declineFriendRequestNotif(event, this)">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        <span>Tolak</span>
+                    </button>
+                </div>
+            `;
+        } else if (cat === 'jadwal') {
+            iconHtml = `
+                <div class="notif-icon-frame">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                </div>`;
+            bodyHtml = `
+                <p class="notif-text"><strong>${escapeNotifHtml(notif.title)}</strong> &mdash; ${escapeNotifHtml(notif.message)}</p>
+                <span class="notif-meta-sub">${escapeNotifHtml(notif.meta)}</span>
+                <a href="${escapeNotifHtml(notif.link || '/calendar')}" class="btn-notif-link" onclick="event.stopPropagation();">Buka Kalender &rarr;</a>
+            `;
+        } else if (cat === 'catatan') {
+            iconHtml = `
+                <div class="notif-icon-frame">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                </div>`;
+            bodyHtml = `
+                <p class="notif-text"><strong>${escapeNotifHtml(notif.title)}</strong> ${escapeNotifHtml(notif.message)} <span class="notif-readonly-pill">(${escapeNotifHtml(notif.hak_akses || 'Read-Only')})</span></p>
+                <span class="notif-meta-sub">${escapeNotifHtml(notif.meta)}</span>
+                <a href="${escapeNotifHtml(notif.link || '/notes')}" class="btn-notif-link" onclick="event.stopPropagation();">Buka Catatan &rarr;</a>
+            `;
+        } else {
+            iconHtml = `
+                <div class="notif-icon-frame">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                        <line x1="1" y1="10" x2="23" y2="10"></line>
+                    </svg>
+                </div>`;
+            bodyHtml = `
+                <p class="notif-text"><strong>${escapeNotifHtml(notif.title)}</strong> &mdash; ${escapeNotifHtml(notif.message)}</p>
+                <span class="notif-meta-sub">${escapeNotifHtml(notif.meta)}</span>
+                <a href="${escapeNotifHtml(notif.link || '/store/receipt')}" class="btn-notif-link" onclick="event.stopPropagation();">Lihat E-Receipt</a>
+            `;
+        }
+
+        article.innerHTML = `
+            <div class="notif-item-left">
+                ${iconHtml}
+                <div class="notif-content-wrap">${bodyHtml}</div>
+            </div>
+            ${notif.is_unread ? '<span class="notif-unread-dot" title="Belum dibaca"></span>' : ''}
+        `;
+
+        if (emptyState) {
+            container.insertBefore(article, emptyState);
+        } else {
+            container.appendChild(article);
+        }
+    });
+
+    const tabAllBtn = document.querySelector('.btn-notif-tab[data-filter="all"]');
+    if (tabAllBtn) {
+        tabAllBtn.textContent = `Semua (${items.length})`;
+    }
+
+    updateUnreadCounterDisplay();
+    const activeTab = document.querySelector('.btn-notif-tab.active');
+    const activeFilter = activeTab ? activeTab.getAttribute('data-filter') : 'all';
+    filterNotifTab(activeFilter, activeTab);
 }
 
 function closeNotificationsPopover() {
@@ -208,6 +344,19 @@ function filterNotifTab(filterType, buttonEl) {
     }
 }
 
+async function persistNotificationsRead(payload) {
+    try {
+        await fetch('/api/notifications/read', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(payload),
+        });
+    } catch (_) {
+        // Abaikan error jaringan latar belakang
+    }
+}
+
 function markAllNotificationsAsRead() {
     const unreadRows = document.querySelectorAll('.notif-item-row.unread');
     unreadRows.forEach(row => {
@@ -217,6 +366,7 @@ function markAllNotificationsAsRead() {
     });
 
     updateUnreadCounterDisplay();
+    persistNotificationsRead({ all: true });
     showFlowToast('Semua notifikasi telah ditandai dibaca.');
 }
 
@@ -228,56 +378,103 @@ function markSingleNotifAsRead(rowEl, e) {
     if (dot) dot.remove();
 
     updateUnreadCounterDisplay();
+    const nid = rowEl.getAttribute('data-id');
+    if (nid) {
+        persistNotificationsRead({ ids: [nid] });
+    }
 }
 
-function acceptFriendRequestNotif(e, btn) {
+async function acceptFriendRequestNotif(e, btn, friendshipId, senderName) {
     if (e) {
         e.preventDefault();
         e.stopPropagation();
     }
-
-    const actionRow = document.getElementById('friendRequestActions');
-    if (actionRow) {
-        actionRow.innerHTML = '<span class="notif-badge-result accepted"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Permintaan Diterima</span>';
-    }
+    const fid = friendshipId || (btn && btn.getAttribute('data-fid')) || '';
+    const sender = senderName || (btn && btn.getAttribute('data-sender')) || 'pengguna';
+    if (!fid) return;
 
     const row = btn ? btn.closest('.notif-item-row') : null;
-    if (row && row.classList.contains('unread')) {
-        row.classList.remove('unread');
-        const dot = row.querySelector('.notif-unread-dot');
-        if (dot) dot.remove();
-        updateUnreadCounterDisplay();
-    }
+    const actionRow = row ? row.querySelector('.notif-action-btn-row') : null;
 
-    showFlowToast('Permintaan pertemanan dari Dwi Rahayu berhasil diterima.');
+    try {
+        const res = await fetch(`/api/friends/${encodeURIComponent(fid)}/respond`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ terima: true, action: 'accept' }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            showFlowToast(data.message || 'Gagal menerima permintaan pertemanan.');
+            return;
+        }
+
+        if (actionRow) {
+            actionRow.innerHTML = '<span class="notif-badge-result accepted"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Permintaan Diterima</span>';
+        }
+        if (row && row.classList.contains('unread')) {
+            row.classList.remove('unread');
+            const dot = row.querySelector('.notif-unread-dot');
+            if (dot) dot.remove();
+            updateUnreadCounterDisplay();
+        }
+        if (typeof fetchAllCommunityData === 'function') {
+            fetchAllCommunityData();
+        }
+        showFlowToast(data.message || `Permintaan pertemanan dari ${sender} berhasil diterima.`);
+    } catch (_) {
+        showFlowToast('Koneksi terganggu saat memproses permintaan pertemanan.');
+    }
 }
 
-function declineFriendRequestNotif(e, btn) {
+async function declineFriendRequestNotif(e, btn, friendshipId) {
     if (e) {
         e.preventDefault();
         e.stopPropagation();
     }
-
-    const actionRow = document.getElementById('friendRequestActions');
-    if (actionRow) {
-        actionRow.innerHTML = '<span class="notif-badge-result declined"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Permintaan Ditolak</span>';
-    }
+    const fid = friendshipId || (btn && btn.getAttribute('data-fid')) || '';
+    if (!fid) return;
 
     const row = btn ? btn.closest('.notif-item-row') : null;
-    if (row && row.classList.contains('unread')) {
-        row.classList.remove('unread');
-        const dot = row.querySelector('.notif-unread-dot');
-        if (dot) dot.remove();
-        updateUnreadCounterDisplay();
-    }
+    const actionRow = row ? row.querySelector('.notif-action-btn-row') : null;
 
-    showFlowToast('Permintaan pertemanan ditolak.');
+    try {
+        const res = await fetch(`/api/friends/${encodeURIComponent(fid)}/respond`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ terima: false, action: 'decline' }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            showFlowToast(data.message || 'Gagal menolak permintaan pertemanan.');
+            return;
+        }
+
+        if (actionRow) {
+            actionRow.innerHTML = '<span class="notif-badge-result declined"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Permintaan Ditolak</span>';
+        }
+        if (row && row.classList.contains('unread')) {
+            row.classList.remove('unread');
+            const dot = row.querySelector('.notif-unread-dot');
+            if (dot) dot.remove();
+            updateUnreadCounterDisplay();
+        }
+        if (typeof fetchAllCommunityData === 'function') {
+            fetchAllCommunityData();
+        }
+        showFlowToast(data.message || 'Permintaan pertemanan ditolak.');
+    } catch (_) {
+        showFlowToast('Koneksi terganggu saat menolak permintaan pertemanan.');
+    }
 }
 
 function updateUnreadCounterDisplay() {
+    const allRowsCount = document.querySelectorAll('.notif-item-row').length;
     const unreadCount = document.querySelectorAll('.notif-item-row.unread').length;
     const headerCounter = document.getElementById('notifUnreadBadgeCounter');
     const topbarBadge = document.getElementById('topbarNotifBadge');
+    const tabAllBtn = document.querySelector('.btn-notif-tab[data-filter="all"]');
     const tabUnreadBtn = document.querySelector('.btn-notif-tab[data-filter="unread"]');
 
     if (headerCounter) {
@@ -293,6 +490,9 @@ function updateUnreadCounterDisplay() {
         }
     }
 
+    if (tabAllBtn) {
+        tabAllBtn.textContent = `Semua (${allRowsCount})`;
+    }
     if (tabUnreadBtn) {
         tabUnreadBtn.textContent = `Belum Dibaca (${unreadCount})`;
     }

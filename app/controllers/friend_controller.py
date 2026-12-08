@@ -1,126 +1,382 @@
 # ==============================================================================
 # FlowNote v2.0 - Friend & Community Controller (UC-12)
-# Manajemen Relasi Pertemanan Akademik, Permintaan Masuk, & Kolaborasi Riset
-# Ref Desain: Gambar 10.1 (Figma & SKPL Bab 4.1)
+# Manajemen Relasi Pertemanan Akademik, Permintaan Masuk, & Kolaborasi (MySQL)
 # ==============================================================================
 
-from typing import List, Dict, Any, Optional
-from flask import Blueprint, render_template, request, session, redirect, url_for, jsonify
+from typing import List, Dict, Any, Tuple
+from flask import Blueprint, render_template, request, redirect, url_for
+from database.connection import get_db_connection
+from app.utils.helpers import api_response, generate_id, get_current_user, get_current_user_id
+from app.utils.db_services import compute_initials, format_relative_id
+from app.entities.pertemanan import Pertemanan
 
-friend_bp = Blueprint('friend', __name__)
+friend_bp = Blueprint("friend", __name__)
+
 
 class FriendController:
     """
     Controller untuk menangani use case UC-12: Manajemen Relasi Pertemanan Antar Pengguna.
-    Mempertahankan baseline arsitektur kelas dari artefak Tugas Pekan 6.
     """
+
     def __init__(self) -> None:
         pass
 
-    def kirimPermintaan(self, idPengirim: str, idPenerima: str) -> bool:
-        """Mengirimkan permintaan pertemanan ke pengguna lain."""
-        pass
+    def kirimPermintaan(self, idPengirim: str, identifier: str) -> Tuple[bool, str, Any]:
+        """Mengirimkan permintaan pertemanan ke pengguna lain (cari via idPengguna, email, atau nama)."""
+        q = str(identifier or "").strip().lstrip("@")
+        if not q:
+            return False, "Masukkan NIM/ID, email, atau nama pengguna tujuan.", None
 
-    def responPermintaan(self, idPertemanan: str, terima: bool) -> bool:
-        """Menerima atau menolak permintaan pertemanan."""
-        pass
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT idPengguna, namaLengkap, email, tipeAkun
+                    FROM Pengguna
+                    WHERE (idPengguna = %s OR LOWER(email) = LOWER(%s) OR LOWER(namaLengkap) = LOWER(%s)
+                           OR LOWER(SUBSTRING_INDEX(email, '@', 1)) = LOWER(%s))
+                      AND LOWER(tipeAkun) <> 'admin'
+                    LIMIT 1;
+                    """,
+                    (q, q, q, q),
+                )
+                target = cursor.fetchone()
+                if not target:
+                    return False, f"Pengguna '{identifier}' tidak ditemukan di sistem FlowNote.", None
 
-    def hapusPertemanan(self, idPertemanan: str) -> bool:
-        """Menghapus hubungan pertemanan."""
-        pass
+                target_id = target["idPengguna"]
+                if target_id == idPengirim:
+                    return False, "Anda tidak dapat mengirim permintaan pertemanan ke diri sendiri.", None
+
+                cursor.execute(
+                    """
+                    SELECT idPertemanan, status, idPengirim
+                    FROM Pertemanan
+                    WHERE (idPengirim = %s AND idPenerima = %s)
+                       OR (idPengirim = %s AND idPenerima = %s)
+                    LIMIT 1;
+                    """,
+                    (idPengirim, target_id, target_id, idPengirim),
+                )
+                existing = cursor.fetchone()
+                if existing:
+                    st = str(existing["status"] or "").lower()
+                    if st in ("diterima", "accepted"):
+                        return False, f"{target['namaLengkap']} sudah berada di daftar teman Anda.", None
+                    return False, f"Permintaan pertemanan dengan {target['namaLengkap']} masih berstatus Pending.", None
+
+                new_id = generate_id("FRD", 8)
+                entity = Pertemanan(new_id, idPengirim, target_id, "Pending")
+                cursor.execute(
+                    """
+                    INSERT INTO Pertemanan (idPertemanan, idPengirim, idPenerima, status)
+                    VALUES (%s, %s, %s, %s);
+                    """,
+                    (entity.getIdPertemanan(), entity.getIdPengirim(), entity.getIdPenerima(), entity.getStatusPertemanan()),
+                )
+            return True, f"Permintaan pertemanan dikirim ke {target['namaLengkap']}.", {
+                "idPertemanan": new_id,
+                "target": target,
+            }
+        except Exception as exc:
+            print(f"[FriendController.kirimPermintaan] Error: {exc}")
+            return False, "Gagal mengirim permintaan pertemanan.", None
+        finally:
+            if conn:
+                conn.close()
+
+    def responPermintaan(self, idPertemanan: str, idPengguna: str, terima: bool) -> Tuple[bool, str]:
+        """Menerima atau menolak permintaan pertemanan yang masuk ke idPengguna."""
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT pr.idPertemanan, pr.idPengirim, pr.status, p.namaLengkap
+                    FROM Pertemanan pr
+                    JOIN Pengguna p ON pr.idPengirim = p.idPengguna
+                    WHERE pr.idPertemanan = %s AND pr.idPenerima = %s AND pr.status = 'Pending'
+                    LIMIT 1;
+                    """,
+                    (idPertemanan, idPengguna),
+                )
+                row = cursor.fetchone()
+                if not row:
+                    return False, "Permintaan pertemanan tidak ditemukan."
+
+                if terima:
+                    cursor.execute(
+                        "UPDATE Pertemanan SET status = 'Diterima' WHERE idPertemanan = %s;",
+                        (idPertemanan,),
+                    )
+                    return True, f"Anda kini berteman dengan {row['namaLengkap']}."
+                else:
+                    cursor.execute("DELETE FROM Pertemanan WHERE idPertemanan = %s;", (idPertemanan,))
+                    return True, f"Permintaan pertemanan dari {row['namaLengkap']} ditolak."
+        except Exception as exc:
+            print(f"[FriendController.responPermintaan] Error: {exc}")
+            return False, "Gagal memproses respon pertemanan."
+        finally:
+            if conn:
+                conn.close()
+
+    def hapusPertemanan(self, idPertemanan: str, idPengguna: str) -> Tuple[bool, str]:
+        """Menghapus relasi pertemanan milik idPengguna."""
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    DELETE FROM Pertemanan
+                    WHERE idPertemanan = %s AND (idPengirim = %s OR idPenerima = %s);
+                    """,
+                    (idPertemanan, idPengguna, idPengguna),
+                )
+                if cursor.rowcount == 0:
+                    return False, "Relasi pertemanan tidak ditemukan."
+            return True, "Relasi pertemanan dihapus."
+        except Exception as exc:
+            print(f"[FriendController.hapusPertemanan] Error: {exc}")
+            return False, "Gagal menghapus teman."
+        finally:
+            if conn:
+                conn.close()
 
     def getDaftarTeman(self, idPengguna: str) -> List[Dict[str, Any]]:
-        """Mengambil daftar teman aktif pengguna."""
-        pass
+        """Mengambil daftar teman aktif (status Diterima) milik idPengguna."""
+        conn = None
+        friends: List[Dict[str, Any]] = []
+        palettes = [
+            ("#F5EBEB", "#7B3F4B"),
+            ("#EFECE8", "#4A3E42"),
+            ("#F0EAE1", "#7A5E3F"),
+            ("#EDF2F7", "#2B6CB0"),
+        ]
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT pr.idPertemanan,
+                           p.idPengguna AS friend_id,
+                           p.namaLengkap,
+                           p.email,
+                           p.tipeAkun,
+                           COALESCE(md.prodi, p.tipeAkun) AS prodi
+                    FROM Pertemanan pr
+                    JOIN Pengguna p
+                      ON p.idPengguna = CASE
+                           WHEN pr.idPengirim = %s THEN pr.idPenerima
+                           ELSE pr.idPengirim
+                         END
+                    LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
+                    WHERE (pr.idPengirim = %s OR pr.idPenerima = %s)
+                      AND LOWER(pr.status) IN ('diterima', 'accepted')
+                    ORDER BY p.namaLengkap ASC;
+                    """,
+                    (idPengguna, idPengguna, idPengguna),
+                )
+                for idx, r in enumerate(cursor.fetchall()):
+                    bg, fg = palettes[idx % len(palettes)]
+                    friends.append({
+                        "id": r["idPertemanan"],
+                        "idPertemanan": r["idPertemanan"],
+                        "friend_id": r["friend_id"],
+                        "name": r["namaLengkap"],
+                        "username": "@" + r["email"].split("@")[0],
+                        "email": r["email"],
+                        "initials": compute_initials(r["namaLengkap"]),
+                        "role": f"{r['tipeAkun']} {r['prodi']}",
+                        "status": "Teman Terhubung",
+                        "is_online": True,
+                        "avatar_bg": bg,
+                        "avatar_color": fg,
+                    })
+            return friends
+        except Exception as exc:
+            print(f"[FriendController.getDaftarTeman] Error: {exc}")
+            return []
+        finally:
+            if conn:
+                conn.close()
 
     def getPermintaanMasuk(self, idPengguna: str) -> List[Dict[str, Any]]:
-        """Mengambil daftar permintaan pertemanan yang menunggu persetujuan."""
-        pass
+        """Mengambil daftar permintaan pertemanan berstatus Pending yang ditujukan ke idPengguna."""
+        conn = None
+        reqs: List[Dict[str, Any]] = []
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT pr.idPertemanan, p.idPengguna, p.namaLengkap, p.email, p.tipeAkun,
+                           COALESCE(md.prodi, 'Teknik Informatika') AS prodi
+                    FROM Pertemanan pr
+                    JOIN Pengguna p ON pr.idPengirim = p.idPengguna
+                    LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
+                    WHERE pr.idPenerima = %s AND LOWER(pr.status) = 'pending'
+                    ORDER BY pr.idPertemanan DESC;
+                    """,
+                    (idPengguna,),
+                )
+                for r in cursor.fetchall():
+                    reqs.append({
+                        "id": r["idPertemanan"],
+                        "idPertemanan": r["idPertemanan"],
+                        "idPengirim": r["idPengguna"],
+                        "name": r["namaLengkap"],
+                        "username": "@" + r["email"].split("@")[0],
+                        "email": r["email"],
+                        "initials": compute_initials(r["namaLengkap"]),
+                        "prodi": r["prodi"],
+                        "semester_lab": f"{r['tipeAkun']} • Terverifikasi Kampus",
+                        "time": "Menunggu Konfirmasi",
+                    })
+            return reqs
+        except Exception as exc:
+            print(f"[FriendController.getPermintaanMasuk] Error: {exc}")
+            return []
+        finally:
+            if conn:
+                conn.close()
+
+    def cariPengguna(self, idPengguna: str, query: str) -> List[Dict[str, Any]]:
+        """Mencari calon teman di tabel Pengguna selain diri sendiri & Admin."""
+        q = str(query or "").strip()
+        like = f"%{q}%"
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT p.idPengguna, p.namaLengkap, p.email, p.tipeAkun, COALESCE(md.prodi, '') AS prodi
+                    FROM Pengguna p
+                    LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
+                    WHERE p.idPengguna <> %s
+                      AND LOWER(p.tipeAkun) <> 'admin'
+                      AND (p.namaLengkap LIKE %s OR p.email LIKE %s OR p.idPengguna LIKE %s)
+                    ORDER BY p.namaLengkap ASC
+                    LIMIT 10;
+                    """,
+                    (idPengguna, like, like, like),
+                )
+                return cursor.fetchall()
+        except Exception as exc:
+            print(f"[FriendController.cariPengguna] Error: {exc}")
+            return []
+        finally:
+            if conn:
+                conn.close()
 
 
-# ==============================================================================
-# DATA DUMMY CLIENT-SIDE (STANDAR REF GAMBAR 10.1 SKPL)
-# ==============================================================================
+friend_controller = FriendController()
 
-PENDING_REQUESTS_DUMMY: List[Dict[str, Any]] = [
-    {
-        "id": "REQ-001",
-        "name": "Dwi Rahayu",
-        "username": "@dwirhy",
-        "initials": "DR",
-        "prodi": "Teknik Informatika",
-        "semester_lab": "Semester 6 • Lab Komputasi Awan",
-        "time": "Hari ini"
-    }
-]
-
-FRIENDS_LIST_DUMMY: List[Dict[str, Any]] = [
-    {
-        "id": "FR-001",
-        "name": "Rizky Al Kahfi",
-        "username": "@rizkyalkahfi",
-        "initials": "RK",
-        "role": "Mahasiswa Informatika",
-        "status": "Online",
-        "is_online": True,
-        "avatar_bg": "#F5EBEB",
-        "avatar_color": "#7B3F4B"
-    },
-    {
-        "id": "FR-002",
-        "name": "Hafidh Nuruddin",
-        "username": "@hafidh_n",
-        "initials": "HN",
-        "role": "Mahasiswa Informatika",
-        "status": "Aktif 1 jam lalu",
-        "is_online": False,
-        "avatar_bg": "#EFECE8",
-        "avatar_color": "#4A3E42"
-    },
-    {
-        "id": "FR-003",
-        "name": "Rafael Aditya Nugroho",
-        "username": "@rafael_aditya",
-        "initials": "RA",
-        "role": "Mahasiswa Informatika",
-        "status": "Aktif 1 jam lalu",
-        "is_online": False,
-        "avatar_bg": "#F0EAE1",
-        "avatar_color": "#7A5E3F"
-    }
-]
-
-COMMUNITY_STATS_DUMMY = {
-    "shared_notes": 14,
-    "active_labs": 3,
-    "shared_access": 2
-}
-
-
-# ==============================================================================
-# AUTENTIKASI AKSES & SESI PENGGUNA (DEFENSIVE ACCESS CONTROL)
-# ==============================================================================
 
 @friend_bp.before_request
 def require_login():
-    """
-    Memastikan seluruh rute modul Komunitas hanya dapat diakses
-    oleh pengguna yang memiliki sesi aktif ('user' in session).
-    """
-    if 'user' not in session:
-        return redirect(url_for('auth.login'))
+    """Memastikan seluruh rute modul Komunitas hanya diakses pengguna aktif."""
+    if not get_current_user():
+        if request.path.startswith("/api/"):
+            return api_response(False, "Sesi login diperlukan.", status_code=401)
+        return redirect(url_for("auth.login"))
 
 
-# ==============================================================================
-# ROUTE FLASK (BOUNDARY DISPATCHER)
-# ==============================================================================
-
-@friend_bp.route('/community', methods=['GET'])
+@friend_bp.route("/community", methods=["GET"])
 def community_page():
-    """Menampilkan halaman utama Komunitas & Teman (UC-12)."""
+    """Menampilkan halaman Komunitas, Daftar Teman, & Catatan Dibagikan (UC-12 & UC-13)."""
+    from app.controllers.share_notes_controller import share_controller
+
+    user_id = get_current_user_id()
+    pending_requests = friend_controller.getPermintaanMasuk(user_id)
+    friends = friend_controller.getDaftarTeman(user_id)
+    shared_with_me = share_controller.getCatatanDibagikanKeSaya(user_id)
+    stats = share_controller.getStatistikKolaborasi(user_id)
+
+    conn = None
+    user_notes: List[Dict[str, Any]] = []
+    try:
+        conn = get_db_connection()
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT idCatatan, judulCatatan FROM Catatan WHERE idPengguna = %s ORDER BY tglDiubah DESC LIMIT 20;",
+                (user_id,),
+            )
+            user_notes = cursor.fetchall()
+    finally:
+        if conn:
+            conn.close()
+
     return render_template(
-        'community/friends.html',
-        pending_requests=PENDING_REQUESTS_DUMMY,
-        friends=FRIENDS_LIST_DUMMY,
-        stats=COMMUNITY_STATS_DUMMY
+        "community/friends.html",
+        pending_requests=pending_requests,
+        friends=friends,
+        shared_with_me=shared_with_me,
+        user_notes=user_notes,
+        stats=stats,
     )
+
+
+@friend_bp.route("/api/friends", methods=["GET"])
+def api_friends_overview():
+    """JSON daftar teman & permintaan masuk user login."""
+    user_id = get_current_user_id()
+    return api_response(
+        True,
+        "Data komunitas diambil.",
+        {
+            "friends": friend_controller.getDaftarTeman(user_id),
+            "pending_requests": friend_controller.getPermintaanMasuk(user_id),
+        },
+    )
+
+
+@friend_bp.route("/api/users/search", methods=["GET"])
+def api_search_users():
+    """Mencari pengguna terdaftar untuk dikirimkan permintaan pertemanan."""
+    user_id = get_current_user_id()
+    q = request.args.get("q", "").strip()
+    return api_response(True, "Hasil pencarian pengguna.", {"users": friend_controller.cariPengguna(user_id, q)})
+
+
+@friend_bp.route("/api/friends/request", methods=["POST"])
+def api_send_friend_request():
+    """Mengirimkan permintaan pertemanan baru ke tabel Pertemanan."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    identifier = payload.get("identifier") or payload.get("email") or payload.get("idPenerima") or ""
+    ok, msg, data = friend_controller.kirimPermintaan(user_id, identifier)
+    if not ok:
+        return api_response(False, msg, status_code=400)
+    return api_response(True, msg, data, status_code=201)
+
+
+@friend_bp.route("/api/friends/<idPertemanan>/respond", methods=["POST"])
+def api_respond_friend_request(idPertemanan: str):
+    """Menerima atau menolak permintaan pertemanan."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    if "terima" in payload:
+        terima = bool(payload.get("terima"))
+    elif "action" in payload:
+        terima = str(payload.get("action")).strip().lower() not in ("decline", "reject", "tolak", "false", "0")
+    else:
+        terima = True
+    ok, msg = friend_controller.responPermintaan(idPertemanan, user_id, terima)
+    if not ok:
+        return api_response(False, msg, status_code=404)
+    return api_response(True, msg)
+
+
+@friend_bp.route("/api/friends/<idPertemanan>", methods=["DELETE"])
+def api_remove_friend(idPertemanan: str):
+    """Menghapus teman dari tabel Pertemanan."""
+    user_id = get_current_user_id()
+    ok, msg = friend_controller.hapusPertemanan(idPertemanan, user_id)
+    if not ok:
+        return api_response(False, msg, status_code=404)
+    return api_response(True, msg)

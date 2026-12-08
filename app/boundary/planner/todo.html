@@ -109,41 +109,42 @@
 
                 <!-- Container Tugas Aktif -->
                 <div id="activeTasksContainer">
-                    {% for task in tasks %}
-                    <article class="task-card-item {% if task.is_selected %}selected{% endif %}" id="taskCard-{{ task.id }}" onclick="selectTaskDetail('{{ task.id }}')">
-                        <div class="task-card-left">
-                            <button type="button" class="task-checkbox-circle" onclick="toggleTaskComplete(event, '{{ task.id }}')" aria-label="Tandai Selesai" title="Tandai Selesai"></button>
-                            <div class="task-info-block">
-                                <span class="task-item-title">{{ task.title }}</span>
-                                <div class="task-item-meta">
-                                    {% if task.priority_high %}
-                                    <span class="priority-danger-badge">! Prioritas Tinggi</span>
-                                    <span>•</span>
-                                    {% endif %}
-                                    <span>
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                                        {{ task.due_date }}
-                                    </span>
-                                    {% if task.steps_total > 0 %}
-                                    <span>•</span>
-                                    <span class="task-steps-count">{{ task.steps_completed }} dari {{ task.steps_total }} langkah</span>
-                                    {% endif %}
-                                    {% if task.tag %}
-                                    <span>•</span>
-                                    <span class="task-tag-badge">{{ task.tag }}</span>
-                                    {% endif %}
+                    {% if tasks %}
+                        {% for task in tasks %}
+                        <article class="task-card-item {% if task.is_selected %}selected{% endif %}" id="taskCard-{{ task.id }}" onclick="selectTaskDetail('{{ task.id }}')">
+                            <div class="task-card-left">
+                                <button type="button" class="task-checkbox-circle" onclick="toggleTaskComplete(event, '{{ task.id }}')" aria-label="Tandai Selesai" title="Tandai Selesai"></button>
+                                <div class="task-info-block">
+                                    <span class="task-item-title">{{ task.title }}</span>
+                                    <div class="task-item-meta">
+                                        {% if task.priority_high %}
+                                        <span class="priority-danger-badge">! Prioritas Tinggi</span>
+                                        <span>•</span>
+                                        {% endif %}
+                                        <span>
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                            {{ task.due_date }}
+                                        </span>
+                                        {% if task.tag %}
+                                        <span>•</span>
+                                        <span class="task-tag-badge">{{ task.tag }}</span>
+                                        {% endif %}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <!-- Star Bookmark -->
-                        <button type="button" class="task-star-btn {% if task.is_starred %}starred{% endif %}" onclick="toggleTaskStar(event, '{{ task.id }}')" aria-label="Tandai Bintang" title="Prioritas Bintang">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="{% if task.is_starred %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                            </svg>
-                        </button>
-                    </article>
-                    {% endfor %}
+                            <button type="button" class="task-star-btn" onclick="editTaskPrompt(event, '{{ task.id }}')" aria-label="Edit Tugas" title="Ubah Deskripsi Tugas">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                </svg>
+                            </button>
+                        </article>
+                        {% endfor %}
+                    {% else %}
+                        <div id="emptyActiveTasksMsg" style="padding: 1.5rem; text-align: center; background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: 12px; color: var(--color-text-muted); font-size: 0.9rem;">
+                            Semua tugas telah diselesaikan! Tambahkan tugas baru dari kolom input di atas.
+                        </div>
+                    {% endif %}
                 </div>
 
                 <!-- Accordion Tugas Selesai -->
@@ -156,11 +157,11 @@
                         {% for c_task in completed_tasks %}
                         <div class="completed-task-card" id="completedTask-{{ c_task.id }}">
                             <div class="completed-task-left">
-                                <div class="completed-check-icon">
+                                <button type="button" class="completed-check-icon" onclick="reopenCompletedTask('{{ c_task.id }}')" title="Kembalikan ke daftar aktif" style="border: none; cursor: pointer;">
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                                         <polyline points="20 6 9 17 4 12"></polyline>
                                     </svg>
-                                </div>
+                                </button>
                                 <span class="completed-task-title">{{ c_task.title }}</span>
                             </div>
                             <span class="completed-task-time">{{ c_task.time }}</span>
@@ -171,17 +172,17 @@
             </div>
         </div>
 
-        <!-- KOLOM KANAN: DETAIL TUGAS AKTIF (Ref Gambar 4.1 Kanan) -->
-        <aside class="todo-detail-card" id="taskDetailPanel">
+        <!-- KOLOM KANAN: DETAIL TUGAS AKTIF -->
+        <aside class="todo-detail-card" id="taskDetailPanel" {% if not selected_task %}style="display: none;"{% endif %}>
             <div class="detail-header-row">
                 <div class="detail-title-group">
                     <button type="button" class="task-checkbox-circle" id="detailCompleteCheckbox" onclick="toggleDetailTaskComplete()" title="Tandai Selesai"></button>
-                    <h2 class="detail-title" id="detailTaskTitle">{{ selected_task.title }}</h2>
+                    <h2 class="detail-title" id="detailTaskTitle">{{ selected_task.title if selected_task else '' }}</h2>
                 </div>
                 <div class="detail-tools">
-                    <button type="button" class="detail-btn-icon" id="detailStarBtn" onclick="toggleDetailStar()" title="Bintang">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="{% if selected_task.is_starred %}#D98236{% else %}none{% endif %}" stroke="{% if selected_task.is_starred %}#D98236{% else %}currentColor{% endif %}" stroke-width="2">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    <button type="button" class="detail-btn-icon" onclick="editActiveTaskTitle()" title="Ubah Teks Tugas">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
                         </svg>
                     </button>
                     <button type="button" class="detail-btn-icon" onclick="closeTaskDetailPanel()" title="Tutup Panel">
@@ -192,67 +193,37 @@
                     </button>
                 </div>
             </div>
-            <div class="detail-subtitle" id="detailTaskSubtitle">{{ selected_task.subtitle }}</div>
-
-            <!-- Langkah-Langkah Tugas -->
-            <span class="detail-section-label">LANGKAH-LANGKAH TUGAS</span>
-            <div class="detail-substeps-list" id="detailSubstepsContainer">
-                {% for step in selected_task.sub_steps %}
-                <div class="substep-row {% if step.is_done %}done{% endif %}" onclick="toggleSubstepDone('{{ step.id }}')">
-                    {% if step.is_done %}
-                    <span class="completed-check-icon" style="width: 16px; height: 16px;">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    </span>
-                    {% else %}
-                    <span class="task-checkbox-circle" style="width: 16px; height: 16px;"></span>
-                    {% endif %}
-                    <span class="substep-text">{{ step.title }}</span>
-                </div>
-                {% endfor %}
-            </div>
-
-            <!-- Tambah Langkah Baru -->
-            <button type="button" class="btn-add-substep" onclick="promptAddSubstep()">
-                <span>+</span>
-                <span>Tambah langkah berikutnya</span>
-            </button>
+            <div class="detail-subtitle" id="detailTaskSubtitle">{{ selected_task.subtitle if selected_task else '' }}</div>
 
             <!-- Metadata List -->
-            <div class="detail-meta-list">
+            <div class="detail-meta-list" style="margin-top: 1rem;">
                 <div class="detail-meta-row">
                     <span class="meta-row-label">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                        <span>Tenggat Waktu</span>
+                        <span>Tanggal Dibuat</span>
                     </span>
-                    <span class="meta-row-value" id="detailMetaDue">{{ selected_task.tenggat_waktu }}</span>
+                    <span class="meta-row-value" id="detailMetaDue">{{ selected_task.tenggat_waktu if selected_task else '-' }}</span>
                 </div>
                 <div class="detail-meta-row">
                     <span class="meta-row-label">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                        <span>Ingatkan Saya</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        <span>Status Penyimpanan</span>
                     </span>
-                    <span class="meta-row-value" id="detailMetaReminder">{{ selected_task.ingatkan_saya }}</span>
-                </div>
-                <div class="detail-meta-row">
-                    <span class="meta-row-label">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
-                        <span>Ulangi</span>
-                    </span>
-                    <span class="meta-row-value" id="detailMetaRepeat">{{ selected_task.ulangi }}</span>
+                    <span class="meta-row-value" id="detailMetaStatus">{{ 'Selesai' if (selected_task and selected_task.isSelesai) else 'Aktif (MySQL)' }}</span>
                 </div>
             </div>
 
-            <!-- Catatan Tambahan -->
-            <div class="detail-extra-notes-box">
-                <span class="detail-section-label" style="margin-bottom: 0.45rem;">Catatan Tambahan</span>
+            <!-- Deskripsi Lengkap -->
+            <div class="detail-extra-notes-box" style="margin-top: 1rem;">
+                <span class="detail-section-label" style="margin-bottom: 0.45rem;">Deskripsi Tugas</span>
                 <div class="extra-notes-content" id="detailExtraNotes">
-                    {{ selected_task.catatan_tambahan }}
+                    {{ selected_task.isiTugas if selected_task else '' }}
                 </div>
             </div>
 
             <!-- Footer Card -->
             <div class="detail-footer-row">
-                <span id="detailCreatedAt">Dibuat pada {{ selected_task.dibuat_pada }}</span>
+                <span id="detailCreatedAt">Dibuat pada {{ selected_task.dibuat_pada if selected_task else '-' }}</span>
                 <button type="button" class="btn-delete-task-trash" onclick="deleteActiveTask()" title="Hapus Tugas">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="3 6 5 6 21 6"></polyline>
@@ -266,6 +237,9 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+    window.INITIAL_TASKS_MAP = {{ tasks_map|tojson|safe }};
+</script>
 <!-- Script Interaktif Modul To-Do List (UC-06) -->
 <script src="/static/js/todo.js"></script>
 {% endblock %}

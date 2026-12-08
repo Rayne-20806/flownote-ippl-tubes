@@ -13,13 +13,19 @@
     <!-- 1. Sub-Header Editor Navigasi & Auto-Save Status -->
     <header class="editor-sub-header">
         <div class="editor-breadcrumb-folder">
-            <a href="/notebooks/kuliah" class="editor-folder-link" title="Kembali ke folder Kuliah">
+            <a href="/notebooks/{{ note.folder_slug }}" class="editor-folder-link" title="Kembali ke folder {{ note.folder_name }}">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
                 </svg>
-                <span class="folder-name-text">Kuliah / Semester 5</span>
-                <span class="chevron-micro">▼</span>
+                <span class="folder-name-text">{{ note.folder_name }}</span>
             </a>
+            {% if note.is_owner and sidebar_notebooks %}
+            <select id="editorNotebookSwitch" onchange="handleMoveNoteFolder(this.value)" style="font-size: 0.78rem; padding: 0.2rem 0.45rem; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary); margin-left: 0.25rem;" title="Pindahkan catatan ke notebook lain">
+                {% for nb in sidebar_notebooks %}
+                <option value="{{ nb.idNotebook }}" {% if nb.idNotebook == note.idNotebook %}selected{% endif %}>📁 {{ nb.NamaNotebook }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
             <span class="sep-dot">•</span>
             <span class="sub-section-name">{{ note.sub_section }}</span>
         </div>
@@ -32,10 +38,11 @@
                     <polyline points="17 21 17 13 7 13 7 21"></polyline>
                     <polyline points="7 3 7 8 15 8"></polyline>
                 </svg>
-                <span id="editorSaveStatus">Tersimpan</span>
+                <span id="editorSaveStatus">{% if note.is_read_only %}Mode Baca (Read-Only){% else %}{{ note.status_simpan }}{% endif %}</span>
                 <span class="save-status-dot"></span>
             </div>
 
+            {% if note.is_owner %}
             <!-- Tombol Bagikan Catatan (UC-13) -->
             <button type="button" class="btn-editor-share" onclick="handleShareNote()" title="Bagikan Catatan ke Rekan / Kolaborator">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -47,6 +54,7 @@
                 </svg>
                 <span>Bagikan Catatan</span>
             </button>
+            {% endif %}
 
             <!-- Menu Titik Tiga Aksi Ekstra -->
             <div class="editor-extra-menu-wrap">
@@ -58,6 +66,12 @@
                     </svg>
                 </button>
                 <div class="editor-popup-menu" id="editorExtraPopup">
+                    {% if note.is_owner %}
+                    <button type="button" class="extra-menu-item" onclick="saveNoteToServer(true)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline></svg>
+                        <span>Simpan Sekarang</span>
+                    </button>
+                    {% endif %}
                     <button type="button" class="extra-menu-item" onclick="handleExportPDF()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
                         <span>Ekspor ke PDF</span>
@@ -66,15 +80,18 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
                         <span>Cetak Catatan</span>
                     </button>
+                    {% if note.is_owner %}
                     <button type="button" class="extra-menu-item danger" onclick="handleDeleteCurrentNote()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                         <span>Hapus Catatan</span>
                     </button>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </header>
 
+    {% if not note.is_read_only %}
     <!-- 2. Sticky Formatting Toolbar -->
     <section class="editor-formatting-toolbar" aria-label="Toolbar Pemformatan Teks">
         <div class="toolbar-group">
@@ -163,10 +180,11 @@
             </button>
         </div>
     </section>
+    {% endif %}
 
     <!-- 3. Kanvas Catatan (Paper Card Centered) -->
     <div class="editor-canvas-outer">
-        <article class="editor-canvas-card" id="editorCanvasCard">
+        <article class="editor-canvas-card" id="editorCanvasCard" data-note-id="{{ note.idCatatan }}" data-read-only="{{ 'true' if note.is_read_only else 'false' }}">
             <!-- Eyebrow Category -->
             <div class="editor-eyebrow-tag">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -176,19 +194,22 @@
                 <span>{{ note.kategori }}</span>
             </div>
 
-            <!-- Judul Catatan Utama (Editable) -->
-            <h1 class="editor-note-title" contenteditable="true" id="editorTitle" oninput="handleEditorContentChange()">{{ note.judul }}</h1>
+            <!-- Judul Catatan Utama (Editable kecuali Read-Only Shared) -->
+            <h1 class="editor-note-title" contenteditable="{{ 'false' if note.is_read_only else 'true' }}" id="editorTitle" oninput="handleEditorContentChange()">{{ note.judul }}</h1>
 
             <!-- Baris Tags & Tombol + Tambah Tag -->
             <div class="editor-tags-row">
                 <div class="editor-tags-list" id="editorTagsList">
-                    {% for t in note.tags %}
-                    <span class="editor-tag-pill">
-                        <span>{{ t }}</span>
-                        <button type="button" class="btn-remove-tag" onclick="removeTagChip(this)" title="Hapus tag">&times;</button>
+                    {% for tr in note.tag_rows %}
+                    <span class="editor-tag-pill" data-tag-id="{{ tr.idTag }}">
+                        <span>{{ tr.namaTag if tr.namaTag.startswith('#') else '#' + tr.namaTag }}</span>
+                        {% if not note.is_read_only %}
+                        <button type="button" class="btn-remove-tag" onclick="removeTagChip(this, '{{ tr.idTag }}')" title="Hapus tag">&times;</button>
+                        {% endif %}
                     </span>
                     {% endfor %}
                 </div>
+                {% if not note.is_read_only %}
                 <div class="tag-input-container">
                     <button type="button" class="btn-add-tag-trigger" id="btnAddTagTrigger" onclick="showInlineTagInput()">+ Tambah Tag</button>
                     <div class="inline-tag-input-box" id="inlineTagBox" style="display: none;">
@@ -197,12 +218,13 @@
                         <button type="button" class="btn-cancel-tag" onclick="hideInlineTagInput()">&times;</button>
                     </div>
                 </div>
+                {% endif %}
             </div>
 
             <!-- Metadata Penulis & Status Versi -->
             <div class="editor-author-meta-bar">
                 <div class="meta-author-left">
-                    <div class="author-avatar-initial">R</div>
+                    <div class="author-avatar-initial">{{ note.author_initials }}</div>
                     <div class="meta-author-text">
                         <span>Terakhir diedit: <strong>{{ note.terakhir_diedit }}</strong> oleh {{ note.penulis }} • {{ note.estimasi_baca }}</span>
                     </div>
@@ -218,162 +240,19 @@
             <!-- Garis Pemisah Tipis -->
             <div class="canvas-divider-line"></div>
 
-            <!-- Kanvas Teks Utama (Contenteditable Rich-Text) -->
-            <div class="editor-canvas-body" contenteditable="true" id="editorContent" oninput="handleEditorContentChange()">
-                <p>Penerapan prinsip <strong>Clean Architecture</strong> (Martin, 2017) memprioritaskan independensi domain inti terhadap ekosistem eksternal seperti kerangka kerja web, basis data, dan antarmuka pengguna. Dalam iterasi modul ini, kami merestrukturisasi direktori monolitik menjadi empat lapisan konsentris utama yang tunduk pada aturan ketergantungan (<em>The Dependency Rule</em>), memastikan arus kendali selalu bergerak ke arah entitas bisnis internal.</p>
+            <!-- Kanvas Teks Utama (Contenteditable Rich-Text MySQL) -->
+            <div class="editor-canvas-body" contenteditable="{{ 'false' if note.is_read_only else 'true' }}" id="editorContent" oninput="handleEditorContentChange()" style="font-family: '{{ note.editor.jenisFont }}', sans-serif; font-size: {{ note.editor.ukuranFont }}px;">{{ note.isiKonten|safe }}</div>
 
-                <!-- Blok Kutipan: Catatan Dosen Pengampu -->
-                <div class="callout-lecturer-quote" contenteditable="false">
-                    <div class="callout-lecturer-header">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
-                        </svg>
-                        <span>Catatan Dosen Pengampu (Dr. Ir. Hendrawan, S.T., M.T.)</span>
-                    </div>
-                    <p class="callout-lecturer-body">
-                        "Pastikan lapisan domain bisnis tidak memiliki satupun impor pustaka pihak ketiga (<em>third-party dependencies</em>) atau kode khusus framework UI. Entitas harus murni berupa <em>Plain Objects (POJO/POCO)</em> agar siklus pengujian unit dapat berjalan instan tanpa mock framework yang berlebihan."
-                    </p>
-                </div>
-
-                <!-- Diagram 4 Kolom Alur Arsitektur -->
-                <div class="arch-diagram-block" contenteditable="false">
-                    <div class="arch-diagram-header">
-                        <span class="arch-header-left">DIAGRAM ALUR EKSEKUSI ANTAR LAPISAN</span>
-                        <span class="arch-header-right">Gaya Arsitektur Hexagonal &amp; Konsentris</span>
-                    </div>
-                    <div class="arch-columns-grid">
-                        <!-- Kolom 1 -->
-                        <div class="arch-col-card">
-                            <div class="arch-col-number">01 / EXTERNAL</div>
-                            <h4 class="arch-col-title">HTTP Controller</h4>
-                            <p class="arch-col-desc">Menerima payload JSON &amp; validasi skema DTO awal.</p>
-                            <div class="arch-col-foot">Inbound Port &rarr;</div>
-                        </div>
-
-                        <!-- Kolom 2 (Highlighted) -->
-                        <div class="arch-col-card highlighted">
-                            <div class="arch-col-number">02 / USE CASE</div>
-                            <h4 class="arch-col-title">EnrollStudent</h4>
-                            <p class="arch-col-desc">Mengorkestrasi aturan bisnis &amp; koordinasi transaksi.</p>
-                            <div class="arch-col-foot">Domain Invocation &rarr;</div>
-                        </div>
-
-                        <!-- Kolom 3 -->
-                        <div class="arch-col-card">
-                            <div class="arch-col-number">03 / CORE</div>
-                            <h4 class="arch-col-title">Student Entity</h4>
-                            <p class="arch-col-desc">Validasi batas SKS maksimum &amp; status tunggakan UKT.</p>
-                            <div class="arch-col-foot">Outbound Contract &rarr;</div>
-                        </div>
-
-                        <!-- Kolom 4 -->
-                        <div class="arch-col-card">
-                            <div class="arch-col-number">04 / INFRA</div>
-                            <h4 class="arch-col-title">Postgres Repo</h4>
-                            <p class="arch-col-desc">Implementasi adaptor persistensi data &amp; Redis cache.</p>
-                            <div class="arch-col-foot">Status: Aktif ⚙</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sub-bab 1 -->
-                <h2>1. Dekomposisi Paket &amp; Lapisan Layanan</h2>
-                <p>Pada sistem lama, modul pendaftaran matakuliah mengalami kebocoran abstraksi di mana kueri SQL ditulis langsung di dalam badan fungsi handler HTTP. Kami melakukan ekstraksi dengan menerapkan pola <em>Repository Interface</em> pada layer application:</p>
-
-                <ul class="badged-bullet-list">
-                    <li><span class="bullet-highlight-badge">Inversi Kendali (IoC):</span> Kelas service tidak lagi melakukan inisialisasi basis data secara mandiri melalui perintah <code>new DatabaseConnection()</code>.</li>
-                    <li><span class="bullet-highlight-badge">Separation of Concerns:</span> DTO (Data Transfer Object) didefinisikan terpisah dari entity schema untuk mencegah pergeseran skema tabel merusak kontrak REST API.</li>
-                    <li><span class="bullet-highlight-badge">Idempotency &amp; Isolation:</span> Operasi penambahan KRS dibungkus dalam transactional boundaries yang menjamin konsistensi ACID.</li>
-                </ul>
-
-                <!-- Blok Kode Pemrograman dengan Tombol Salin -->
-                <div class="code-editor-block" contenteditable="false">
-                    <div class="code-editor-topbar">
-                        <div class="mac-window-dots">
-                            <span class="dot-red"></span>
-                            <span class="dot-yellow"></span>
-                            <span class="dot-green"></span>
-                        </div>
-                        <span class="code-filename-label">internal/core/ports/repository.go</span>
-                        <button type="button" class="btn-copy-code" onclick="copyCodeSnippet(this)">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                            <span class="copy-text">Salin Kode</span>
-                        </button>
-                    </div>
-                    <pre><code id="sampleCodeText">package ports
-
-import (
-    "context"
-    "domain/entity"
-)
-
-// StudentRepository mendefinisikan kontrak persistensi murni
-type StudentRepository interface {
-    FindByID(ctx context.Context, id string) (*entity.Student, error)
-    SaveKRS(ctx context.Context, krs *entity.StudyPlan) error
-    CheckActiveSemester(ctx context.Context, studentID string) (bool, error)
-}</code></pre>
-                </div>
-
-                <!-- Kartu Checklist Target Pengerjaan Kelompok -->
-                <div class="task-tracker-card" contenteditable="false">
-                    <div class="task-tracker-header">
-                        <h4 class="task-tracker-title">Target Pengerjaan Kelompok (Sprint 3)</h4>
-                        <span class="task-progress-badge" id="taskProgressBadge">66% Selesai</span>
-                    </div>
-
-                    <div class="task-checklist-items" id="taskChecklistItems">
-                        <!-- Item 1 -->
-                        <label class="task-checkbox-item">
-                            <input type="checkbox" checked onchange="updateTaskProgress()">
-                            <span class="custom-checkbox-box"></span>
-                            <div class="task-checkbox-label">
-                                <span class="task-text-title">Pemisahan interface repository ke paket ports</span>
-                                <span class="task-subtext">Diselesaikan oleh Gilang pada Commit #44f21a</span>
-                            </div>
-                        </label>
-
-                        <!-- Item 2 -->
-                        <label class="task-checkbox-item">
-                            <input type="checkbox" checked onchange="updateTaskProgress()">
-                            <span class="custom-checkbox-box"></span>
-                            <div class="task-checkbox-label">
-                                <span class="task-text-title">Entity unit testing dengan coverage minimum 85%</span>
-                                <span class="task-subtext">Berhasil lolos di CI pipeline GitHub Actions</span>
-                            </div>
-                        </label>
-
-                        <!-- Item 3 -->
-                        <label class="task-checkbox-item">
-                            <input type="checkbox" onchange="updateTaskProgress()">
-                            <span class="custom-checkbox-box"></span>
-                            <div class="task-checkbox-label">
-                                <span class="task-text-title">Integrasi SQLite &amp; cache layer (Redis Driver)</span>
-                                <span class="task-subtext warning-deadline">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-                                    <span>Deadline: Besok, 23:59 WIB</span>
-                                </span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Blok Referensi Literatur -->
-                <div class="literature-ref-box" contenteditable="false">
-                    <div class="lit-ref-header">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        </svg>
-                        <span>Referensi Literatur</span>
-                    </div>
-                    <ul class="lit-ref-list">
-                        <li>Martin, R. C. (2017). <em>Clean Architecture: A Craftsman's Guide to Software Structure and Design</em>. Prentice Hall.</li>
-                        <li>Evans, E. (2004). <em>Domain-Driven Design: Tackling Complexity in the Heart of Software</em>. Addison-Wesley Professional.</li>
-                    </ul>
+            {% if note.media %}
+            <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px dashed var(--color-border);">
+                <div style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-muted); margin-bottom: 0.5rem;">LAMPIRAN MEDIA TERSIMPAN ({{ note.media|length }})</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                    {% for m in note.media %}
+                    <a href="{{ m.PathLokasi }}" target="_blank" style="font-size: 0.82rem; padding: 0.3rem 0.65rem; border-radius: 8px; background: var(--color-bg-secondary); color: var(--color-accent-primary); text-decoration: none; border: 1px solid var(--color-border);">📎 {{ m.NamaFile }} ({{ m.TipeFile }})</a>
+                    {% endfor %}
                 </div>
             </div>
+            {% endif %}
         </article>
     </div>
 
@@ -412,8 +291,12 @@ type StudentRepository interface {
         <form id="formInsertMedia" onsubmit="handleInsertMediaSubmit(event)">
             <input type="hidden" id="mediaInsertType" value="image">
             <div class="modal-form-group">
-                <label for="inputMediaUrl" class="modal-form-label">URL ATAU NAMA FILE</label>
-                <input type="text" id="inputMediaUrl" class="modal-input-text" placeholder="https://... atau nama_file.png" required>
+                <label for="inputMediaFile" class="modal-form-label">UNGGAH BERKAS LOKAL (.JPG, .PNG, .MP4)</label>
+                <input type="file" id="inputMediaFile" class="modal-input-text" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm">
+            </div>
+            <div class="modal-form-group">
+                <label for="inputMediaUrl" class="modal-form-label">ATAU TAUTAN URL MEDIA (OPSIONAL JIKA UNGGAH FILE)</label>
+                <input type="text" id="inputMediaUrl" class="modal-input-text" placeholder="https://... atau https://youtu.be/...">
                 <span class="modal-input-error-msg" id="mediaErrorMsg" style="display: none;">Format tidak didukung. Gunakan .jpg, .png, .mp4, atau URL YouTube.</span>
             </div>
             <div class="modal-footer-row">

@@ -22,31 +22,38 @@ class ProdukDigital:
 
     # --- GETTER & SETTER ---
     def getIdProduk(self) -> str:
-        pass
+        return self.__idProduk
 
     def getNamaProduk(self) -> str:
-        pass
+        return self.__namaProduk
 
     def getDeskripsi(self) -> str:
-        pass
+        return self.__deskripsi
 
     def getHarga(self) -> float:
-        pass
+        return self.__harga
 
     def setHarga(self, harga: float) -> None:
-        pass
+        self.__harga = float(harga)
 
     def getStatusTersedia(self) -> bool:
-        pass
+        return self.__statusTersedia
 
     def setStatusTersedia(self, status: bool) -> None:
-        pass
+        self.__statusTersedia = bool(status)
 
     def getFileTemplateUrl(self) -> str:
-        pass
+        return self.__fileTemplateUrl
 
     def setFileUrl(self, url: str) -> None:
-        pass
+        self.__fileTemplateUrl = url
 
     def getDetailProduk(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idProduk": self.__idProduk,
+            "namaProduk": self.__namaProduk,
+            "deskripsi": self.__deskripsi,
+            "harga": self.__harga,
+            "statusTersedia": self.__statusTersedia,
+            "fileTemplateUrl": self.__fileTemplateUrl,
+        }

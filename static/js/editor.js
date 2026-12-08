@@ -1,13 +1,23 @@
 /**
  * FlowNote v2.0 - Notes & Text Editor JavaScript (editor.js)
- * Modul Catatan: Halaman Semua Catatan (UC-04) & Text Editor Catatan (UC-02)
+ * Full-Stack MySQL Sync: Semua Catatan (UC-04), Text Editor Auto-Save (UC-02),
+ * Tag Inline, Upload Lampiran Media, Pindah Notebook, & Ekspor PDF
  */
 
 let autoSaveTimer = null;
 let activeAllNotesFolder = 'all';
 
+function getActiveNoteId() {
+    const card = document.getElementById('editorCanvasCard');
+    return card ? card.getAttribute('data-note-id') : '';
+}
+
+function isEditorReadOnly() {
+    const card = document.getElementById('editorCanvasCard');
+    return card ? card.getAttribute('data-read-only') === 'true' : false;
+}
+
 document.addEventListener('DOMContentLoaded', function () {
-    // Tutup popup menu saat klik di luar elemen
     document.addEventListener('click', function (e) {
         if (!e.target.closest('.note-dots-wrap')) {
             document.querySelectorAll('.all-note-menu-popup.show').forEach(m => m.classList.remove('show'));
@@ -18,7 +28,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Jika halaman /notes dibuka dengan ?q= dari Search Global Topbar
     const searchInput = document.getElementById('inputSmartSearch');
     if (searchInput) {
         const urlParams = new URLSearchParams(window.location.search);
@@ -29,10 +38,18 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Inisialisasi hitungan kata dan karakter di editor
+    // Shortcut Ctrl+S / Cmd+S untuk simpan segera di Editor
+    if (getActiveNoteId()) {
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                if (!isEditorReadOnly()) saveNoteToServer(true);
+            }
+        });
+    }
+
     calculateWordAndCharCount();
 });
-
 
 /* ==============================================================================
    1. LOGIKA HALAMAN SEMUA CATATAN (all_notes.html / UC-04)
@@ -42,7 +59,6 @@ function setNotesViewMode(mode) {
     const grid = document.getElementById('allNotesGridContainer');
     const btnGrid = document.getElementById('btnNotesGrid');
     const btnList = document.getElementById('btnNotesList');
-
     if (!grid) return;
 
     if (mode === 'list') {
@@ -57,21 +73,18 @@ function setNotesViewMode(mode) {
 }
 
 function handleExportSummary() {
-    showToast('Ringkasan 45 catatan berhasil disiapkan untuk diunduh (PDF / JSON).');
+    window.location.href = '/notes/export-summary';
 }
 
 function selectFolderChip(folderSlug, buttonElement) {
     activeAllNotesFolder = folderSlug;
     document.querySelectorAll('.folder-chip-btn').forEach(btn => btn.classList.remove('active'));
-    if (buttonElement) {
-        buttonElement.classList.add('active');
-    }
+    if (buttonElement) buttonElement.classList.add('active');
 
     const selectFolder = document.getElementById('selectFolderFilter');
     if (selectFolder) {
         selectFolder.value = folderSlug === 'all' ? 'semua' : folderSlug;
     }
-
     filterAllNotesClientSide();
 }
 
@@ -85,29 +98,21 @@ function filterAllNotesClientSide() {
     const selectedTag = tagSelect ? tagSelect.value : 'semua';
 
     const cards = document.querySelectorAll('.all-note-card');
-
     let visibleCount = 0;
+
     cards.forEach(card => {
         const title = (card.getAttribute('data-title') || '').toLowerCase();
         const folder = (card.getAttribute('data-folder') || '').toLowerCase();
         const textContent = card.textContent.toLowerCase();
 
-        // 1. Keyword match
         const matchesKeyword = !keyword || title.includes(keyword) || textContent.includes(keyword);
-
-        // 2. Folder match (Chip or Select)
         let matchesFolder = true;
         if (selectedFolder !== 'semua') {
             matchesFolder = (folder === selectedFolder);
         } else if (activeAllNotesFolder !== 'all') {
             matchesFolder = (folder === activeAllNotesFolder);
         }
-
-        // 3. Tag match
-        let matchesTag = true;
-        if (selectedTag !== 'semua') {
-            matchesTag = textContent.includes(selectedTag);
-        }
+        const matchesTag = (selectedTag === 'semua') || textContent.includes(selectedTag.toLowerCase());
 
         if (matchesKeyword && matchesFolder && matchesTag) {
             card.style.display = 'flex';
@@ -118,9 +123,7 @@ function filterAllNotesClientSide() {
     });
 
     const countEl = document.getElementById('displayedNotesCount');
-    if (countEl) {
-        countEl.textContent = `• ${visibleCount} Ditampilkan`;
-    }
+    if (countEl) countEl.textContent = `• ${visibleCount} Ditampilkan`;
 }
 
 function sortAllNotesClientSide() {
@@ -130,7 +133,6 @@ function sortAllNotesClientSide() {
     if (!container) return;
 
     const cards = Array.from(container.querySelectorAll('.all-note-card'));
-
     cards.sort((a, b) => {
         if (sortVal === 'judul-asc') {
             return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '');
@@ -143,13 +145,22 @@ function sortAllNotesClientSide() {
         }
         return (b.getAttribute('data-id') || '').localeCompare(a.getAttribute('data-id') || '');
     });
-
     cards.forEach(c => container.appendChild(c));
 }
 
-function togglePinNote(button, noteId) {
-    const isPinned = button.classList.toggle('pinned');
-    showToast(isPinned ? 'Catatan disematkan ke baris teratas.' : 'Sematkan catatan dilepas.');
+async function togglePinNote(button, noteId) {
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}/bookmark`, { method: 'POST' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal memperbarui status.');
+            return;
+        }
+        button.classList.toggle('starred', Boolean(payload.data && payload.data.bookmarked));
+        showToast(payload.message);
+    } catch (err) {
+        showToast('Gagal menyimpan status catatan.');
+    }
 }
 
 function toggleAllNoteMenu(event, noteId) {
@@ -161,54 +172,127 @@ function toggleAllNoteMenu(event, noteId) {
     if (menu) menu.classList.toggle('show');
 }
 
-function deleteAllNoteCard(noteId) {
-    if (confirm('Apakah Anda yakin ingin menghapus catatan ini?')) {
+async function deleteAllNoteCard(noteId) {
+    if (!confirm('Apakah Anda yakin ingin menghapus catatan ini?')) return;
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menghapus catatan.');
+            return;
+        }
         const card = document.querySelector(`.all-note-card[data-id="${noteId}"]`);
         if (card) {
             card.style.opacity = '0';
             card.style.transform = 'scale(0.95)';
             setTimeout(() => card.remove(), 200);
         }
-        showToast('Catatan berhasil dihapus dari sistem.');
+        showToast(payload.message || 'Catatan berhasil dihapus dari database.');
+    } catch (err) {
+        showToast('Gagal terhubung ke server.');
     }
 }
-
-function handleGoToPage(pageNum) {
-    document.querySelectorAll('.page-num-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.textContent.trim() === String(pageNum));
-    });
-    showToast(`Menampilkan daftar catatan pada halaman ${pageNum} dari 5.`);
-}
-
 
 /* ==============================================================================
    2. LOGIKA TEXT EDITOR CATATAN (editor.html / UC-02)
    ============================================================================== */
 
-function handleEditorContentChange() {
-    // 1. Ubah status menjadi 'Menyimpan...' dengan animasi dot kuning
+async function saveNoteToServer(showFeedback = false) {
+    const noteId = getActiveNoteId();
+    if (!noteId || isEditorReadOnly()) return;
+
+    const titleEl = document.getElementById('editorTitle');
+    const bodyEl = document.getElementById('editorContent');
     const statusText = document.getElementById('editorSaveStatus');
     const dot = document.querySelector('.save-status-dot');
+
+    const judul = titleEl ? titleEl.innerText.trim() : '';
+    const isi = bodyEl ? bodyEl.innerHTML : '';
+
+    if (!judul) {
+        if (showFeedback) showToast('Judul catatan tidak boleh kosong.');
+        return;
+    }
 
     if (statusText) statusText.textContent = 'Menyimpan...';
     if (dot) dot.classList.add('saving');
 
-    // 2. Debounce auto-save 800ms
-    clearTimeout(autoSaveTimer);
-    autoSaveTimer = setTimeout(() => {
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                judulCatatan: judul,
+                isiKonten: isi
+            })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            if (statusText) statusText.textContent = 'Gagal Simpan';
+            if (dot) dot.classList.remove('saving');
+            if (showFeedback) showToast(payload.message || 'Gagal menyimpan catatan.');
+            return;
+        }
         if (statusText) statusText.textContent = 'Tersimpan';
         if (dot) dot.classList.remove('saving');
-    }, 800);
+        if (showFeedback) showToast('Catatan berhasil disimpan ke MySQL!');
+    } catch (err) {
+        if (statusText) statusText.textContent = 'Offline';
+        if (dot) dot.classList.remove('saving');
+    }
+}
 
-    // 3. Perbarui hitungan kata & karakter
+function handleEditorContentChange() {
+    if (isEditorReadOnly()) return;
+    const statusText = document.getElementById('editorSaveStatus');
+    const dot = document.querySelector('.save-status-dot');
+
     calculateWordAndCharCount();
+
+    if (window.FLOWNOTE_AUTOSAVE === false) {
+        if (statusText) statusText.textContent = 'Belum disimpan (Ctrl+S)';
+        if (dot) dot.classList.add('saving');
+        return;
+    }
+
+    if (statusText) statusText.textContent = 'Menyimpan...';
+    if (dot) dot.classList.add('saving');
+
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+        saveNoteToServer(false);
+    }, 900);
+}
+
+async function handleMoveNoteFolder(newNbId) {
+    const noteId = getActiveNoteId();
+    if (!noteId || !newNbId || isEditorReadOnly()) return;
+
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}/move`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idNotebook: newNbId })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal memindahkan catatan.');
+            return;
+        }
+        const sel = document.getElementById('editorNotebookSwitch');
+        const txt = sel ? sel.options[sel.selectedIndex].text.replace('📁', '').trim() : '';
+        const folderTxt = document.querySelector('.folder-name-text');
+        if (folderTxt && txt) folderTxt.textContent = txt;
+        showToast(payload.message);
+    } catch (err) {
+        showToast('Gagal memindahkan folder catatan.');
+    }
 }
 
 function calculateWordAndCharCount() {
     const titleEl = document.getElementById('editorTitle');
     const bodyEl = document.getElementById('editorContent');
     const counterEl = document.getElementById('wordCharCounter');
-
     if (!counterEl) return;
 
     const titleText = titleEl ? titleEl.innerText : '';
@@ -217,17 +301,15 @@ function calculateWordAndCharCount() {
 
     const words = fullText ? fullText.split(/\s+/).filter(w => w.length > 0).length : 0;
     const chars = fullText.length;
-
     counterEl.textContent = `${words} kata • ${chars.toLocaleString('id-ID')} karakter`;
 }
 
-/* --- MANAJEMEN TAG CATATAN --- */
+/* --- MANAJEMEN TAG CATATAN (MYSQL) --- */
 
 function showInlineTagInput() {
     const triggerBtn = document.getElementById('btnAddTagTrigger');
     const inputBox = document.getElementById('inlineTagBox');
     const input = document.getElementById('inputNewTag');
-
     if (triggerBtn) triggerBtn.style.display = 'none';
     if (inputBox) {
         inputBox.style.display = 'inline-flex';
@@ -241,7 +323,6 @@ function showInlineTagInput() {
 function hideInlineTagInput() {
     const triggerBtn = document.getElementById('btnAddTagTrigger');
     const inputBox = document.getElementById('inlineTagBox');
-
     if (triggerBtn) triggerBtn.style.display = 'inline-block';
     if (inputBox) inputBox.style.display = 'none';
 }
@@ -255,66 +336,87 @@ function handleTagInputKey(e) {
     }
 }
 
-function confirmAddTag() {
+async function confirmAddTag() {
+    const noteId = getActiveNoteId();
     const input = document.getElementById('inputNewTag');
     let tagVal = input ? input.value.trim() : '';
 
-    if (!tagVal) {
+    if (!tagVal || !noteId) {
         hideInlineTagInput();
         return;
     }
+    if (!tagVal.startsWith('#')) tagVal = '#' + tagVal;
 
-    if (!tagVal.startsWith('#')) {
-        tagVal = '#' + tagVal;
+    try {
+        const res = await fetch('/api/tags', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idCatatan: noteId, namaTag: tagVal })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menambah tag.');
+            return;
+        }
+        const tagObj = payload.data.tag;
+        const tagsList = document.getElementById('editorTagsList');
+        if (tagsList) {
+            const newTagPill = document.createElement('span');
+            newTagPill.className = 'editor-tag-pill';
+            newTagPill.setAttribute('data-tag-id', tagObj.idTag);
+            newTagPill.innerHTML = `
+                <span>${escapeHtml(tagObj.namaTag)}</span>
+                <button type="button" class="btn-remove-tag" onclick="removeTagChip(this, '${tagObj.idTag}')" title="Hapus tag">&times;</button>
+            `;
+            tagsList.appendChild(newTagPill);
+        }
+        hideInlineTagInput();
+        showToast(payload.message || `Tag ${tagObj.namaTag} ditambahkan.`);
+    } catch (err) {
+        showToast('Gagal menyimpan tag ke server.');
     }
-
-    const tagsList = document.getElementById('editorTagsList');
-    if (tagsList) {
-        const newTagPill = document.createElement('span');
-        newTagPill.className = 'editor-tag-pill';
-        newTagPill.innerHTML = `
-            <span>${escapeHtml(tagVal)}</span>
-            <button type="button" class="btn-remove-tag" onclick="removeTagChip(this)" title="Hapus tag">&times;</button>
-        `;
-        tagsList.appendChild(newTagPill);
-    }
-
-    hideInlineTagInput();
-    handleEditorContentChange();
-    showToast(`Tag ${tagVal} berhasil ditambahkan.`);
 }
 
-function removeTagChip(btn) {
+async function removeTagChip(btn, tagId) {
     const pill = btn.closest('.editor-tag-pill');
-    if (pill) {
-        pill.remove();
-        handleEditorContentChange();
+    const resolvedId = tagId || (pill ? pill.getAttribute('data-tag-id') : '');
+    if (!resolvedId) {
+        if (pill) pill.remove();
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/tags/${encodeURIComponent(resolvedId)}?mode=single`, {
+            method: 'DELETE'
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menghapus tag.');
+            return;
+        }
+        if (pill) pill.remove();
+        showToast(payload.message || 'Tag dihapus.');
+    } catch (err) {
+        showToast('Gagal menghapus tag di database.');
     }
 }
 
-/* --- INTERAKTIF CHECKLIST TARGET PENGERJAAN --- */
+/* --- INTERAKTIF CHECKLIST & FORMATTING TOOLBAR --- */
 
 function updateTaskProgress() {
     const items = document.querySelectorAll('#taskChecklistItems .task-checkbox-item input[type="checkbox"]');
     const badge = document.getElementById('taskProgressBadge');
     if (!items || items.length === 0 || !badge) return;
 
-    const total = items.length;
     let checkedCount = 0;
-    items.forEach(inp => {
-        if (inp.checked) checkedCount++;
-    });
-
-    const percent = Math.round((checkedCount / total) * 100);
+    items.forEach(inp => { if (inp.checked) checkedCount++; });
+    const percent = Math.round((checkedCount / items.length) * 100);
     badge.textContent = `${percent}% Selesai`;
-
     handleEditorContentChange();
 }
 
-/* --- SALIN BLOK KODE --- */
-
 function copyCodeSnippet(button) {
-    const codeEl = document.getElementById('sampleCodeText');
+    const codeEl = button.closest('.code-editor-block')?.querySelector('code') || document.getElementById('sampleCodeText');
     if (!codeEl) return;
 
     navigator.clipboard.writeText(codeEl.innerText).then(() => {
@@ -322,15 +424,11 @@ function copyCodeSnippet(button) {
         if (textSpan) {
             const originalText = textSpan.textContent;
             textSpan.textContent = 'Tersalin!';
-            setTimeout(() => {
-                textSpan.textContent = originalText;
-            }, 2000);
+            setTimeout(() => { textSpan.textContent = originalText; }, 2000);
         }
         showToast('Potongan kode berhasil disalin ke clipboard.');
     });
 }
-
-/* --- FORMATTING TOOLBAR PERINTAH --- */
 
 function execEditorCommand(command) {
     document.execCommand(command, false, null);
@@ -395,8 +493,7 @@ function insertCodeSnippet() {
                 </div>
                 <span class="code-filename-label">snippet.py</span>
             </div>
-            <pre><code># Tuliskan kode Anda di sini
-def main():
+            <pre><code>def main():
     print("FlowNote Clean Architecture")</code></pre>
         </div><p></p>
     `;
@@ -412,7 +509,7 @@ function insertLinkDialog() {
     }
 }
 
-/* --- DIALOG SISIP GAMBAR & VIDEO --- */
+/* --- DIALOG SISIP GAMBAR & VIDEO (UPLOAD NYATA + VALIDASI FORMAT) --- */
 
 function openInsertMediaModal(type) {
     const modal = document.getElementById('modalInsertMedia');
@@ -420,13 +517,14 @@ function openInsertMediaModal(type) {
     const typeInp = document.getElementById('mediaInsertType');
     const errorMsg = document.getElementById('mediaErrorMsg');
     const urlInp = document.getElementById('inputMediaUrl');
+    const fileInp = document.getElementById('inputMediaFile');
 
     if (!modal) return;
-
     modal.style.display = 'flex';
     if (typeInp) typeInp.value = type;
     if (title) title.textContent = type === 'image' ? 'Sisip Berkas Gambar' : 'Sisip Berkas Video';
     if (errorMsg) errorMsg.style.display = 'none';
+    if (fileInp) fileInp.value = '';
     if (urlInp) {
         urlInp.value = '';
         setTimeout(() => urlInp.focus(), 50);
@@ -444,61 +542,81 @@ function handleOverlayClickMedia(event) {
     }
 }
 
-function handleInsertMediaSubmit(event) {
+async function handleInsertMediaSubmit(event) {
     event.preventDefault();
+    const noteId = getActiveNoteId();
     const urlInp = document.getElementById('inputMediaUrl');
+    const fileInp = document.getElementById('inputMediaFile');
     const typeInp = document.getElementById('mediaInsertType');
     const errorMsg = document.getElementById('mediaErrorMsg');
 
-    const urlVal = urlInp ? urlInp.value.trim().toLowerCase() : '';
     const typeVal = typeInp ? typeInp.value : 'image';
+    const hasFile = fileInp && fileInp.files && fileInp.files.length > 0;
+    const rawUrl = urlInp ? urlInp.value.trim() : '';
 
-    let isValid = false;
-
-    if (typeVal === 'image') {
-        // Validasi ekstensi .jpg, .jpeg, .png, .webp, .svg atau URL gambar
-        if (urlVal.endsWith('.jpg') || urlVal.endsWith('.jpeg') || urlVal.endsWith('.png') || urlVal.endsWith('.webp') || urlVal.endsWith('.svg') || urlVal.startsWith('http')) {
-            isValid = true;
+    if (!hasFile && !rawUrl) {
+        if (errorMsg) {
+            errorMsg.textContent = 'Pilih file gambar/video lokal atau masukkan tautan URL yang valid.';
+            errorMsg.style.display = 'block';
         }
-    } else {
-        // Validasi video .mp4, .webm atau tautan YouTube
-        if (urlVal.endsWith('.mp4') || urlVal.endsWith('.webm') || urlVal.includes('youtube.com') || urlVal.includes('youtu.be')) {
-            isValid = true;
-        }
-    }
-
-    if (!isValid) {
-        if (errorMsg) errorMsg.style.display = 'block';
         return;
     }
 
-    closeInsertMediaModal();
-
-    // Sisipkan media ke dalam kanvas editor
-    const editorBody = document.getElementById('editorContent');
-    if (editorBody) {
-        if (typeVal === 'image') {
-            const imgHtml = `<p><img src="${escapeHtml(urlInp.value)}" alt="Lampiran Catatan" style="max-width: 100%; border-radius: 8px; margin: 1rem 0;"></p>`;
-            document.execCommand('insertHTML', false, imgHtml);
+    try {
+        let res;
+        if (hasFile) {
+            const fd = new FormData();
+            fd.append('file', fileInp.files[0]);
+            res = await fetch(`/api/notes/${encodeURIComponent(noteId)}/media`, {
+                method: 'POST',
+                body: fd
+            });
         } else {
-            const vidHtml = `<p><video controls style="max-width: 100%; border-radius: 8px; margin: 1rem 0;"><source src="${escapeHtml(urlInp.value)}">Browser Anda tidak mendukung tag video.</video></p>`;
-            document.execCommand('insertHTML', false, vidHtml);
+            res = await fetch(`/api/notes/${encodeURIComponent(noteId)}/media`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: rawUrl, type: typeVal })
+            });
         }
-        handleEditorContentChange();
-    }
 
-    showToast(`Media ${typeVal} berhasil disisipkan ke dalam catatan.`);
+        const payload = await res.json();
+        if (!res.ok || !payload.success || !payload.data || !payload.data.media) {
+            if (errorMsg) {
+                errorMsg.textContent = payload.message || 'Format berkas atau tautan tidak didukung.';
+                errorMsg.style.display = 'block';
+            }
+            return;
+        }
+
+        const media = payload.data.media;
+        closeInsertMediaModal();
+
+        const editorBody = document.getElementById('editorContent');
+        if (editorBody) {
+            const targetSrc = media.PathLokasi;
+            if (media.TipeFile === 'image') {
+                const imgHtml = `<p><img src="${escapeHtml(targetSrc)}" alt="${escapeHtml(media.NamaFile)}" style="max-width: 100%; border-radius: 8px; margin: 1rem 0;"></p>`;
+                editorBody.insertAdjacentHTML('beforeend', imgHtml);
+            } else {
+                const vidHtml = `<p><video controls style="max-width: 100%; border-radius: 8px; margin: 1rem 0;"><source src="${escapeHtml(targetSrc)}"></video></p>`;
+                editorBody.insertAdjacentHTML('beforeend', vidHtml);
+            }
+            saveNoteToServer(false);
+        }
+        showToast(payload.message || 'Media berhasil diunggah & disisipkan.');
+    } catch (err) {
+        showToast('Gagal mengunggah lampiran media.');
+    }
 }
 
 /* --- AKSI SUB-HEADER EDITOR --- */
 
 function handleShareNote() {
-    const title = document.querySelector('.editor-note-title')?.textContent?.trim() || 'Tugas Implementasi PPL - Refactoring Arsitektur Bersih';
-    const sub = document.querySelector('.crumb-leaf')?.textContent?.trim() || 'Kuliah Semester 5 • Dokumentasi Arsitektur';
+    const noteId = getActiveNoteId();
+    const title = document.querySelector('.editor-note-title')?.textContent?.trim() || 'Catatan FlowNote';
+    const sub = document.querySelector('.folder-name-text')?.textContent?.trim() || 'Workspace';
     if (typeof openModalShareNote === 'function') {
-        openModalShareNote(title, `${title} • ${sub}`);
-    } else {
-        showToast('Tautan berbagi catatan telah disalin ke clipboard.');
+        openModalShareNote(title, sub, noteId);
     }
 }
 
@@ -509,18 +627,32 @@ function toggleEditorExtraMenu(event) {
 }
 
 function handleExportPDF() {
-    showToast('Mengonversi lembar catatan ke format dokumen PDF...');
+    const noteId = getActiveNoteId();
+    if (!noteId) return;
+    window.location.href = `/notes/${encodeURIComponent(noteId)}/export-pdf`;
 }
 
 function handlePrintNote() {
     window.print();
 }
 
-function handleDeleteCurrentNote() {
-    if (confirm('Apakah Anda yakin ingin menghapus lembar catatan ini?')) {
-        showToast('Catatan telah dihapus.');
+async function handleDeleteCurrentNote() {
+    const noteId = getActiveNoteId();
+    if (!noteId) return;
+    if (!confirm('Apakah Anda yakin ingin menghapus lembar catatan ini?')) return;
+
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menghapus catatan.');
+            return;
+        }
+        showToast('Catatan telah dihapus dari database.');
         setTimeout(() => {
             window.location.href = '/notes';
-        }, 800);
+        }, 500);
+    } catch (err) {
+        showToast('Gagal menghapus catatan.');
     }
 }

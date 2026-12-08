@@ -17,7 +17,7 @@
     <div class="all-notes-header-row">
         <div class="all-notes-title-group">
             <h1 class="all-notes-page-title">Semua Catatan</h1>
-            <p class="all-notes-subtitle">Menampilkan 45 catatan tersinkronisasi dari seluruh notebook aktif</p>
+            <p class="all-notes-subtitle" id="allNotesSubtitle">Menampilkan {{ total_notes }} catatan tersinkronisasi dari seluruh notebook aktif</p>
         </div>
 
         <div class="all-notes-action-tools">
@@ -85,11 +85,9 @@
                     </svg>
                     <select id="selectFolderFilter" class="filter-select-element" onchange="filterAllNotesClientSide()">
                         <option value="semua" selected>Semua Notebook</option>
-                        <option value="kuliah">Kuliah</option>
-                        <option value="tugas">Tugas</option>
-                        <option value="project">Project</option>
-                        <option value="pribadi">Pribadi</option>
-                        <option value="riset-skripsi">Riset Skripsi</option>
+                        {% for f in folders %}
+                        <option value="{{ f.slug }}">{{ f.nama }}</option>
+                        {% endfor %}
                     </select>
                     <svg class="select-chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </div>
@@ -101,12 +99,9 @@
                     </svg>
                     <select id="selectTagFilter" class="filter-select-element" onchange="filterAllNotesClientSide()">
                         <option value="semua" selected>Semua Label</option>
-                        <option value="semester5">#Semester5</option>
-                        <option value="algoritma">#Algoritma</option>
-                        <option value="backend">#Backend</option>
-                        <option value="skripsi">#Skripsi</option>
-                        <option value="database">#Database</option>
-                        <option value="ai">#AI</option>
+                        {% for tg in available_tags %}
+                        <option value="{{ tg|lower }}">{{ tg }}</option>
+                        {% endfor %}
                     </select>
                     <svg class="select-chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </div>
@@ -133,25 +128,31 @@
         <!-- Filter Bottom: Chips Kategori & Kapasitas Cloud -->
         <div class="filter-bottom-chips-row">
             <div class="folder-filter-chips-list" id="folderChipsGroup">
-                <button type="button" class="folder-chip-btn active" onclick="selectFolderChip('all', this)">Semua (45)</button>
-                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('kuliah', this)">Kuliah (18)</button>
-                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('tugas', this)">Tugas (12)</button>
-                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('project', this)">Project (9)</button>
-                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('pribadi', this)">Pribadi (6)</button>
+                <button type="button" class="folder-chip-btn active" onclick="selectFolderChip('all', this)">Semua ({{ total_notes }})</button>
+                {% for f in folders %}
+                <button type="button" class="folder-chip-btn" onclick="selectFolderChip('{{ f.slug }}', this)">{{ f.nama }} ({{ f.count }})</button>
+                {% endfor %}
             </div>
 
             <div class="cloud-capacity-status-group">
-                <span class="status-indicator-dot" id="displayedNotesCount">• 9 Ditampilkan</span>
+                <span class="status-indicator-dot" id="displayedNotesCount">• {{ notes|length }} Ditampilkan</span>
                 <span class="cloud-meter-text">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
-                    <span>Kapasitas Cloud 1.4 GB / 5 GB</span>
+                    <span>Sinkronisasi MySQL Aktif</span>
                 </span>
             </div>
         </div>
     </div>
 
-    <!-- 4. Grid 9 Kartu Catatan (Ref Gambar 3.1) -->
+    {% if error_msg %}
+    <div style="background: #FDECEA; color: #9E3B4D; border: 1px solid #F5C2C7; padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.9rem;">
+        {{ error_msg }}
+    </div>
+    {% endif %}
+
+    <!-- 4. Grid Kartu Catatan -->
     <div class="all-notes-grid" id="allNotesGridContainer">
+        {% if notes %}
         {% for n in notes %}
         <article class="all-note-card" data-id="{{ n.id }}" data-slug="{{ n.slug }}" data-folder="{{ n.folder_slug }}" data-title="{{ n.judul }}" data-words="{{ n.kata }}">
             <!-- Header Kartu: Folder Badge & Tools -->
@@ -191,7 +192,7 @@
                         </button>
                         <div class="all-note-menu-popup" id="allNoteMenu-{{ n.id }}">
                             <a href="/notes/{{ n.slug }}" class="popup-item">Buka di Editor</a>
-                            <a href="#" class="popup-item" onclick="openModalShareNote('{{ n.id }}'); return false;">Bagikan Catatan</a>
+                            <a href="#" class="popup-item" onclick="openModalShareNote('{{ n.judul }}', '{{ n.folder }}', '{{ n.id }}'); return false;">Bagikan Catatan</a>
                             <a href="#" class="popup-item item-danger" onclick="deleteAllNoteCard('{{ n.id }}'); return false;">Hapus Catatan</a>
                         </div>
                     </div>
@@ -221,23 +222,21 @@
             </div>
         </article>
         {% endfor %}
+        {% else %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1.5rem; background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: 14px;">
+            <p style="margin: 0 0 1rem; color: var(--color-text-muted);">Belum ada catatan yang cocok dengan pencarian Anda.</p>
+            <button type="button" class="btn-new-note-all" onclick="openModalCreateNote()">+ Buat Catatan Baru</button>
+        </div>
+        {% endif %}
     </div>
 
-    <!-- 5. Bar Pagination Bawah -->
+    <!-- 5. Bar Status Bawah -->
     <div class="all-notes-pagination-bar">
         <div class="pagination-info-left">
-            <span>Menampilkan 1 - 9 dari 45 catatan di semua notebook</span>
+            <span>Menampilkan {{ notes|length }} dari {{ total_notes }} catatan tersimpan di akun Anda</span>
         </div>
         <div class="pagination-pages-right">
-            <button type="button" class="btn-page-nav-text" disabled>&lt; Sebelumnya</button>
-            <div class="page-numbers-list">
-                <button type="button" class="page-num-btn active" onclick="handleGoToPage(1)">1</button>
-                <button type="button" class="page-num-btn" onclick="handleGoToPage(2)">2</button>
-                <button type="button" class="page-num-btn" onclick="handleGoToPage(3)">3</button>
-                <span class="page-dots">...</span>
-                <button type="button" class="page-num-btn" onclick="handleGoToPage(5)">5</button>
-            </div>
-            <button type="button" class="btn-page-nav-text active" onclick="handleGoToPage(2)">Berikutnya &gt;</button>
+            <span class="page-current-indicator">Data Real-Time MySQL</span>
         </div>
     </div>
 </main>

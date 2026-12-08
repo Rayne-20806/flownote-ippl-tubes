@@ -25,37 +25,45 @@ class TransaksiPOS:
 
     # --- GETTER & SETTER ---
     def getIdTransaksi(self) -> str:
-        pass
+        return self.__idTransaksi
 
     def getIdPengguna(self) -> str:
-        pass
+        return self.__idPengguna
 
     def getIdKeranjang(self) -> str:
-        pass
+        return self.__idKeranjang
 
     def getTglTransaksi(self) -> datetime:
-        pass
+        return self.__tglTransaksi
 
     def getTotalBiaya(self) -> float:
-        pass
+        return self.__totalBiaya
 
     def setTotalBiaya(self, total: float) -> None:
-        pass
+        self.__totalBiaya = float(total)
 
     def getMetodePembayaran(self) -> str:
-        pass
+        return self.__metodePembayaran
 
     def setMetodePembayaran(self, metode: str) -> None:
-        pass
+        self.__metodePembayaran = metode
 
     def getStatusPembayaran(self) -> str:
-        pass
+        return self.__statusPembayaran
 
     def setStatusPembayaran(self, status: str) -> None:
-        pass
+        self.__statusPembayaran = status
 
     def getDetailTransaksi(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idTransaksi": self.__idTransaksi,
+            "idPengguna": self.__idPengguna,
+            "idKeranjang": self.__idKeranjang,
+            "tglTransaksi": self.__tglTransaksi,
+            "totalBiaya": self.__totalBiaya,
+            "metodePembayaran": self.__metodePembayaran,
+            "statusPembayaran": self.__statusPembayaran,
+        }
 
     def kirimEReceiptEmail(self) -> None:
         pass

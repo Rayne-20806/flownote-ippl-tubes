@@ -156,12 +156,13 @@
         <aside class="checkout-summary-card">
             <div class="checkout-summary-header">
                 <h3>Ringkasan Transaksi</h3>
-                <span class="badge-files-count" id="badgeFileCount">1 Berkas Digital</span>
+                <span class="badge-files-count" id="badgeFileCount">{{ cart.totalItem }} Berkas Digital</span>
             </div>
 
-            <!-- List Berkas Digital yang Dibeli (Dinamis dari Cart) -->
+            <!-- List Berkas Digital yang Dibeli (Dinamis dari MySQL Cart) -->
             <div id="checkoutOrderItemsList" style="display: flex; flex-direction: column; gap: 0.75rem;">
-                <!-- Default Pre-rendered Static Item (Matching Gambar 9.1 Page Transaksi PoS) -->
+                {% if cart['items'] %}
+                {% for item in cart['items'] %}
                 <div class="checkout-item-row">
                     <div class="checkout-item-icon">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -172,14 +173,20 @@
                         </svg>
                     </div>
                     <div class="checkout-item-details">
-                        <span class="checkout-item-tag">INTERACTIVE NOTION / PDF</span>
-                        <h4 class="checkout-item-name">Ultimate Student Planner 2026</h4>
+                        <span class="checkout-item-tag">{{ item.cartBadge|upper }}</span>
+                        <h4 class="checkout-item-name">{{ item.namaProduk }}</h4>
                         <div class="checkout-item-pricing">
                             <span class="checkout-item-qty">Kuantitas: 1x</span>
-                            <span class="checkout-item-price">Rp 45.000</span>
+                            <span class="checkout-item-price">{{ item.hargaFormatted }}</span>
                         </div>
                     </div>
                 </div>
+                {% endfor %}
+                {% else %}
+                <div style="padding: 1rem; border: 1px dashed var(--color-border); border-radius: 10px; text-align: center; color: var(--color-text-muted); font-size: 0.88rem;">
+                    Keranjang kosong. <a href="/store" style="color: var(--color-accent-primary); font-weight: 600;">Pilih produk di Digital Store</a> atau upgrade ke Premium di bawah.
+                </div>
+                {% endif %}
             </div>
 
             <!-- Form Input Kode Voucher / Promo (Defensive Test Form) -->
@@ -197,9 +204,9 @@
             <div class="cost-breakdown-table">
                 <div class="cost-row">
                     <span>Subtotal Produk</span>
-                    <span id="checkoutSubtotal" style="font-weight: 700;">Rp 45.000</span>
+                    <span id="checkoutSubtotal" style="font-weight: 700;">{{ cart.subtotalFormatted }}</span>
                 </div>
-                <div class="cost-discount-row" id="checkoutDiscountRow">
+                <div class="cost-discount-row" id="checkoutDiscountRow" style="display: none;">
                     <span>Potongan Voucher</span>
                     <span id="checkoutDiscountValue">-Rp 0</span>
                 </div>
@@ -209,7 +216,7 @@
                 </div>
                 <div class="cost-total-row">
                     <span class="cost-total-label">Total Tagihan</span>
-                    <span class="cost-total-value" id="checkoutTotalTagihan">Rp 45.000</span>
+                    <span class="cost-total-value" id="checkoutTotalTagihan">{{ cart.subtotalFormatted }}</span>
                 </div>
                 <span class="cost-tax-note">Termasuk PPN 0%</span>
             </div>
@@ -223,11 +230,11 @@
                     <span>FlowNote Premium Membership</span>
                 </div>
                 <p class="promo-desc">
-                    Akses seluruh template akademik &amp; sinkronisasi tak terbatas. Hanya Rp 149.000/bln.
+                    Akses seluruh template akademik &amp; sinkronisasi tak terbatas. Hanya Rp 49.000/bln (PRD005).
                 </p>
                 <div class="promo-action-row">
-                    <span class="promo-badge">Khusus Akun .edu</span>
-                    <button type="button" id="btnUpgradeMembership" class="btn-upgrade-now">Upgrade Sekarang</button>
+                    <span class="promo-badge">Khusus Akun .ac.id</span>
+                    <button type="button" id="btnUpgradeMembership" class="btn-upgrade-now">Tambah ke Keranjang</button>
                 </div>
             </div>
 
@@ -290,11 +297,11 @@
             </div>
         </div>
         <div class="modal-footer" style="justify-content: center; gap: 1rem;">
-            <button type="button" class="btn-download-template" onclick="window.print();">
+            <button type="button" class="btn-download-template" id="modalDownloadPdfBtn" onclick="handleDownloadInvoicePDF()">
                 Unduh Invoice PDF
             </button>
-            <button type="button" class="btn-add-cart" onclick="closeSuccessPaymentModal()">
-                Kembali ke Store
+            <button type="button" class="btn-add-cart" id="modalGoReceiptBtn" onclick="closeSuccessPaymentModal()">
+                Lihat E-Receipt Lengkap
             </button>
         </div>
     </div>
@@ -302,6 +309,9 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+    window.FLOWNOTE_ACTIVE_CART = {{ cart|tojson|safe }};
+</script>
 <!-- Script Logika Store & PoS -->
 <script src="/static/js/store_pos.js"></script>
 {% endblock %}

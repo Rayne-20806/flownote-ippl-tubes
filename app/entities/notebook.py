@@ -22,22 +22,28 @@ class Notebook:
 
     # --- GETTER & SETTER ---
     def getIdNotebook(self) -> str:
-        pass
+        return self.__idNotebook
 
     def getIdPengguna(self) -> str:
-        pass
+        return self.__idPengguna
 
     def getNamaNotebook(self) -> str:
-        pass
+        return self.__namaNotebook
 
     def setNamaNotebook(self, nama: str) -> None:
-        pass
+        self.__namaNotebook = nama
 
     def incrementJumlahCatatan(self) -> None:
-        pass
+        self.__jumlahCatatan += 1
 
     def decrementJumlahCatatan(self) -> None:
-        pass
+        self.__jumlahCatatan = max(0, self.__jumlahCatatan - 1)
 
     def getDetailNotebook(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idNotebook": self.__idNotebook,
+            "idPengguna": self.__idPengguna,
+            "NamaNotebook": self.__namaNotebook,
+            "tanggalDibuat": self.__tanggalDibuat,
+            "jumlahCatatan": self.__jumlahCatatan,
+        }

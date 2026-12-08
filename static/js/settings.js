@@ -1,50 +1,43 @@
 /**
  * FlowNote v2.0 - Modul Pengaturan & Konfigurasi (UC-03 & UC-09)
- * Theme Switcher (Light / Dark Mode), Profile Sync, & System Preferences
- * Ref Desain: Gambar 12.1
+ * Terhubung penuh ke MySQL melalui ConfigController REST API (/api/settings/*)
  */
 
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Inisialisasi Tampilan Pilihan Tema dari LocalStorage
-    const currentTheme = localStorage.getItem('flownote_theme') || 'light';
-    applyThemeUIState(currentTheme);
-
-    // 2. Inisialisasi Preferensi Switch dari LocalStorage jika ada
-    const savedAutosave = localStorage.getItem('flownote_autosave');
-    if (savedAutosave !== null) {
-        const switchAutosave = document.getElementById('switchAutosave');
-        if (switchAutosave) switchAutosave.checked = (savedAutosave === 'true');
-    }
-
-    const savedNotifications = localStorage.getItem('flownote_notifications');
-    if (savedNotifications !== null) {
-        const switchNotif = document.getElementById('switchNotifications');
-        if (switchNotif) switchNotif.checked = (savedNotifications === 'true');
-    }
-
-    // 3. Inisialisasi Nama Profil Tersimpan jika ada
-    const savedName = localStorage.getItem('flownote_user_name');
-    if (savedName) {
-        const nameInput = document.getElementById('inputProfileName');
-        if (nameInput) nameInput.value = savedName;
-        updateAvatarInitials(savedName);
-    }
+    const serverTheme = (window.FLOWNOTE_USER_THEME || localStorage.getItem('flownote_theme') || 'light').toLowerCase();
+    applyThemeUIState(serverTheme);
 });
 
 /**
- * Ganti Tema Antarmuka (Light / Dark Mode) secara instan (SKPL NFR-002 & UC-03)
+ * Ganti Tema Antarmuka (Light / Dark Mode) dan simpan ke MySQL (Konfigurasi.modeTema)
  */
-function setAppTheme(theme) {
-    if (theme === 'dark') {
+async function setAppTheme(theme) {
+    const normalized = theme === 'dark' ? 'dark' : 'light';
+    if (normalized === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
-        localStorage.setItem('flownote_theme', 'dark');
-        applyThemeUIState('dark');
-        showToast('Mode Gelap (Dark Mode) diaktifkan.');
     } else {
         document.documentElement.removeAttribute('data-theme');
-        localStorage.setItem('flownote_theme', 'light');
-        applyThemeUIState('light');
-        showToast('Mode Terang (Light Mode) diaktifkan.');
+    }
+    localStorage.setItem('flownote_theme', normalized);
+    window.FLOWNOTE_USER_THEME = normalized;
+    applyThemeUIState(normalized);
+
+    try {
+        const res = await fetch('/api/settings/theme', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ theme: normalized })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menyimpan tema ke server.');
+            return;
+        }
+        showToast(normalized === 'dark'
+            ? 'Mode Gelap (Dark Mode) diaktifkan & disimpan.'
+            : 'Mode Terang (Light Mode) diaktifkan & disimpan.');
+    } catch (err) {
+        showToast('Koneksi server gagal saat menyimpan tema.');
     }
 }
 
@@ -60,7 +53,6 @@ function applyThemeUIState(theme) {
     if (theme === 'dark') {
         if (cardLight) cardLight.classList.remove('active');
         if (cardDark) cardDark.classList.add('active');
-
         if (badgeLight) {
             badgeLight.className = 'theme-badge-status inactive';
             badgeLight.textContent = 'Tersedia';
@@ -72,7 +64,6 @@ function applyThemeUIState(theme) {
     } else {
         if (cardDark) cardDark.classList.remove('active');
         if (cardLight) cardLight.classList.add('active');
-
         if (badgeDark) {
             badgeDark.className = 'theme-badge-status inactive';
             badgeDark.textContent = 'Tersedia';
@@ -85,27 +76,50 @@ function applyThemeUIState(theme) {
 }
 
 /**
- * Simpan Data Profil Pengguna
+ * Simpan Data Profil Pengguna ke MySQL (Pengguna & MahasiswaDosen)
  */
-function handleSaveProfile(event) {
+async function handleSaveProfile(event) {
     if (event) event.preventDefault();
 
     const nameInput = document.getElementById('inputProfileName');
     const emailInput = document.getElementById('inputProfileEmail');
     const deptInput = document.getElementById('inputProfileDept');
 
-    if (!nameInput || !nameInput.value.trim()) {
-        showToast('Nama lengkap wajib diisi.');
+    const newName = nameInput ? nameInput.value.trim() : '';
+    const newEmail = emailInput ? emailInput.value.trim() : '';
+    const newDept = deptInput ? deptInput.value.trim() : '';
+
+    if (!newName || newName.length < 2) {
+        showToast('Nama lengkap wajib diisi minimal 2 karakter.');
         return;
     }
 
-    const newName = nameInput.value.trim();
-    localStorage.setItem('flownote_user_name', newName);
-    if (emailInput) localStorage.setItem('flownote_user_email', emailInput.value.trim());
-    if (deptInput) localStorage.setItem('flownote_user_dept', deptInput.value.trim());
+    try {
+        const res = await fetch('/api/settings/profile', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                namaLengkap: newName,
+                email: newEmail,
+                prodi: newDept
+            })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menyimpan profil.');
+            return;
+        }
 
-    updateAvatarInitials(newName);
-    showToast('Profil akun akademisi berhasil disimpan!');
+        updateAvatarInitials(newName);
+        const topName = document.querySelector('.profile-pop-name');
+        const topEmail = document.querySelector('.profile-pop-email');
+        if (topName) topName.textContent = newName;
+        if (topEmail) topEmail.textContent = newEmail;
+
+        showToast(payload.message || 'Profil akun akademisi berhasil disimpan ke database!');
+    } catch (err) {
+        showToast('Koneksi bermasalah saat menyimpan profil.');
+    }
 }
 
 function updateAvatarInitials(name) {
@@ -113,7 +127,7 @@ function updateAvatarInitials(name) {
     if (!avatarEl) return;
 
     const parts = name.trim().split(' ').filter(Boolean);
-    let initials = 'U';
+    let initials = 'FN';
     if (parts.length >= 2) {
         initials = (parts[0][0] + parts[1][0]).toUpperCase();
     } else if (parts.length === 1) {
@@ -123,21 +137,48 @@ function updateAvatarInitials(name) {
 }
 
 function promptChangePhoto() {
-    showToast('Fitur unggah avatar tersinkronisasi otomatis dengan portal SSO Telkom University.');
+    showToast('Avatar profil mengikuti inisial akun institusi yang tersimpan.');
 }
 
 /**
- * Toggle Auto-save
+ * Toggle Auto-save (Konfigurasi.autoSaveAktif)
  */
-function handleToggleAutosave(isChecked) {
-    localStorage.setItem('flownote_autosave', isChecked);
-    showToast(`Auto-save catatan ${isChecked ? 'diaktifkan (interval 30 detik)' : 'dinonaktifkan'}.`);
+async function handleToggleAutosave(isChecked) {
+    try {
+        const res = await fetch('/api/settings/preferences', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ autoSaveAktif: Boolean(isChecked) })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal memperbarui auto-save.');
+            return;
+        }
+        window.FLOWNOTE_AUTOSAVE = Boolean(isChecked);
+        showToast(`Auto-save catatan ${isChecked ? 'diaktifkan' : 'dinonaktifkan'}.`);
+    } catch (err) {
+        showToast('Gagal menyimpan preferensi auto-save.');
+    }
 }
 
 /**
- * Toggle Notifikasi Pengingat Jadwal
+ * Toggle Notifikasi Pengingat Jadwal (JadwalKalender.pengingatAktif)
  */
-function handleToggleNotifications(isChecked) {
-    localStorage.setItem('flownote_notifications', isChecked);
-    showToast(`Notifikasi pengingat jadwal ${isChecked ? 'diaktifkan' : 'dinonaktifkan'}.`);
+async function handleToggleNotifications(isChecked) {
+    try {
+        const res = await fetch('/api/settings/preferences', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ notifications_enabled: Boolean(isChecked) })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal memperbarui notifikasi.');
+            return;
+        }
+        showToast(`Notifikasi pengingat jadwal ${isChecked ? 'diaktifkan' : 'dinonaktifkan'}.`);
+    } catch (err) {
+        showToast('Gagal menyimpan preferensi notifikasi.');
+    }
 }

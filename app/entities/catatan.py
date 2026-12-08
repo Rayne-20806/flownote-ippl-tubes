@@ -28,37 +28,46 @@ class Catatan:
 
     # --- GETTER & SETTER ---
     def getIdCatatan(self) -> str:
-        pass
+        return self.__idCatatan
 
     def getIdNotebook(self) -> str:
-        pass
+        return self.__idNotebook
 
     def getIdPengguna(self) -> str:
-        pass
+        return self.__idPengguna
 
     def getJudulCatatan(self) -> str:
-        pass
+        return self.__judulCatatan
 
     def setJudul(self, judul: str) -> None:
-        pass
+        self.__judulCatatan = judul
 
     def getIsiKonten(self) -> str:
-        pass
+        return self.__isiKonten
 
     def setIsiKonten(self, konten: str) -> None:
-        pass
+        self.__isiKonten = konten
 
     def setNotebookId(self, idNotebook: str) -> None:
-        pass
+        self.__idNotebook = idNotebook
 
     def updateTglDiubah(self, tgl: datetime) -> None:
-        pass
+        self.__tglDiubah = tgl
 
     def getStatusSimpan(self) -> str:
-        pass
+        return self.__statusSimpan
 
     def setStatusSimpan(self, status: str) -> None:
-        pass
+        self.__statusSimpan = status
 
     def getDetailCatatan(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idCatatan": self.__idCatatan,
+            "idNotebook": self.__idNotebook,
+            "idPengguna": self.__idPengguna,
+            "judulCatatan": self.__judulCatatan,
+            "isiKonten": self.__isiKonten,
+            "tglDibuat": self.__tglDibuat,
+            "tglDiubah": self.__tglDiubah,
+            "statusSimpan": self.__statusSimpan,
+        }

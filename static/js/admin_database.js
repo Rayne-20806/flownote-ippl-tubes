@@ -1,10 +1,8 @@
 /**
  * FlowNote v2.0 - Admin Database Management (admin_database.js)
- * Logika interaksi antarmuka client-side untuk Backup & Restore Database MySQL (UC-14)
- * Sesuai panduan SKPL: UC-14, AD-14, SQ-14
+ * Full-Stack MySQL Sync via AdminMaintenanceController REST API (UC-14)
  */
 
-// State internal client-side
 let currentSelectedRestoreFile = null;
 let toastTimeout = null;
 
@@ -12,62 +10,42 @@ document.addEventListener('DOMContentLoaded', function() {
     updateBackupBadgeCount();
 });
 
-/**
- * Memicu dialog pemilihan berkas saat dropzone diklik
- */
 function triggerFileInput() {
     const fileInput = document.getElementById('restoreFileInput');
-    if (fileInput) {
-        fileInput.click();
-    }
+    if (fileInput) fileInput.click();
 }
 
-/**
- * Menangani event Drag & Drop pada Dropzone
- */
 function handleDragOver(e) {
     e.preventDefault();
     e.stopPropagation();
     const dropzone = document.getElementById('restoreDropzone');
-    if (dropzone) {
-        dropzone.classList.add('dragover');
-    }
+    if (dropzone) dropzone.classList.add('dragover');
 }
 
 function handleDragLeave(e) {
     e.preventDefault();
     e.stopPropagation();
     const dropzone = document.getElementById('restoreDropzone');
-    if (dropzone) {
-        dropzone.classList.remove('dragover');
-    }
+    if (dropzone) dropzone.classList.remove('dragover');
 }
 
 function handleDrop(e) {
     e.preventDefault();
     e.stopPropagation();
     const dropzone = document.getElementById('restoreDropzone');
-    if (dropzone) {
-        dropzone.classList.remove('dragover');
-    }
+    if (dropzone) dropzone.classList.remove('dragover');
 
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
         processSelectedFile(e.dataTransfer.files[0]);
     }
 }
 
-/**
- * Menangani pemilihan berkas via input standar
- */
 function handleFileSelected(e) {
     if (e.target && e.target.files && e.target.files.length > 0) {
         processSelectedFile(e.target.files[0]);
     }
 }
 
-/**
- * Validasi ekstensi berkas wajib .sql sesuai standar SKPL UC-14
- */
 function processSelectedFile(file) {
     const errorAlert = document.getElementById('restoreErrorAlert');
     const selectedFileInfo = document.getElementById('selectedFileInfo');
@@ -80,39 +58,28 @@ function processSelectedFile(file) {
     const isSql = fileName.toLowerCase().endsWith('.sql');
 
     if (!isSql) {
-        // Validasi Negatif: Ekstensi bukan .sql
         currentSelectedRestoreFile = null;
         if (errorAlert) {
             errorAlert.textContent = 'Format berkas cadangan tidak valid';
             errorAlert.style.display = 'block';
         }
-        if (selectedFileInfo) {
-            selectedFileInfo.style.display = 'none';
-        }
+        if (selectedFileInfo) selectedFileInfo.style.display = 'none';
         const fileInput = document.getElementById('restoreFileInput');
         if (fileInput) fileInput.value = '';
         showAdminToast('Format berkas cadangan tidak valid (wajib .sql)', 'error');
         return;
     }
 
-    // Validasi Sukses: Berkas .sql valid
     currentSelectedRestoreFile = file;
-    if (errorAlert) {
-        errorAlert.style.display = 'none';
-    }
-
+    if (errorAlert) errorAlert.style.display = 'none';
     if (selectedFileInfo && selectedFileName && selectedFileSize) {
         selectedFileName.textContent = fileName;
         selectedFileSize.textContent = formatBytes(file.size);
         selectedFileInfo.style.display = 'flex';
     }
-
     showAdminToast('Berkas cadangan ' + fileName + ' siap dipulihkan', 'success');
 }
 
-/**
- * Batalkan berkas yang telah dipilih
- */
 function cancelSelectedFile(e) {
     if (e) {
         e.preventDefault();
@@ -128,10 +95,7 @@ function cancelSelectedFile(e) {
     if (fileInput) fileInput.value = '';
 }
 
-/**
- * Eksekusi Generate Backup Database MySQL (.sql)
- */
-function handleGenerateBackup() {
+async function handleGenerateBackup() {
     const btn = document.getElementById('btnGenerateBackup');
     const btnText = document.getElementById('btnGenerateBackupText');
     if (!btn || btn.disabled) return;
@@ -140,92 +104,63 @@ function handleGenerateBackup() {
     const originalText = btnText ? btnText.textContent : 'Generate Backup (.sql)';
     if (btnText) btnText.textContent = 'Mencadangkan Database...';
 
-    // Simulasi proses kompresi & dump database MySQL selama 800ms
-    setTimeout(function() {
-        const now = new Date();
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const fullMonths = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    try {
+        const res = await fetch('/api/admin/database/backup', { method: 'POST' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success || !payload.data || !payload.data.backup) {
+            showAdminToast(payload.message || 'Gagal mencadangkan database.', 'error');
+            return;
+        }
 
-        const dateNum = now.getDate();
-        const monthShort = months[now.getMonth()];
-        const monthFull = fullMonths[now.getMonth()];
-        const year = now.getFullYear();
-        const hours = String(now.getHours()).padStart(2, '0');
-        const mins = String(now.getMinutes()).padStart(2, '0');
-
-        const displayTime = `${dateNum} ${monthShort} ${year}, ${hours}:${mins} WIB`;
-        const bannerDate = `${dateNum} ${monthFull} ${year}`;
-        const padMonth = String(now.getMonth() + 1).padStart(2, '0');
-        const padDate = String(dateNum).padStart(2, '0');
-        const filename = `flownote_backup_snapshot_${padDate}${padMonth}.sql`;
-        const fileSize = (412 + (Math.random() * 5)).toFixed(1) + ' MB';
-
-        // Tambah entri baris baru ke baris teratas tabel
+        const b = payload.data.backup;
         const tbody = document.getElementById('backupHistoryTableBody');
         if (tbody) {
             const tr = document.createElement('tr');
-            tr.setAttribute('data-file', filename);
+            tr.id = `backupRow-${b.idLog}`;
+            tr.setAttribute('data-id', b.idLog);
+            tr.setAttribute('data-file', b.filename);
             tr.style.backgroundColor = 'rgba(123, 63, 75, 0.05)';
             tr.innerHTML = `
-                <td>${displayTime}</td>
+                <td>${escapeHtml(b.waktuFormatted)}</td>
                 <td>
                     <div class="admin-filename-cell">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14 2 14 8 20 8"></polyline>
-                        </svg>
-                        <span>${filename}</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                        <span>${escapeHtml(b.filename)}</span>
                     </div>
                 </td>
-                <td>${fileSize}</td>
+                <td>${escapeHtml(b.sizeFormatted)}</td>
                 <td>
-                    <span class="admin-badge-success">
-                        <span class="admin-badge-dot-green"></span>
-                        <span>Berhasil</span>
-                    </span>
+                    <span class="admin-badge-success"><span class="admin-badge-dot-green"></span><span>Berhasil</span></span>
                 </td>
                 <td style="text-align: center;">
-                    <button type="button" class="btn-table-download" onclick="downloadBackupFile('${filename}')" title="Unduh Berkas SQL">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="7 10 12 15 17 10"></polyline>
-                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                        </svg>
-                        <span>Unduh</span>
-                    </button>
+                    <div style="display: inline-flex; gap: 0.35rem; align-items: center;">
+                        <button type="button" class="btn-table-download" onclick="downloadBackupFile('${escapeHtml(b.idLog)}')" title="Unduh Berkas SQL">
+                            <span>Unduh</span>
+                        </button>
+                        <button type="button" class="btn-table-download" style="color: var(--color-error);" onclick="deleteBackupLog('${escapeHtml(b.idLog)}', '${escapeHtml(b.filename)}')" title="Hapus Log Cadangan">
+                            &times;
+                        </button>
+                    </div>
                 </td>
             `;
             tbody.insertBefore(tr, tbody.firstChild);
-
-            // Transisi highlight baris baru
-            setTimeout(function() {
-                tr.style.transition = 'background-color 1.5s ease';
-                tr.style.backgroundColor = '';
-            }, 1000);
+            setTimeout(() => { tr.style.transition = 'background-color 1.5s ease'; tr.style.backgroundColor = ''; }, 900);
         }
 
-        // Perbarui banner pencadangan terakhir
         const bannerFilename = document.getElementById('bannerLastBackupFilename');
-        if (bannerFilename) {
-            bannerFilename.textContent = `${bannerDate} — ${filename}`;
-        }
+        if (bannerFilename) bannerFilename.textContent = `${b.bannerDate} — ${b.filename}`;
 
-        // Perbarui badge jumlah berkas
         updateBackupBadgeCount();
-
-        // Tampilkan notifikasi sukses
-        showAdminToast('Backup Database Berhasil (' + filename + ')', 'success');
-
-        // Kembalikan status tombol
+        showAdminToast(payload.message || `Backup Database Berhasil (${b.filename})`, 'success');
+    } catch (err) {
+        showAdminToast('Gagal terhubung ke server backup.', 'error');
+    } finally {
         btn.disabled = false;
         if (btnText) btnText.textContent = originalText;
-    }, 800);
+    }
 }
 
-/**
- * Eksekusi Pemulihan Database (Restore)
- */
-function handleRestoreDatabase() {
+async function handleRestoreDatabase() {
     const errorAlert = document.getElementById('restoreErrorAlert');
     const btn = document.getElementById('btnRestoreDatabase');
     const btnText = document.getElementById('btnRestoreDatabaseText');
@@ -240,57 +175,70 @@ function handleRestoreDatabase() {
     }
 
     if (!btn || btn.disabled) return;
-
     const fileName = currentSelectedRestoreFile.name;
-    const isConfirmed = confirm(`Konfirmasi Pemulihan Database:\n\nApakah Anda yakin ingin memulihkan skema & data basis data menggunakan berkas "${fileName}"?\n\nPerhatian: Operasi ini akan menimpa data sistem saat ini dengan snapshot yang dipilih.`);
-
+    const isConfirmed = confirm(`Konfirmasi Pemulihan Database:\n\nApakah Anda yakin ingin mengeksekusi berkas "${fileName}" ke database MySQL?`);
     if (!isConfirmed) return;
 
     btn.disabled = true;
     const originalText = btnText ? btnText.textContent : 'Restore Database';
     if (btnText) btnText.textContent = 'Memulihkan Database...';
 
-    // Simulasi pemulihan dump SQL ke 18 tabel InnoDB
-    setTimeout(function() {
+    try {
+        const fd = new FormData();
+        fd.append('file', currentSelectedRestoreFile);
+        const res = await fetch('/api/admin/database/restore', { method: 'POST', body: fd });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            if (errorAlert) {
+                errorAlert.textContent = payload.message || 'Gagal memulihkan database.';
+                errorAlert.style.display = 'block';
+            }
+            showAdminToast(payload.message || 'Pemulihan database gagal.', 'error');
+            return;
+        }
+        showAdminToast(payload.message || `Pemulihan Database Berhasil (${fileName})`, 'success');
+        cancelSelectedFile();
+        setTimeout(() => window.location.reload(), 600);
+    } catch (err) {
+        showAdminToast('Gagal menghubungi server restore.', 'error');
+    } finally {
         btn.disabled = false;
         if (btnText) btnText.textContent = originalText;
-
-        showAdminToast('Pemulihan Database Berhasil (' + fileName + ')', 'success');
-        cancelSelectedFile();
-    }, 1200);
+    }
 }
 
-/**
- * Simulasi Unduh Berkas Cadangan SQL
- */
-function downloadBackupFile(filename) {
-    showAdminToast('Mengunduh berkas cadangan: ' + filename, 'success');
-
-    // Membuat file dummy blob SQL untuk trigger browser download
-    const dummySqlContent = `-- FlowNote v2.0 - Backup Database Dump
--- Server Version: MariaDB 10.4.32 / MySQL 8.0.36
--- Backup Timestamp: ${new Date().toISOString()}
--- Total Tables: 18 (Pengguna, Catatan, Kategori, Tag, dll.)
-
-SET FOREIGN_KEY_CHECKS=0;
--- Schema and Table dump ready.
-SET FOREIGN_KEY_CHECKS=1;
-`;
-
-    const blob = new Blob([dummySqlContent], { type: 'application/sql' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+function downloadBackupFile(idLog) {
+    window.location.href = `/api/admin/database/backups/${encodeURIComponent(idLog)}/download`;
 }
 
-/**
- * Filter tabel riwayat backup dari search bar topbar
- */
+async function deleteBackupLog(idLog, filename) {
+    if (!confirm(`Hapus arsip backup "${filename}"?`)) return;
+    try {
+        const res = await fetch(`/api/admin/database/backups/${encodeURIComponent(idLog)}`, { method: 'DELETE' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showAdminToast(payload.message || 'Gagal menghapus backup.', 'error');
+            return;
+        }
+        const row = document.getElementById(`backupRow-${idLog}`);
+        if (row) row.remove();
+        updateBackupBadgeCount();
+        showAdminToast(payload.message || 'Riwayat backup dihapus.', 'success');
+    } catch (err) {
+        showAdminToast('Gagal menghapus arsip backup.', 'error');
+    }
+}
+
+async function handleOptimizeTables() {
+    try {
+        const res = await fetch('/api/admin/database/optimize', { method: 'POST' });
+        const payload = await res.json();
+        showAdminToast(payload.message || 'Optimasi tabel selesai.', res.ok && payload.success ? 'success' : 'error');
+    } catch (err) {
+        showAdminToast('Gagal menjalankan OPTIMIZE TABLE.', 'error');
+    }
+}
+
 function filterBackupHistoryTable() {
     const searchInput = document.getElementById('adminDatabaseSearch');
     const filter = (searchInput ? searchInput.value : '').toLowerCase().trim();
@@ -298,7 +246,6 @@ function filterBackupHistoryTable() {
     const noResults = document.getElementById('noBackupResults');
 
     let visibleCount = 0;
-
     rows.forEach(function(row) {
         const text = row.textContent.toLowerCase();
         if (text.includes(filter)) {
@@ -309,25 +256,15 @@ function filterBackupHistoryTable() {
         }
     });
 
-    if (noResults) {
-        noResults.style.display = (visibleCount === 0 && filter !== '') ? 'block' : 'none';
-    }
+    if (noResults) noResults.style.display = (visibleCount === 0 && filter !== '') ? 'block' : 'none';
 }
 
-/**
- * Perbarui teks badge jumlah berkas
- */
 function updateBackupBadgeCount() {
     const rows = document.querySelectorAll('#backupHistoryTableBody tr');
     const badge = document.getElementById('backupCountBadge');
-    if (badge) {
-        badge.textContent = `${rows.length} Berkas Tersedia`;
-    }
+    if (badge) badge.textContent = `${rows.length} Berkas Tersedia`;
 }
 
-/**
- * Format bytes ke string ukuran memori yang ramah dibaca
- */
 function formatBytes(bytes) {
     if (!bytes || bytes === 0) return '0 Bytes';
     const k = 1024;
@@ -336,40 +273,31 @@ function formatBytes(bytes) {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
-/**
- * Tampilkan Toast Notifikasi Admin
- */
 function showAdminToast(message, type) {
     const toast = document.getElementById('adminDbToast');
     const textEl = document.getElementById('adminDbToastText');
     const iconEl = document.getElementById('toastIcon');
-
     if (!toast || !textEl) return;
-
-    if (toastTimeout) {
-        clearTimeout(toastTimeout);
-    }
+    if (toastTimeout) clearTimeout(toastTimeout);
 
     textEl.textContent = message;
     toast.className = 'admin-toast';
-
     if (type === 'error') {
         toast.classList.add('toast-error');
-        if (iconEl) {
-            iconEl.innerHTML = '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>';
-            iconEl.style.stroke = 'var(--color-error)';
-        }
+        if (iconEl) iconEl.style.stroke = 'var(--color-error)';
     } else {
         toast.classList.add('toast-success');
-        if (iconEl) {
-            iconEl.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
-            iconEl.style.stroke = 'var(--color-burgundy)';
-        }
+        if (iconEl) iconEl.style.stroke = 'var(--color-burgundy)';
     }
-
     toast.classList.add('show');
+    toastTimeout = setTimeout(() => toast.classList.remove('show'), 3500);
+}
 
-    toastTimeout = setTimeout(function() {
-        toast.classList.remove('show');
-    }, 3500);
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
 }

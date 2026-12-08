@@ -1,25 +1,17 @@
 /**
  * FlowNote v2.0 - Modul Komunitas, Relasi Teman (UC-12) & Modal Bagikan Catatan (UC-13)
- * Client-Side Interactive State, Validasi Teman, & Akses Baca Terproteksi
+ * Full-Stack MySQL Sync via FriendController & ShareNotesController REST API
  */
 
-// Daftar teman valid di client-side (untuk validasi UC-13)
-let activeFriendsDatabase = [
-    { username: "@rizkyalkahfi", name: "Rizky Al Kahfi", email: "rizky@telkom.ac.id" },
-    { username: "@hafidh_n", name: "Hafidh Nuruddin", email: "hafidh@telkom.ac.id" },
-    { username: "@rafael_aditya", name: "Rafael Aditya", email: "rafael@telkom.ac.id" },
-    { username: "@dwirhy", name: "Dwi Rahayu", email: "dwirhy@telkom.ac.id" }
-];
+let currentShareNoteId = '';
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Tutup popup menu pertemanan saat klik di luar
     document.addEventListener('click', function (e) {
         if (!e.target.closest('.friend-actions-group')) {
             document.querySelectorAll('.friend-dropdown-menu.show').forEach(m => m.classList.remove('show'));
         }
     });
 
-    // Escape key untuk modal
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
             closeModalShareNote();
@@ -29,21 +21,71 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 /* ==============================================================================
-   BAGIAN 1: MODAL BAGIKAN CATATAN (UC-13) - Ref Desain Gambar 11.1
+   BAGIAN 1: MODAL BAGIKAN CATATAN (UC-13)
    ============================================================================== */
 
-/**
- * Buka modal bagikan catatan
- */
-function openModalShareNote(title, subtitle) {
+async function loadShareMembers(noteId) {
+    const container = document.getElementById('shareMembersContainer');
+    const titleEl = document.getElementById('shareMembersCountTitle');
+    if (!container) return;
+
+    if (!noteId) {
+        container.innerHTML = '<div style="font-size: 0.85rem; color: var(--color-text-muted); padding: 0.5rem 0;">Pilih catatan untuk melihat daftar akses rekan.</div>';
+        if (titleEl) titleEl.textContent = 'REKAN YANG MEMILIKI AKSES (0)';
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}/shares`);
+        const payload = await res.json();
+        const members = (res.ok && payload.success && payload.data) ? (payload.data.members || []) : [];
+
+        if (titleEl) titleEl.textContent = `REKAN YANG MEMILIKI AKSES (${members.length})`;
+        if (members.length === 0) {
+            container.innerHTML = '<div style="font-size: 0.85rem; color: var(--color-text-muted); padding: 0.5rem 0;">Belum ada rekan dengan akses catatan ini.</div>';
+            return;
+        }
+
+        container.innerHTML = members.map(m => `
+            <div class="share-member-card" id="shareMember-${m.idAkses}">
+                <div class="share-member-left">
+                    <div class="share-member-avatar-box" style="background-color: #F8EDED; color: #7B3F4B;">${escapeHtml(m.initials || 'FN')}</div>
+                    <div class="share-member-info">
+                        <span class="share-member-name">${escapeHtml(m.namaLengkap)}</span>
+                        <span class="share-member-role-mode">${escapeHtml(m.prodi || 'Mahasiswa')} • ${escapeHtml(m.hakAkses || 'Read-Only')}</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-revoke-share" onclick="revokeShareAccess('${m.idAkses}', '${escapeHtml(m.namaLengkap)}')">Cabut Akses</button>
+            </div>
+        `).join('');
+    } catch (err) {
+        container.innerHTML = '<div style="font-size: 0.85rem; color: #9E3B4D;">Gagal memuat daftar akses dari server.</div>';
+    }
+}
+
+function openModalShareNote(title, subtitle, noteId) {
     const modal = document.getElementById('modalShareNote');
     if (!modal) return;
-
     modal.style.display = 'flex';
 
-    if (subtitle) {
-        const subEl = document.getElementById('shareModalNoteSubtitle');
-        if (subEl) subEl.textContent = subtitle;
+    const selectorWrap = document.getElementById('shareNoteSelectorWrap');
+    const selector = document.getElementById('shareSelectNoteDropdown');
+
+    currentShareNoteId = noteId || '';
+
+    if (!currentShareNoteId && Array.isArray(window.FLOWNOTE_USER_NOTES) && window.FLOWNOTE_USER_NOTES.length > 0 && selector && selectorWrap) {
+        selectorWrap.style.display = 'block';
+        selector.innerHTML = window.FLOWNOTE_USER_NOTES.map(n =>
+            `<option value="${escapeHtml(n.idCatatan)}">${escapeHtml(n.judulCatatan)}</option>`
+        ).join('');
+        currentShareNoteId = window.FLOWNOTE_USER_NOTES[0].idCatatan;
+    } else if (selectorWrap) {
+        selectorWrap.style.display = 'none';
+    }
+
+    const subEl = document.getElementById('shareModalNoteSubtitle');
+    if (subEl) {
+        subEl.textContent = subtitle || title || 'Bagikan akses baca online (Read-Only) ke teman';
     }
 
     const input = document.getElementById('inputShareFriendName');
@@ -53,10 +95,21 @@ function openModalShareNote(title, subtitle) {
         setTimeout(() => input.focus(), 60);
     }
     if (errEl) errEl.style.display = 'none';
+
+    loadShareMembers(currentShareNoteId);
 }
 
-function openModalShareWithFriend(friendName) {
-    openModalShareNote(null, `Berbagi dengan: ${friendName} • Izin Baca Online`);
+function openModalShareWithFriend(friendName, friendEmail) {
+    openModalShareNote(null, `Berbagi dengan: ${friendName} • Izin Baca Online`, '');
+    const input = document.getElementById('inputShareFriendName');
+    if (input && (friendEmail || friendName)) {
+        input.value = friendEmail || friendName;
+    }
+}
+
+function onShareTargetNoteChanged(newNoteId) {
+    currentShareNoteId = newNoteId;
+    loadShareMembers(currentShareNoteId);
 }
 
 function closeModalShareNote() {
@@ -80,119 +133,85 @@ function handleShareInputKey(event) {
     }
 }
 
-/**
- * Tambah rekan akademik ke daftar akses dengan validasi ketat (SKPL UC-13)
- */
-function inviteFriendToShare() {
+async function inviteFriendToShare() {
     const input = document.getElementById('inputShareFriendName');
     const errEl = document.getElementById('shareFriendErrorMsg');
     if (!input || !input.value.trim()) return;
 
-    const query = input.value.trim().toLowerCase();
-
-    // Validasi apakah pengguna terdaftar dalam relasi pertemanan
-    const matchingFriend = activeFriendsDatabase.find(f => 
-        f.username.toLowerCase() === query ||
-        f.email.toLowerCase() === query ||
-        f.name.toLowerCase().includes(query)
-    );
-
-    if (!matchingFriend) {
-        // Tampilkan pesan kesalahan baku sesuai dokumen SKPL UC-13
+    if (!currentShareNoteId) {
         if (errEl) {
-            errEl.textContent = "Pengguna harus berada di daftar teman kamu sebelum dapat berbagi catatan";
+            errEl.textContent = 'Anda belum memiliki catatan untuk dibagikan.';
             errEl.style.display = 'block';
         }
-        input.focus();
         return;
     }
 
-    // Cek apakah sudah memiliki akses
-    const existingCard = document.querySelector(`.share-member-card[data-username="${matchingFriend.username}"]`);
-    if (existingCard) {
-        showToast(`${matchingFriend.name} sudah memiliki akses baca ke catatan ini.`);
+    const recipient = input.value.trim();
+
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(currentShareNoteId)}/share`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ recipient: recipient, hakAkses: 'Read-Only' })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            if (errEl) {
+                errEl.textContent = payload.message || 'Pengguna harus berada di daftar teman kamu sebelum dapat berbagi catatan';
+                errEl.style.display = 'block';
+            }
+            input.focus();
+            return;
+        }
+
         input.value = '';
+        if (errEl) errEl.style.display = 'none';
+        await loadShareMembers(currentShareNoteId);
+        showToast(payload.message || 'Akses baca diberikan.');
+    } catch (err) {
+        showToast('Gagal menghubungi server saat membagikan catatan.');
+    }
+}
+
+async function revokeShareAccess(idAkses, memberName) {
+    try {
+        const res = await fetch(`/api/shares/${encodeURIComponent(idAkses)}`, {
+            method: 'DELETE'
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal mencabut akses.');
+            return;
+        }
+        await loadShareMembers(currentShareNoteId);
+        showToast(payload.message || `Akses baca untuk ${memberName} dicabut.`);
+    } catch (err) {
+        showToast('Gagal mencabut akses catatan.');
+    }
+}
+
+function copyShareNoteLink() {
+    if (!currentShareNoteId) {
+        showToast('Pilih catatan terlebih dahulu.');
         return;
     }
-
-    // Tambahkan rekan ke daftar akses
-    const container = document.getElementById('shareMembersContainer');
-    if (container) {
-        const initials = matchingFriend.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-        const memberCardId = 'shareMember-' + Math.random().toString(36).substring(2, 7);
-
-        const card = document.createElement('div');
-        card.className = 'share-member-card';
-        card.id = memberCardId;
-        card.setAttribute('data-username', matchingFriend.username);
-        card.innerHTML = `
-            <div class="share-member-left">
-                <div class="share-member-avatar-box" style="background-color: #F8EDED; color: #7B3F4B;">${initials}</div>
-                <div class="share-member-info">
-                    <span class="share-member-name">${escapeHtml(matchingFriend.name)}</span>
-                    <span class="share-member-role-mode">Mahasiswa Informatika • Hanya Lihat</span>
-                </div>
-            </div>
-            <button type="button" class="btn-revoke-share" onclick="revokeShareAccess('${memberCardId}', '${escapeHtml(matchingFriend.name)}')">Cabut Akses</button>
-        `;
-        container.appendChild(card);
-    }
-
-    input.value = '';
-    if (errEl) errEl.style.display = 'none';
-    updateShareMembersCount();
-    showToast(`Akses baca diberikan kepada ${matchingFriend.name}.`);
-}
-
-/**
- * Cabut akses teman dari catatan
- */
-function revokeShareAccess(cardId, memberName) {
-    const card = document.getElementById(cardId);
-    if (card) {
-        card.remove();
-        updateShareMembersCount();
-        showToast(`Akses baca untuk ${memberName} telah dicabut.`);
-    }
-}
-
-function updateShareMembersCount() {
-    const container = document.getElementById('shareMembersContainer');
-    const count = container ? container.children.length : 0;
-    const titleEl = document.getElementById('shareMembersCountTitle');
-    if (titleEl) {
-        titleEl.textContent = `REKAN YANG MEMILIKI AKSES (${count})`;
-    }
-}
-
-/**
- * Salin tautan catatan ke clipboard
- */
-function copyShareNoteLink() {
-    const shareUrl = window.location.origin + '/notes/tugas-implementasi-ppl?share=read_only&ref=academic';
-    
+    const shareUrl = `${window.location.origin}/notes/${encodeURIComponent(currentShareNoteId)}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl).then(() => {
             showToast('Tautan catatan berhasil disalin ke clipboard!');
-        }).catch(() => {
-            prompt('Salin tautan catatan:', shareUrl);
-        });
+        }).catch(() => prompt('Salin tautan catatan:', shareUrl));
     } else {
         prompt('Salin tautan catatan:', shareUrl);
     }
 }
 
-/**
- * Kirim tautan catatan
- */
 function submitShareNote() {
     closeModalShareNote();
-    showToast('Tautan catatan berhasil dikirimkan ke seluruh rekan terdaftar!');
+    showToast('Pengaturan berbagi catatan telah tersimpan di database.');
 }
 
-
 /* ==============================================================================
-   BAGIAN 2: HALAMAN KOMUNITAS & TEMAN (UC-12) - Ref Desain Gambar 10.1
+   BAGIAN 2: HALAMAN KOMUNITAS & TEMAN (UC-12)
    ============================================================================== */
 
 function openModalAddFriend() {
@@ -211,101 +230,74 @@ function handleAddFriendOverlayClick(event) {
     }
 }
 
-function handleAddFriendSubmit(event) {
+async function handleAddFriendSubmit(event) {
     event.preventDefault();
     const input = document.getElementById('inputNewFriendIdentifier');
     if (!input || !input.value.trim()) return;
 
     const val = input.value.trim();
-    closeModalAddFriend();
-    input.value = '';
-    showToast(`Permintaan pertemanan berhasil dikirim ke ${val}!`);
+    try {
+        const res = await fetch('/api/friends/request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: val })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal mengirim permintaan pertemanan.');
+            return;
+        }
+        closeModalAddFriend();
+        input.value = '';
+        showToast(payload.message || `Permintaan pertemanan dikirim ke ${val}!`);
+    } catch (err) {
+        showToast('Gagal terhubung ke server.');
+    }
 }
 
-/**
- * Terima permintaan pertemanan (pindahkan ke list teman)
- */
-function acceptFriendRequest(reqId, name, username, initials) {
-    const card = document.getElementById(`requestCard-${reqId}`);
-    if (card) {
-        card.remove();
+async function acceptFriendRequest(reqId, name) {
+    try {
+        const res = await fetch(`/api/friends/${encodeURIComponent(reqId)}/respond`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ terima: true })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menerima permintaan.');
+            return;
+        }
+        showToast(payload.message || `Permintaan pertemanan dari ${name} diterima!`);
+        setTimeout(() => window.location.reload(), 350);
+    } catch (err) {
+        showToast('Gagal memproses permintaan pertemanan.');
     }
-
-    // Update badge permintaan masuk
-    const pendingContainer = document.getElementById('pendingRequestsContainer');
-    const badge = document.getElementById('pendingRequestCountBadge');
-    const pendingCount = pendingContainer ? pendingContainer.children.length : 0;
-    if (badge) badge.textContent = `${pendingCount} Baru`;
-
-    // Tambahkan ke database lokal teman
-    activeFriendsDatabase.push({
-        username: username,
-        name: name,
-        email: username.replace('@', '') + '@telkom.ac.id'
-    });
-
-    // Masukkan ke daftar teman visual
-    const friendsList = document.getElementById('friendsContainerList');
-    if (friendsList) {
-        const newFriendId = 'FR-' + Date.now();
-        const row = document.createElement('div');
-        row.className = 'friend-item-row';
-        row.id = `friendRow-${newFriendId}`;
-        row.setAttribute('data-name', name);
-        row.setAttribute('data-online', 'true');
-        row.innerHTML = `
-            <div class="friend-item-left">
-                <div class="friend-avatar-wrap" style="background-color: #F8EDED; color: #7B3F4B;">
-                    ${initials}
-                    <span class="friend-online-dot online"></span>
-                </div>
-                <div class="friend-info-group">
-                    <span class="friend-display-name">${escapeHtml(name)}</span>
-                    <span class="friend-role-status">
-                        Mahasiswa Informatika • <span class="status-online-text">Online</span>
-                    </span>
-                </div>
-            </div>
-            <div class="friend-actions-group">
-                <button type="button" class="btn-share-with-friend" onclick="openModalShareWithFriend('${escapeHtml(name)}')">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="18" cy="5" r="3"></circle>
-                        <circle cx="6" cy="12" r="3"></circle>
-                        <circle cx="18" cy="19" r="3"></circle>
-                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                    </svg>
-                    <span>Bagikan Catatan</span>
-                </button>
-                <button type="button" class="btn-friend-menu-tool" onclick="toggleFriendMenu(event, '${newFriendId}')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="1.5"></circle>
-                        <circle cx="12" cy="5" r="1.5"></circle>
-                        <circle cx="12" cy="19" r="1.5"></circle>
-                    </svg>
-                </button>
-                <div class="friend-dropdown-menu" id="friendMenu-${newFriendId}">
-                    <button type="button" class="friend-dropdown-item" onclick="removeFriend('${newFriendId}', '${escapeHtml(name)}')">Hapus Teman</button>
-                </div>
-            </div>
-        `;
-        friendsList.prepend(row);
-    }
-
-    updateFriendsCounters();
-    showToast(`Permintaan pertemanan dari ${name} diterima!`);
 }
 
-function declineFriendRequest(reqId, name) {
-    const card = document.getElementById(`requestCard-${reqId}`);
-    if (card) card.remove();
+async function declineFriendRequest(reqId, name) {
+    try {
+        const res = await fetch(`/api/friends/${encodeURIComponent(reqId)}/respond`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ terima: false })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menolak permintaan.');
+            return;
+        }
+        const card = document.getElementById(`requestCard-${reqId}`);
+        if (card) card.remove();
 
-    const pendingContainer = document.getElementById('pendingRequestsContainer');
-    const badge = document.getElementById('pendingRequestCountBadge');
-    const pendingCount = pendingContainer ? pendingContainer.children.length : 0;
-    if (badge) badge.textContent = `${pendingCount} Baru`;
+        const pendingContainer = document.getElementById('pendingRequestsContainer');
+        const badge = document.getElementById('pendingRequestCountBadge');
+        const pendingCount = pendingContainer ? pendingContainer.querySelectorAll('.request-item-card').length : 0;
+        if (badge) badge.textContent = `${pendingCount} Baru`;
 
-    showToast(`Permintaan pertemanan dari ${name} ditolak.`);
+        showToast(payload.message || `Permintaan pertemanan dari ${name} ditolak.`);
+    } catch (err) {
+        showToast('Gagal menolak permintaan pertemanan.');
+    }
 }
 
 function toggleFriendMenu(event, friendId) {
@@ -313,19 +305,25 @@ function toggleFriendMenu(event, friendId) {
     document.querySelectorAll('.friend-dropdown-menu.show').forEach(m => {
         if (m.id !== `friendMenu-${friendId}`) m.classList.remove('show');
     });
-
     const menu = document.getElementById(`friendMenu-${friendId}`);
     if (menu) menu.classList.toggle('show');
 }
 
-function removeFriend(friendId, name) {
-    if (confirm(`Hapus ${name} dari daftar teman?`)) {
+async function removeFriend(friendId, name) {
+    if (!confirm(`Hapus ${name} dari daftar teman?`)) return;
+    try {
+        const res = await fetch(`/api/friends/${encodeURIComponent(friendId)}`, { method: 'DELETE' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menghapus teman.');
+            return;
+        }
         const row = document.getElementById(`friendRow-${friendId}`);
         if (row) row.remove();
-
-        activeFriendsDatabase = activeFriendsDatabase.filter(f => f.name !== name);
         updateFriendsCounters();
-        showToast(`${name} telah dihapus dari daftar teman.`);
+        showToast(payload.message || `${name} dihapus dari daftar teman.`);
+    } catch (err) {
+        showToast('Gagal menghubungi server.');
     }
 }
 
@@ -333,14 +331,9 @@ function filterCommunityFriendsClientSide() {
     const input = document.getElementById('inputSearchCommunityFriends');
     const query = input ? input.value.toLowerCase().trim() : '';
     const rows = document.querySelectorAll('#friendsContainerList .friend-item-row');
-
     rows.forEach(row => {
         const name = (row.getAttribute('data-name') || '').toLowerCase();
-        if (!query || name.includes(query)) {
-            row.style.display = '';
-        } else {
-            row.style.display = 'none';
-        }
+        row.style.display = (!query || name.includes(query)) ? '' : 'none';
     });
 }
 
@@ -351,11 +344,7 @@ function filterFriendsByTab(tabType, element) {
     const rows = document.querySelectorAll('#friendsContainerList .friend-item-row');
     rows.forEach(row => {
         const isOnline = row.getAttribute('data-online') === 'true';
-        if (tabType === 'all' || tabType === 'recent') {
-            row.style.display = '';
-        } else if (tabType === 'online') {
-            row.style.display = isOnline ? '' : 'none';
-        }
+        row.style.display = (tabType === 'all' || tabType === 'recent' || isOnline) ? '' : 'none';
     });
 }
 
@@ -364,16 +353,13 @@ function updateFriendsCounters() {
     const count = friendsList ? friendsList.querySelectorAll('.friend-item-row').length : 0;
     const header = document.getElementById('friendsCountHeader');
     const tabAll = document.getElementById('tabFriendsAll');
-    const statAccess = document.getElementById('statSharedAccessVal');
-
     if (header) header.textContent = `Daftar Teman (${count} Teman Aktif)`;
     if (tabAll) tabAll.textContent = `Semua (${count})`;
-    if (statAccess) statAccess.textContent = `${count} Rekan`;
 }
 
 function escapeHtml(text) {
     if (!text) return '';
-    return text
+    return String(text)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")

@@ -22,19 +22,25 @@ class AksesCatatanDibagi:
 
     # --- GETTER & SETTER ---
     def getIdAkses(self) -> str:
-        pass
+        return self.__idAkses
 
     def getIdCatatan(self) -> str:
-        pass
+        return self.__idCatatan
 
     def getIdPenggunaPenerima(self) -> str:
-        pass
+        return self.__idPenggunaPenerima
 
     def getHakAkses(self) -> str:
-        pass
+        return self.__hakAkses
 
     def setTglDibagikan(self, tgl: datetime) -> None:
-        pass
+        self.__tglDibagikan = tgl
 
     def getDetailAkses(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idAkses": self.__idAkses,
+            "idCatatan": self.__idCatatan,
+            "idPenggunaPenerima": self.__idPenggunaPenerima,
+            "hakAkses": self.__hakAkses,
+            "tglDibagikan": self.__tglDibagikan,
+        }

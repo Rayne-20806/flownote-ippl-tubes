@@ -5,10 +5,11 @@
  * Ref Desain: Gambar 5.1
  */
 
-const TODAY_YEAR = 2026;
-const TODAY_MONTH = 10; // Oktober (1-12)
-const TODAY_DAY = 20;
-const TODAY_KEY = '2026-10-20';
+const CAL_BOOT = (typeof window !== 'undefined' && window.FLOWNOTE_CALENDAR_BOOTSTRAP) ? window.FLOWNOTE_CALENDAR_BOOTSTRAP : {};
+const TODAY_YEAR = Number(CAL_BOOT.todayYear) || 2026;
+const TODAY_MONTH = Number(CAL_BOOT.todayMonth) || 12;
+const TODAY_DAY = Number(CAL_BOOT.todayDay) || 8;
+const TODAY_KEY = CAL_BOOT.todayKey || `${TODAY_YEAR}-${String(TODAY_MONTH).padStart(2, '0')}-${String(TODAY_DAY).padStart(2, '0')}`;
 
 const MONTH_NAMES_FULL = [
     '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -57,151 +58,13 @@ let viewYear = TODAY_YEAR;
 let selectedDateObj = new Date(TODAY_YEAR, TODAY_MONTH - 1, TODAY_DAY);
 let agendaSeqCounter = 100;
 
-// Data mock agenda keyed by ISO date (YYYY-MM-DD) agar akurat lintas bulan/minggu/hari
-const AGENDA_DATA_BY_DATE = {
-    '2026-10-05': [
-        {
-            id: 'EVT-005',
-            time: '09:30 – 12:00',
-            title: 'Kuliah Komputasi Terdistribusi',
-            desc: 'Pengenalan RPC dan Sinkronisasi Jam Logis Lamport • Ruang 204',
-            badge: 'Selesai',
-            badgeClass: 'badge-done',
-            category: 'regular',
-            dotColor: '#7B3F4B'
-        }
-    ],
-    '2026-10-12': [
-        {
-            id: 'EVT-012',
-            time: '10:00 – 11:30',
-            title: 'Sesi Praktikum Basis Data Lanjut',
-            desc: 'Indexing B-Tree dan Query Optimization di MySQL Workbench • Lab 101',
-            badge: 'Selesai',
-            badgeClass: 'badge-done',
-            category: 'regular',
-            dotColor: '#7B3F4B'
-        }
-    ],
-    '2026-10-15': [
-        {
-            id: 'EVT-015',
-            time: '13:00 – 15:00',
-            title: 'Kuliah Analisis & Perancangan PL',
-            desc: 'Review Class Diagram, Sequence Diagram, & Arsitektur BCE • Ruang TULT 06.03',
-            badge: 'Selesai',
-            badgeClass: 'badge-done',
-            category: 'regular',
-            dotColor: '#7B3F4B'
-        }
-    ],
-    '2026-10-20': [
-        {
-            id: 'EVT-001',
-            time: '08:00 – 10:00',
-            title: 'Kuliah IPPL',
-            desc: 'Implementasi Pola Perancangan Perangkat Lunak • Lab 302',
-            badge: 'Selesai',
-            badgeClass: 'badge-done',
-            category: 'regular',
-            dotColor: '#7B3F4B'
-        },
-        {
-            id: 'EVT-002',
-            time: '14:00 – 15:30',
-            title: 'Meeting Kelompok 5',
-            desc: 'Diskusi Finalisasi Diagram ERD & Arsitektur Cloud',
-            badge: 'Akan Datang',
-            badgeClass: 'badge-upcoming',
-            category: 'discussion',
-            dotColor: '#8E7260'
-        },
-        {
-            id: 'EVT-003',
-            time: '23:59',
-            title: 'Deadline Laporan SRS',
-            desc: 'Unggah berkas PDF v1.2 ke portal LMS Kampus',
-            badge: 'Tenggat',
-            badgeClass: 'badge-deadline',
-            category: 'deadline',
-            dotColor: '#C53030'
-        }
-    ],
-    '2026-10-22': [
-        {
-            id: 'EVT-022',
-            time: '13:00 – 15:00',
-            title: 'Kuliah Desain & Rekayasa Antarmuka',
-            desc: 'Heuristic Evaluation Nielsen dan User Journey Mapping • Lab 305',
-            badge: 'Akan Datang',
-            badgeClass: 'badge-upcoming',
-            category: 'regular',
-            dotColor: '#7B3F4B'
-        }
-    ],
-    '2026-10-24': [
-        {
-            id: 'EVT-024',
-            time: '23:59',
-            title: 'Kuis Daring Algoritma Lanjut',
-            desc: 'Evaluasi bab Dynamic Programming dan Greedy via LMS Kampus',
-            badge: 'Tenggat',
-            badgeClass: 'badge-deadline',
-            category: 'deadline',
-            dotColor: '#C53030'
-        }
-    ],
-    '2026-10-28': [
-        {
-            id: 'EVT-028',
-            time: '09:30 – 11:30',
-            title: 'Kuliah Keamanan Informasi Kampus',
-            desc: 'Penerapan Hashing Bcrypt, Session Hardening & RBAC • Ruang 301',
-            badge: 'Akan Datang',
-            badgeClass: 'badge-upcoming',
-            category: 'regular',
-            dotColor: '#7B3F4B'
-        }
-    ],
-    '2026-10-30': [
-        {
-            id: 'EVT-030',
-            time: '15:00 – 16:30',
-            title: 'Seminar Proposal & Review Literatur',
-            desc: 'Presentasi Kemajuan Tugas Akhir Bersama Dosen Pembimbing',
-            badge: 'Akan Datang',
-            badgeClass: 'badge-upcoming',
-            category: 'regular',
-            dotColor: '#7B3F4B'
-        }
-    ]
-};
-
-// Statistik dasar rangkuman bulanan (menyesuaikan delta penambahan/penghapusan user)
-const INITIAL_MONTHLY_METRICS = {
-    total: 24,
-    done: 14,
-    upcoming: 10,
-    critical: 3
-};
-
-const INITIAL_SEEDED_COUNTS = (() => {
-    let total = 0;
-    let done = 0;
-    let upcoming = 0;
-    let critical = 0;
-    Object.values(AGENDA_DATA_BY_DATE).forEach(list => {
-        list.forEach(item => {
-            total++;
-            if (item.badgeClass === 'badge-done') done++;
-            else upcoming++;
-            if (item.category === 'deadline' || item.badgeClass === 'badge-deadline') critical++;
-        });
-    });
-    return { total, done, upcoming, critical };
-})();
+// Data agenda dari MySQL (JadwalKalender) keyed by ISO date (YYYY-MM-DD)
+const AGENDA_DATA_BY_DATE = (CAL_BOOT && CAL_BOOT.agendaByDate && typeof CAL_BOOT.agendaByDate === 'object')
+    ? CAL_BOOT.agendaByDate
+    : {};
 
 document.addEventListener('DOMContentLoaded', function () {
+    updateSummaryMetrics();
     renderCurrentCalendarView();
     renderAgendaForDate(dateToKey(selectedDateObj));
 
@@ -634,9 +497,23 @@ function renderAgendaForDate(dateKey) {
 }
 
 /**
- * Menghapus agenda dari daftar kanan & menyinkronkan titik/tampilan kalender kiri
+ * Menghapus agenda dari MySQL & menyinkronkan titik/tampilan kalender kiri
  */
-function deleteAgendaItem(agendaId) {
+async function deleteAgendaItem(agendaId) {
+    try {
+        const res = await fetch(`/api/calendar/${encodeURIComponent(agendaId)}`, {
+            method: 'DELETE'
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            if (typeof showToast === 'function') showToast(payload.message || 'Gagal menghapus agenda.');
+            return;
+        }
+    } catch (err) {
+        if (typeof showToast === 'function') showToast('Gagal terhubung ke server.');
+        return;
+    }
+
     let removedItem = null;
     let targetKey = null;
 
@@ -669,27 +546,25 @@ function deleteAgendaItem(agendaId) {
 }
 
 /**
- * Memperbarui metrik ringkasan agenda di bagian bawah saat agenda ditambah/dihapus
+ * Memperbarui metrik ringkasan agenda di bagian bawah langsung dari data MySQL bulan aktif
  */
 function updateSummaryMetrics() {
-    let curTotal = 0;
-    let curDone = 0;
-    let curUpcoming = 0;
-    let curCritical = 0;
+    const monthPrefix = `${viewYear}-${pad2(viewMonth)}-`;
+    let total = 0;
+    let done = 0;
+    let upcoming = 0;
+    let critical = 0;
 
-    Object.values(AGENDA_DATA_BY_DATE).forEach(list => {
+    Object.entries(AGENDA_DATA_BY_DATE).forEach(([dKey, list]) => {
+        if (!dKey.startsWith(monthPrefix)) return;
         list.forEach(item => {
-            curTotal++;
-            if (item.badgeClass === 'badge-done') curDone++;
-            else curUpcoming++;
-            if (item.category === 'deadline' || item.badgeClass === 'badge-deadline') curCritical++;
+            total++;
+            if (item.badgeClass === 'badge-done') done++;
+            else upcoming++;
+            if (item.category === 'deadline' || item.badgeClass === 'badge-deadline') critical++;
         });
     });
 
-    const total = Math.max(0, INITIAL_MONTHLY_METRICS.total + (curTotal - INITIAL_SEEDED_COUNTS.total));
-    const done = Math.max(0, INITIAL_MONTHLY_METRICS.done + (curDone - INITIAL_SEEDED_COUNTS.done));
-    const upcoming = Math.max(0, INITIAL_MONTHLY_METRICS.upcoming + (curUpcoming - INITIAL_SEEDED_COUNTS.upcoming));
-    const critical = Math.max(0, INITIAL_MONTHLY_METRICS.critical + (curCritical - INITIAL_SEEDED_COUNTS.critical));
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
     const totalEl = document.getElementById('summaryTotalAgendaCount');
@@ -699,7 +574,7 @@ function updateSummaryMetrics() {
 
     if (totalEl) totalEl.textContent = String(total);
     if (ratioEl) ratioEl.textContent = `${done} / ${upcoming}`;
-    if (subEl) subEl.textContent = `• ${pct}% progres kegiatan tercapai`;
+    if (subEl) subEl.textContent = `• ${pct}% progres kegiatan bulan ${MONTH_NAMES_FULL[viewMonth]}`;
     if (critEl) critEl.textContent = String(critical);
 }
 
@@ -811,57 +686,63 @@ function handleScheduleOverlayClick(event) {
     }
 }
 
-function handleAddScheduleSubmit(event) {
+async function handleAddScheduleSubmit(event) {
     event.preventDefault();
     const inputTitle = document.getElementById('inputScheduleTitle');
     const inputDate = document.getElementById('inputScheduleDate');
     const selectCat = document.getElementById('selectScheduleCategory');
     const inputStart = document.getElementById('inputScheduleStartTime');
-    const inputEnd = document.getElementById('inputScheduleEndTime');
     const inputDesc = document.getElementById('inputScheduleDesc');
 
     if (!inputTitle || !inputTitle.value.trim()) return;
 
     const targetDateKey = (inputDate && inputDate.value) ? inputDate.value : dateToKey(selectedDateObj);
-    const parsedTarget = parseDateKey(targetDateKey);
-    if (parsedTarget) {
-        selectedDateObj = parsedTarget;
-        viewYear = parsedTarget.getFullYear();
-        viewMonth = parsedTarget.getMonth() + 1;
-    }
-
     const title = inputTitle.value.trim();
     const startVal = (inputStart && inputStart.value) ? inputStart.value : '09:00';
-    const endVal = (inputEnd && inputEnd.value) ? inputEnd.value : '11:00';
-    const timeStr = startVal === '23:59' ? '23:59' : `${startVal} – ${endVal}`;
-    const desc = inputDesc ? (inputDesc.value.trim() || 'Jadwal perkuliahan baru terdaftar.') : 'Jadwal baru.';
-    const cat = (selectCat && CATEGORY_META[selectCat.value]) ? selectCat.value : 'regular';
-    const meta = CATEGORY_META[cat];
+    const desc = inputDesc ? inputDesc.value.trim() : '';
 
-    const newAgendaItem = {
-        id: `EVT-${Date.now()}-${++agendaSeqCounter}`,
-        time: timeStr,
-        title: title,
-        desc: desc,
-        badge: meta.badgeLabel,
-        badgeClass: meta.badgeClass,
-        category: cat,
-        dotColor: meta.dotColor
-    };
+    try {
+        const res = await fetch('/api/calendar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: title,
+                date: targetDateKey,
+                startTime: startVal,
+                desc: desc,
+                pengingatAktif: true
+            })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success || !payload.data || !payload.data.event) {
+            if (typeof showToast === 'function') showToast(payload.message || 'Gagal menyimpan jadwal.');
+            return;
+        }
 
-    const resolvedKey = dateToKey(selectedDateObj);
-    if (!AGENDA_DATA_BY_DATE[resolvedKey]) {
-        AGENDA_DATA_BY_DATE[resolvedKey] = [];
-    }
-    AGENDA_DATA_BY_DATE[resolvedKey].push(newAgendaItem);
+        const parsedTarget = parseDateKey(targetDateKey);
+        if (parsedTarget) {
+            selectedDateObj = parsedTarget;
+            viewYear = parsedTarget.getFullYear();
+            viewMonth = parsedTarget.getMonth() + 1;
+        }
 
-    updateSummaryMetrics();
-    renderCurrentCalendarView();
-    renderAgendaForDate(resolvedKey);
+        const newAgendaItem = payload.data.event;
+        const resolvedKey = newAgendaItem.dateKey || targetDateKey;
+        if (!AGENDA_DATA_BY_DATE[resolvedKey]) {
+            AGENDA_DATA_BY_DATE[resolvedKey] = [];
+        }
+        AGENDA_DATA_BY_DATE[resolvedKey].push(newAgendaItem);
 
-    closeModalAddSchedule();
-    if (typeof showToast === 'function') {
-        showToast(`Jadwal "${title}" (${formatShortDate(selectedDateObj)}) berhasil disimpan!`);
+        updateSummaryMetrics();
+        renderCurrentCalendarView();
+        renderAgendaForDate(resolvedKey);
+
+        closeModalAddSchedule();
+        if (typeof showToast === 'function') {
+            showToast(`Jadwal "${title}" (${formatShortDate(selectedDateObj)}) berhasil disimpan ke MySQL!`);
+        }
+    } catch (err) {
+        if (typeof showToast === 'function') showToast('Gagal terhubung ke server saat menyimpan jadwal.');
     }
 }
 

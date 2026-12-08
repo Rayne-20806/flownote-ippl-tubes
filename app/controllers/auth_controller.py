@@ -3,9 +3,18 @@ import re
 import uuid
 import bcrypt
 import pymysql
+from datetime import datetime
 from typing import Optional, Dict, Any
 from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
-from database.connection import get_db_connection
+from database.connection import get_db_connection, db_transaction
+from app.utils.helpers import generate_id
+from app.utils.db_services import (
+    ensure_default_config,
+    format_tanggal_id,
+    format_relative_id,
+    strip_html,
+    MONTHS_SHORT_ID,
+)
 
 # Blueprint Flask untuk modul Autentikasi Pengguna
 auth_bp = Blueprint('auth', __name__)
@@ -18,6 +27,83 @@ class AuthController:
     def __init__(self) -> None:
         pass
 
+    def register_akun(
+        self,
+        namaLengkap: str,
+        email: str,
+        password: str,
+        tipeAkun: str = "Mahasiswa",
+        nomorInduk: Optional[str] = None,
+        prodi: Optional[str] = "Teknik Informatika"
+    ) -> tuple[bool, str]:
+        """
+        Mendaftarkan akun Pengguna baru ke dalam basis data MySQL dengan pesan status jelas.
+        Menolak email atau NIM/NIP duplikat serta membuat Notebook dan Konfigurasi awal secara atomik.
+        """
+        nama_clean = str(namaLengkap or "").strip()
+        email_clean = str(email or "").strip().lower()
+        id_clean = str(nomorInduk or "").strip()
+
+        try:
+            with db_transaction() as conn:
+                with conn.cursor() as cursor:
+                    # 1. Periksa apakah email sudah terdaftar (case-insensitive)
+                    cursor.execute("SELECT idPengguna FROM Pengguna WHERE LOWER(email) = %s LIMIT 1;", (email_clean,))
+                    if cursor.fetchone():
+                        return False, "Pendaftaran gagal: Email sudah terdaftar. Tidak dapat menggunakan email duplikat, silakan login atau gunakan email lain."
+
+                    # 2. Tetapkan ID Pengguna unik & cegah duplikat NIM/NIP
+                    idPengguna = id_clean if id_clean else f"USR{uuid.uuid4().hex[:6].upper()}"
+                    cursor.execute("SELECT idPengguna FROM Pengguna WHERE LOWER(idPengguna) = LOWER(%s) LIMIT 1;", (idPengguna,))
+                    if cursor.fetchone():
+                        return False, "Pendaftaran gagal: NIM/NIP atau ID pengguna sudah terdaftar pada akun lain."
+
+                    # 3. Hash password menggunakan Bcrypt
+                    salt = bcrypt.gensalt(rounds=12)
+                    passwordHash = bcrypt.hashpw(password.encode('utf-8'), salt).decode('utf-8')
+
+                    # 4. Insert ke tabel Pengguna
+                    cursor.execute(
+                        """
+                        INSERT INTO Pengguna (idPengguna, namaLengkap, email, passwordHash, tipeAkun)
+                        VALUES (%s, %s, %s, %s, %s);
+                        """,
+                        (idPengguna, nama_clean, email_clean, passwordHash, tipeAkun),
+                    )
+
+                    # 5. Buat Notebook default awal agar workspace baru langsung siap pakai
+                    default_nb_id = None
+                    if tipeAkun in ["Mahasiswa", "Dosen"]:
+                        default_nb_id = generate_id("NB", 8)
+                        cursor.execute(
+                            """
+                            INSERT INTO Notebook (idNotebook, idPengguna, NamaNotebook, tanggalDibuat, jumlahCatatan)
+                            VALUES (%s, %s, 'Kuliah', NOW(), 0);
+                            """,
+                            (default_nb_id, idPengguna),
+                        )
+                        cursor.execute(
+                            """
+                            INSERT INTO MahasiswaDosen (idPengguna, idNotebook, prodi)
+                            VALUES (%s, %s, %s);
+                            """,
+                            (idPengguna, default_nb_id, prodi or "Teknik Informatika"),
+                        )
+
+                    # 6. Buat Konfigurasi default untuk akun baru
+                    ensure_default_config(conn, idPengguna)
+
+            return True, "Pendaftaran akun berhasil! Silakan masuk dengan kredensial baru Anda."
+        except pymysql.err.IntegrityError as err:
+            print(f"[AuthController.register] Integrity Error: {err}")
+            return False, "Pendaftaran gagal: Email atau NIM/NIP sudah digunakan pada akun lain."
+        except pymysql.MySQLError as err:
+            print(f"[AuthController.register] Database Error: {err}")
+            return False, "Pendaftaran gagal karena gangguan koneksi basis data MySQL."
+        except Exception as e:
+            print(f"[AuthController.register] Error: {e}")
+            return False, "Terjadi kesalahan saat memproses pendaftaran akun."
+
     def register(
         self,
         namaLengkap: str,
@@ -27,100 +113,85 @@ class AuthController:
         nomorInduk: Optional[str] = None,
         prodi: Optional[str] = "Teknik Informatika"
     ) -> bool:
-        """
-        Mendaftarkan akun Pengguna baru ke dalam basis data MySQL.
-        Password dienkripsi menggunakan Bcrypt hash sebelum disimpan.
-        """
-        conn = None
-        try:
-            conn = get_db_connection()
-            with conn.cursor() as cursor:
-                # 1. Periksa apakah email sudah terdaftar
-                check_sql = "SELECT idPengguna FROM Pengguna WHERE email = %s LIMIT 1;"
-                cursor.execute(check_sql, (email,))
-                if cursor.fetchone():
-                    return False
-
-                # 2. Hash password menggunakan Bcrypt
-                salt = bcrypt.gensalt(rounds=12)
-                passwordHash = bcrypt.hashpw(password.encode('utf-8'), salt).decode('utf-8')
-
-                # 3. Tetapkan ID Pengguna unik (gunakan NIM/NIP jika ada, atau UUID)
-                idPengguna = nomorInduk if nomorInduk else f"USR{uuid.uuid4().hex[:6].upper()}"
-
-                # Pastikan idPengguna belum terdaftar
-                check_id_sql = "SELECT idPengguna FROM Pengguna WHERE idPengguna = %s LIMIT 1;"
-                cursor.execute(check_id_sql, (idPengguna,))
-                if cursor.fetchone():
-                    return False
-
-                # 4. Insert ke tabel Pengguna
-                insert_user_sql = """
-                    INSERT INTO Pengguna (idPengguna, namaLengkap, email, passwordHash, tipeAkun)
-                    VALUES (%s, %s, %s, %s, %s);
-                """
-                cursor.execute(insert_user_sql, (idPengguna, namaLengkap, email, passwordHash, tipeAkun))
-
-                # 5. Insert ke tabel spesialisasi (MahasiswaDosen) jika ada nomor induk/prodi
-                if tipeAkun in ["Mahasiswa", "Dosen"]:
-                    insert_mhs_sql = """
-                        INSERT INTO MahasiswaDosen (idPengguna, idNotebook, prodi)
-                        VALUES (%s, NULL, %s);
-                    """
-                    cursor.execute(insert_mhs_sql, (idPengguna, prodi or "Informatika"))
-
-            return True
-        except pymysql.MySQLError as err:
-            print(f"[AuthController.register] Database Error: {err}")
-            return False
-        except Exception as e:
-            print(f"[AuthController.register] Error: {e}")
-            return False
-        finally:
-            if conn:
-                conn.close()
+        """Wrapper kompatibilitas untuk pendaftaran akun baru yang mengembalikan bool."""
+        ok, _ = self.register_akun(
+            namaLengkap=namaLengkap,
+            email=email,
+            password=password,
+            tipeAkun=tipeAkun,
+            nomorInduk=nomorInduk,
+            prodi=prodi,
+        )
+        return ok
 
     def login(self, emailOrUsername: str, passwordPlain: str) -> Optional[Dict[str, Any]]:
         """
         Memvalidasi kredensial email/username & password pengguna.
-        Mengambil hash dari basis data dan memverifikasinya menggunakan bcrypt.checkpw().
+        Mendukung login dengan email lengkap, ID/NIM/NIP, username email (sebelum @),
+        atau nama lengkap terdaftar secara case-insensitive.
         """
+        ident = str(emailOrUsername or "").strip()
+        if not ident or not passwordPlain:
+            return None
+
         conn = None
         try:
             conn = get_db_connection()
             with conn.cursor() as cursor:
-                # Query pencarian pengguna berdasarkan email atau idPengguna
                 sql = """
                     SELECT p.idPengguna, p.namaLengkap, p.email, p.passwordHash, p.tipeAkun,
                            md.idNotebook, md.prodi
                     FROM Pengguna p
                     LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
-                    WHERE p.email = %s OR p.idPengguna = %s
-                    LIMIT 1;
+                    WHERE LOWER(p.email) = LOWER(%s)
+                       OR LOWER(p.idPengguna) = LOWER(%s)
+                       OR LOWER(SUBSTRING_INDEX(p.email, '@', 1)) = LOWER(%s)
+                       OR LOWER(p.namaLengkap) = LOWER(%s)
+                    ORDER BY
+                        CASE
+                            WHEN LOWER(p.email) = LOWER(%s) THEN 1
+                            WHEN LOWER(p.idPengguna) = LOWER(%s) THEN 2
+                            WHEN LOWER(SUBSTRING_INDEX(p.email, '@', 1)) = LOWER(%s) THEN 3
+                            ELSE 4
+                        END ASC
+                    LIMIT 10;
                 """
-                cursor.execute(sql, (emailOrUsername, emailOrUsername))
-                user = cursor.fetchone()
+                cursor.execute(sql, (ident, ident, ident, ident, ident, ident, ident))
+                candidates = cursor.fetchall()
 
-                if not user:
+                if not candidates:
                     return None
 
-                # Verifikasi hash bcrypt
-                stored_hash = user['passwordHash']
-                if isinstance(stored_hash, str):
-                    stored_hash = stored_hash.encode('utf-8')
+                matched_user = None
+                for candidate in candidates:
+                    stored_hash = candidate['passwordHash']
+                    if isinstance(stored_hash, str):
+                        stored_hash = stored_hash.encode('utf-8')
+                    if bcrypt.checkpw(passwordPlain.encode('utf-8'), stored_hash):
+                        matched_user = candidate
+                        break
 
-                if bcrypt.checkpw(passwordPlain.encode('utf-8'), stored_hash):
-                    # Password valid, kembalikan data pengguna (tanpa hash password)
-                    return {
-                        'idPengguna': user['idPengguna'],
-                        'namaLengkap': user['namaLengkap'],
-                        'email': user['email'],
-                        'tipeAkun': user['tipeAkun'],
-                        'prodi': user.get('prodi', ''),
-                        'idNotebook': user.get('idNotebook', '')
-                    }
-                else:
+                if not matched_user:
                     return None
+
+                # Catat terakhirLogin bila Admin
+                if str(matched_user.get('tipeAkun', '')).strip().lower() == 'admin':
+                    cursor.execute(
+                        "UPDATE Admin SET terakhirLogin = NOW() WHERE idPengguna = %s;",
+                        (matched_user['idPengguna'],),
+                    )
+                # Pastikan konfigurasi pengguna tersedia
+                ensure_default_config(conn, matched_user['idPengguna'])
+
+                # Password valid, kembalikan data pengguna (tanpa hash password)
+                return {
+                    'idPengguna': matched_user['idPengguna'],
+                    'namaLengkap': matched_user['namaLengkap'],
+                    'email': matched_user['email'],
+                    'tipeAkun': matched_user['tipeAkun'],
+                    'prodi': matched_user.get('prodi', ''),
+                    'idNotebook': matched_user.get('idNotebook', '')
+                }
 
         except pymysql.MySQLError as err:
             print(f"[AuthController.login] Database Error: {err}")
@@ -139,14 +210,43 @@ class AuthController:
     def reset_password(self, emailOrUsername: str, newPasswordPlain: str) -> tuple[bool, str]:
         """
         Memperbarui passwordHash akun pengguna terdaftar di tabel Pengguna (Lupa Password).
+        Mendukung pencarian berdasarkan email, ID/NIM/NIP, atau username unik.
         """
+        ident = str(emailOrUsername or "").strip()
+        if not ident:
+            return False, "Email atau Username wajib diisi."
+
         conn = None
         try:
             conn = get_db_connection()
             with conn.cursor() as cursor:
-                sql = "SELECT idPengguna, email FROM Pengguna WHERE email = %s OR idPengguna = %s LIMIT 1;"
-                cursor.execute(sql, (emailOrUsername, emailOrUsername))
+                cursor.execute(
+                    """
+                    SELECT idPengguna, email
+                    FROM Pengguna
+                    WHERE LOWER(email) = LOWER(%s) OR LOWER(idPengguna) = LOWER(%s)
+                    LIMIT 1;
+                    """,
+                    (ident, ident),
+                )
                 user = cursor.fetchone()
+
+                if not user:
+                    cursor.execute(
+                        """
+                        SELECT idPengguna, email
+                        FROM Pengguna
+                        WHERE LOWER(SUBSTRING_INDEX(email, '@', 1)) = LOWER(%s)
+                           OR LOWER(namaLengkap) = LOWER(%s)
+                        LIMIT 5;
+                        """,
+                        (ident, ident),
+                    )
+                    matches = cursor.fetchall()
+                    if len(matches) > 1:
+                        return False, "Username cocok dengan lebih dari satu akun. Gunakan email kampus lengkap atau NIM/NIP."
+                    if len(matches) == 1:
+                        user = matches[0]
 
                 if not user:
                     return False, "Email atau Username tidak ditemukan dalam sistem FlowNote."
@@ -220,8 +320,8 @@ def login():
             return redirect(url_for('auth.dashboard'))
         return render_template('auth/login.html')
 
-    # Tangkap parameter input formulir
-    email = request.form.get('email', '').strip()
+    # Tangkap parameter input formulir (mendukung field 'email' maupun 'username')
+    email = (request.form.get('email') or request.form.get('username') or '').strip()
     password = request.form.get('password', '')
 
     if not email or not password:
@@ -262,7 +362,7 @@ def register():
 
     namaLengkap = request.form.get('namaLengkap', '').strip()
     nomorInduk = request.form.get('nomorInduk', '').strip()
-    email = request.form.get('email', '').strip()
+    email = request.form.get('email', '').strip().lower()
     password = request.form.get('password', '')
 
     # 1. Validasi Kekosongan Bidang (Required Fields)
@@ -333,7 +433,7 @@ def register():
             email=email
         ), 400
 
-    success = auth_controller.register(
+    ok, reg_msg = auth_controller.register_akun(
         namaLengkap=namaLengkap,
         email=email,
         password=password,
@@ -341,16 +441,16 @@ def register():
         nomorInduk=nomorInduk
     )
 
-    if success:
+    if ok:
         return render_template(
             'auth/login.html',
-            success="Pendaftaran akun berhasil! Silakan masuk dengan kredensial baru Anda.",
+            success=reg_msg,
             email=email
         )
     else:
         return render_template(
             'auth/register.html',
-            error="Pendaftaran gagal. Email mungkin sudah digunakan atau database offline.",
+            error=reg_msg,
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
             email=email
@@ -424,8 +524,170 @@ def logout():
 @auth_bp.route('/dashboard', methods=['GET'])
 def dashboard():
     """
-    Halaman placeholder Dashboard pengujian login (Testing Login Berhasil).
+    Halaman Beranda utama FlowNote v2.0 terhubung langsung ke data MySQL per pengguna.
     """
     if 'user' not in session:
         return redirect(url_for('auth.login'))
-    return render_template('dashboard/dashboard.html')
+
+    user = session['user']
+    user_id = user['idPengguna']
+    first_name = str(user.get('namaLengkap') or 'Student').split()[0]
+
+    hour = datetime.now().hour
+    if 4 <= hour < 12:
+        greeting_label = "Good Morning"
+    elif 12 <= hour < 17:
+        greeting_label = "Good Afternoon"
+    else:
+        greeting_label = "Good Evening"
+
+    today_str = format_tanggal_id(datetime.now())
+
+    recent_notes = []
+    total_notes_count = 0
+    pending_todos = []
+    total_todos = 0
+    done_todos = 0
+    pending_count = 0
+    upcoming_schedules = []
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor() as cursor:
+            # 1. Total catatan & 3 catatan terbaru milik user login
+            cursor.execute(
+                "SELECT COUNT(*) AS cnt FROM Catatan WHERE idPengguna = %s;",
+                (user_id,),
+            )
+            total_notes_count = int((cursor.fetchone() or {}).get('cnt', 0))
+
+            cursor.execute(
+                """
+                SELECT c.idCatatan, c.judulCatatan, c.isiKonten, c.tglDiubah, c.statusSimpan,
+                       n.NamaNotebook,
+                       EXISTS(
+                           SELECT 1 FROM Tag t
+                           WHERE t.idCatatan = c.idCatatan AND LOWER(t.namaTag) = 'bookmark'
+                       ) AS is_bookmarked
+                FROM Catatan c
+                LEFT JOIN Notebook n ON c.idNotebook = n.idNotebook
+                WHERE c.idPengguna = %s
+                ORDER BY c.tglDiubah DESC
+                LIMIT 3;
+                """,
+                (user_id,),
+            )
+            for row in cursor.fetchall():
+                plain = strip_html(row.get('isiKonten') or '')
+                snippet = (plain[:110] + '...') if len(plain) > 110 else (plain or 'Belum ada konten catatan.')
+                recent_notes.append({
+                    'idCatatan': row['idCatatan'],
+                    'judulCatatan': row['judulCatatan'],
+                    'notebook': row.get('NamaNotebook') or 'Umum',
+                    'snippet': snippet,
+                    'updated_rel': format_relative_id(row.get('tglDiubah')),
+                    'is_bookmarked': bool(row.get('is_bookmarked')),
+                })
+
+            # 2. Ringkasan Tugas (TugasTodo)
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS total_cnt,
+                       SUM(CASE WHEN isSelesai = 1 THEN 1 ELSE 0 END) AS done_cnt
+                FROM TugasTodo
+                WHERE idPengguna = %s;
+                """,
+                (user_id,),
+            )
+            t_stat = cursor.fetchone() or {}
+            total_todos = int(t_stat.get('total_cnt') or 0)
+            done_todos = int(t_stat.get('done_cnt') or 0)
+            pending_count = max(0, total_todos - done_todos)
+
+            cursor.execute(
+                """
+                SELECT idTugasTodo, isiTugas, isSelesai, tglDibuat
+                FROM TugasTodo
+                WHERE idPengguna = %s
+                ORDER BY isSelesai ASC, tglDibuat DESC
+                LIMIT 5;
+                """,
+                (user_id,),
+            )
+            now_dt = datetime.now()
+            for row in cursor.fetchall():
+                dt = row.get('tglDibuat')
+                date_label = "-"
+                if isinstance(dt, datetime):
+                    if dt.date() == now_dt.date():
+                        date_label = f"Hari Ini, {dt.strftime('%H:%M')}"
+                    else:
+                        date_label = f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year}"
+                pending_todos.append({
+                    'idTugasTodo': row['idTugasTodo'],
+                    'isiTugas': row['isiTugas'],
+                    'isSelesai': bool(row['isSelesai']),
+                    'date_label': date_label,
+                })
+
+            # 3. Agenda Terdekat (JadwalKalender)
+            cursor.execute(
+                """
+                SELECT idJadwal, judulKegiatan, tanggalJadwal, pengingatAktif
+                FROM JadwalKalender
+                WHERE idPengguna = %s AND tanggalJadwal >= DATE_SUB(NOW(), INTERVAL 1 DAY)
+                ORDER BY tanggalJadwal ASC
+                LIMIT 4;
+                """,
+                (user_id,),
+            )
+            sched_rows = cursor.fetchall()
+            if not sched_rows:
+                cursor.execute(
+                    """
+                    SELECT idJadwal, judulKegiatan, tanggalJadwal, pengingatAktif
+                    FROM JadwalKalender
+                    WHERE idPengguna = %s
+                    ORDER BY tanggalJadwal DESC
+                    LIMIT 3;
+                    """,
+                    (user_id,),
+                )
+                sched_rows = cursor.fetchall()
+
+            for row in sched_rows:
+                dt = row.get('tanggalJadwal')
+                time_badge = "-"
+                if isinstance(dt, datetime):
+                    time_badge = f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year} • {dt.strftime('%H:%M')} WIB"
+                upcoming_schedules.append({
+                    'idJadwal': row['idJadwal'],
+                    'judulKegiatan': row['judulKegiatan'],
+                    'time_badge': time_badge,
+                    'pengingatAktif': bool(row['pengingatAktif']),
+                })
+    except Exception as exc:
+        print(f"[auth.dashboard] Error: {exc}")
+    finally:
+        if conn:
+            conn.close()
+
+    completion_pct = int(round((done_todos / total_todos) * 100)) if total_todos > 0 else 0
+    circumference = 251.32
+    donut_offset = round(circumference * (1 - completion_pct / 100.0), 2)
+
+    return render_template(
+        'dashboard/dashboard.html',
+        greeting_title=f"{greeting_label}, {first_name}!",
+        today_str=today_str,
+        recent_notes=recent_notes,
+        total_notes_count=total_notes_count,
+        pending_todos=pending_todos,
+        total_todos=total_todos,
+        done_todos=done_todos,
+        pending_count=pending_count,
+        upcoming_schedules=upcoming_schedules,
+        completion_pct=completion_pct,
+        donut_offset=donut_offset,
+    )

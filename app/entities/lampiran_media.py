@@ -22,28 +22,35 @@ class LampiranMedia:
 
     # --- GETTER & SETTER ---
     def getIdMedia(self) -> str:
-        pass
+        return self.__idMedia
 
     def getIdCatatan(self) -> str:
-        pass
+        return self.__idCatatan
 
     def getNamaFile(self) -> str:
-        pass
+        return self.__namaFile
 
     def setNamaFile(self, nama: str) -> None:
-        pass
+        self.__namaFile = nama
 
     def getTipeFile(self) -> str:
-        pass
+        return self.__tipeFile
 
     def getPathLokasiLokal(self) -> str:
-        pass
+        return self.__pathLokasiLokal
 
     def setPathLokasiLokal(self, path: str) -> None:
-        pass
+        self.__pathLokasiLokal = path
 
     def getUkuranFile(self) -> float:
-        pass
+        return self.__ukuranFile
 
     def getDetailMedia(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idMedia": self.__idMedia,
+            "idCatatan": self.__idCatatan,
+            "NamaFile": self.__namaFile,
+            "TipeFile": self.__tipeFile,
+            "PathLokasi": self.__pathLokasiLokal,
+            "ukuranFile": self.__ukuranFile,
+        }

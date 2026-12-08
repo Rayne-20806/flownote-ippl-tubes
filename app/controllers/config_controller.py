@@ -1,61 +1,237 @@
 # ==============================================================================
 # FlowNote v2.0 - Configuration & Settings Controller (UC-03 & UC-09)
-# Preferensi Akun, Penggantian Tema (Light/Dark), & Pengaturan Sistem
-# Ref Desain: Gambar 12.1 (Figma & SKPL Bab 4.1)
+# Preferensi Akun, Penggantian Tema (Light/Dark), & Pengaturan Sistem (Full-Stack)
 # ==============================================================================
 
+import re
+import pymysql
 from typing import Dict, Any, Optional
-from flask import Blueprint, render_template, request, session, redirect, url_for, jsonify
+from flask import Blueprint, render_template, request, session, redirect, url_for
+from database.connection import get_db_connection, db_transaction
+from app.utils.helpers import (
+    api_response,
+    get_current_user,
+    get_current_user_id,
+)
+from app.utils.db_services import (
+    ensure_default_config,
+    get_user_owned_product_ids,
+    compute_initials,
+    get_user_notifications,
+)
+from app.entities.konfigurasi import Konfigurasi
 
-config_bp = Blueprint('config', __name__)
+config_bp = Blueprint("config", __name__)
+
 
 class ConfigController:
     """
     Controller untuk menangani use case UC-03 / UC-09: Pengaturan Preferensi Sistem.
-    Mempertahankan baseline arsitektur kelas dari artefak Tugas Pekan 6.
+    Terhubung langsung ke tabel Konfigurasi, Pengguna, MahasiswaDosen, dan JadwalKalender.
     """
+
     def __init__(self) -> None:
         pass
 
     def getPengaturan(self, idPengguna: str) -> Optional[Dict[str, Any]]:
-        """Mengambil pengaturan preferensi aktif milik pengguna."""
-        pass
+        """Mengambil data profil lengkap & pengaturan preferensi aktif milik pengguna."""
+        conn = None
+        try:
+            conn = get_db_connection()
+            cfg_row = ensure_default_config(conn, idPengguna)
+            cfg_entity = Konfigurasi(
+                idConfig=cfg_row["idConfig"],
+                idPengguna=idPengguna,
+                modeTema=cfg_row["modeTema"],
+                bahasa=cfg_row["bahasa"],
+                autoSaveAktif=bool(cfg_row["autoSaveAktif"]),
+            )
+
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT p.idPengguna, p.namaLengkap, p.email, p.tipeAkun,
+                           md.prodi, md.idNotebook
+                    FROM Pengguna p
+                    LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
+                    WHERE p.idPengguna = %s
+                    LIMIT 1;
+                    """,
+                    (idPengguna,),
+                )
+                user = cursor.fetchone()
+                if not user:
+                    return None
+
+                cursor.execute(
+                    """
+                    SELECT COUNT(*) AS total_j,
+                           SUM(CASE WHEN pengingatAktif = 1 THEN 1 ELSE 0 END) AS active_j
+                    FROM JadwalKalender
+                    WHERE idPengguna = %s;
+                    """,
+                    (idPengguna,),
+                )
+                j_row = cursor.fetchone() or {}
+                total_j = int(j_row.get("total_j") or 0)
+                active_j = int(j_row.get("active_j") or 0)
+                notif_aktif = True if total_j == 0 else (active_j > 0)
+
+            owned_ids = get_user_owned_product_ids(conn, idPengguna)
+            is_premium = "PRD005" in owned_ids
+
+            return {
+                "profile": {
+                    "idPengguna": user["idPengguna"],
+                    "nama_lengkap": user["namaLengkap"],
+                    "email_institusi": user["email"],
+                    "nim": user["idPengguna"],
+                    "departemen_fakultas": user.get("prodi") or ("Administrator Sistem" if user["tipeAkun"] == "Admin" else "Informatika"),
+                    "initials": compute_initials(user["namaLengkap"]),
+                    "role_badge": user["tipeAkun"],
+                    "is_verified": True,
+                },
+                "pref": {
+                    "idConfig": cfg_entity.getIdConfig(),
+                    "theme": cfg_entity.getModeTema().lower(),
+                    "modeTema": cfg_entity.getModeTema(),
+                    "bahasa": cfg_entity.getBahasa(),
+                    "autosave_enabled": cfg_entity.getAutoSaveAktif(),
+                    "notifications_enabled": notif_aktif,
+                    "is_premium": is_premium,
+                    "license_tier": "FlowNote Premium" if is_premium else "FlowNote Basic",
+                    "app_version": "v2.0.4",
+                    "compliance": "ISO/IEC 27001",
+                },
+            }
+        except Exception as exc:
+            print(f"[ConfigController.getPengaturan] Error: {exc}")
+            return None
+        finally:
+            if conn:
+                conn.close()
 
     def updateTema(self, idPengguna: str, tema: str) -> bool:
-        """Memperbarui tema tampilan (Terang / Gelap)."""
-        pass
+        """Memperbarui tema tampilan (Light / Dark) ke MySQL."""
+        normalized = "Dark" if str(tema).strip().lower() == "dark" else "Light"
+        conn = None
+        try:
+            conn = get_db_connection()
+            ensure_default_config(conn, idPengguna)
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE Konfigurasi SET modeTema = %s WHERE idPengguna = %s;",
+                    (normalized, idPengguna),
+                )
+            return True
+        except Exception as exc:
+            print(f"[ConfigController.updateTema] Error: {exc}")
+            return False
+        finally:
+            if conn:
+                conn.close()
 
     def updateBahasa(self, idPengguna: str, bahasa: str) -> bool:
         """Memperbarui preferensi bahasa antarmuka."""
-        pass
+        val = str(bahasa or "Indonesia").strip()[:20] or "Indonesia"
+        conn = None
+        try:
+            conn = get_db_connection()
+            ensure_default_config(conn, idPengguna)
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE Konfigurasi SET bahasa = %s WHERE idPengguna = %s;",
+                    (val, idPengguna),
+                )
+            return True
+        except Exception as exc:
+            print(f"[ConfigController.updateBahasa] Error: {exc}")
+            return False
+        finally:
+            if conn:
+                conn.close()
+
+    def updateAutoSave(self, idPengguna: str, aktif: bool) -> bool:
+        """Mengaktifkan atau menonaktifkan auto-save pada editor catatan."""
+        conn = None
+        try:
+            conn = get_db_connection()
+            ensure_default_config(conn, idPengguna)
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE Konfigurasi SET autoSaveAktif = %s WHERE idPengguna = %s;",
+                    (bool(aktif), idPengguna),
+                )
+            return True
+        except Exception as exc:
+            print(f"[ConfigController.updateAutoSave] Error: {exc}")
+            return False
+        finally:
+            if conn:
+                conn.close()
 
     def toggleNotifikasi(self, idPengguna: str, aktif: bool) -> bool:
-        """Mengaktifkan atau menonaktifkan notifikasi email."""
-        pass
+        """Mengaktifkan atau menonaktifkan pengingat jadwal di tabel JadwalKalender."""
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE JadwalKalender SET pengingatAktif = %s WHERE idPengguna = %s;",
+                    (bool(aktif), idPengguna),
+                )
+            return True
+        except Exception as exc:
+            print(f"[ConfigController.toggleNotifikasi] Error: {exc}")
+            return False
+        finally:
+            if conn:
+                conn.close()
+
+    def updateProfil(
+        self, idPengguna: str, namaLengkap: str, email: str, prodi: str
+    ) -> tuple[bool, str]:
+        """Memperbarui nama lengkap, email institusi, dan prodi pengguna secara atomik."""
+        nama_clean = str(namaLengkap or "").strip()
+        email_clean = str(email or "").strip().lower()
+        prodi_clean = str(prodi or "").strip()
+
+        if len(nama_clean) < 2:
+            return False, "Nama lengkap minimal 2 karakter."
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email_clean):
+            return False, "Format email tidak valid."
+
+        try:
+            with db_transaction() as conn:
+                with conn.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT idPengguna FROM Pengguna WHERE LOWER(email) = %s AND idPengguna <> %s LIMIT 1;",
+                        (email_clean, idPengguna),
+                    )
+                    if cursor.fetchone():
+                        return False, "Email tersebut sudah digunakan oleh akun lain."
+
+                    cursor.execute(
+                        "UPDATE Pengguna SET namaLengkap = %s, email = %s WHERE idPengguna = %s;",
+                        (nama_clean[:100], email_clean[:100], idPengguna),
+                    )
+
+                    cursor.execute(
+                        "SELECT idPengguna FROM MahasiswaDosen WHERE idPengguna = %s LIMIT 1;",
+                        (idPengguna,),
+                    )
+                    if cursor.fetchone():
+                        cursor.execute(
+                            "UPDATE MahasiswaDosen SET prodi = %s WHERE idPengguna = %s;",
+                            (prodi_clean[:50] or "Informatika", idPengguna),
+                        )
+            return True, "Profil akun berhasil diperbarui ke database."
+        except pymysql.MySQLError as exc:
+            print(f"[ConfigController.updateProfil] DB Error: {exc}")
+            return False, "Gagal memperbarui profil di database."
 
 
-# ==============================================================================
-# DATA DUMMY CLIENT-SIDE (STANDAR REF GAMBAR 12.1 SKPL)
-# ==============================================================================
-
-SETTINGS_PROFILE_DUMMY = {
-    "nama_lengkap": "Ryan Muhamad Saputra",
-    "email_institusi": "ryan@telkom.ac.id",
-    "nim": "103112400109",
-    "departemen_fakultas": "Teknik Informatika, Fakultas Informatika",
-    "initials": "RS",
-    "role_badge": "Akademisi",
-    "is_verified": True
-}
-
-SETTINGS_PREFERENCES_DUMMY = {
-    "theme": "light",
-    "autosave_enabled": True,
-    "notifications_enabled": True,
-    "license_tier": "FlowNote Basic",
-    "app_version": "v2.0.4",
-    "compliance": "ISO/IEC 27001"
-}
+config_controller = ConfigController()
 
 
 # ==============================================================================
@@ -64,23 +240,169 @@ SETTINGS_PREFERENCES_DUMMY = {
 
 @config_bp.before_request
 def require_login():
-    """
-    Memastikan seluruh rute modul Pengaturan hanya dapat diakses
-    oleh pengguna yang memiliki sesi aktif ('user' in session).
-    """
-    if 'user' not in session:
-        return redirect(url_for('auth.login'))
+    """Memastikan seluruh rute modul Pengaturan terproteksi sesi login."""
+    if not get_current_user():
+        if request.path.startswith("/api/"):
+            return api_response(False, "Sesi login diperlukan.", status_code=401)
+        return redirect(url_for("auth.login"))
 
 
 # ==============================================================================
-# ROUTE FLASK (BOUNDARY DISPATCHER)
+# ROUTE FLASK (BOUNDARY DISPATCHER + REST API)
 # ==============================================================================
 
-@config_bp.route('/settings', methods=['GET'])
+@config_bp.route("/settings", methods=["GET"])
 def settings_page():
     """Menampilkan halaman utama Pengaturan & Konfigurasi Sistem (UC-03)."""
+    user_id = get_current_user_id()
+    data = config_controller.getPengaturan(user_id)
+    if not data:
+        return redirect(url_for("auth.logout"))
     return render_template(
-        'settings/settings.html',
-        profile=SETTINGS_PROFILE_DUMMY,
-        pref=SETTINGS_PREFERENCES_DUMMY
+        "settings/settings.html",
+        profile=data["profile"],
+        pref=data["pref"],
     )
+
+
+@config_bp.route("/api/settings", methods=["GET"])
+def api_get_settings():
+    """Mengembalikan JSON profil dan preferensi milik pengguna login."""
+    user_id = get_current_user_id()
+    data = config_controller.getPengaturan(user_id)
+    if not data:
+        return api_response(False, "Pengguna tidak ditemukan.", status_code=404)
+    return api_response(True, "Pengaturan berhasil diambil.", data)
+
+
+@config_bp.route("/api/settings/profile", methods=["PUT", "POST"])
+def api_update_profile():
+    """Menyimpan perubahan profil pengguna ke Pengguna & MahasiswaDosen."""
+    user = get_current_user()
+    payload = request.get_json(silent=True) or {}
+    nama = payload.get("namaLengkap") or payload.get("nama_lengkap") or ""
+    email = payload.get("email") or payload.get("email_institusi") or ""
+    prodi = payload.get("prodi") or payload.get("departemen_fakultas") or "Informatika"
+
+    ok, msg = config_controller.updateProfil(user["idPengguna"], nama, email, prodi)
+    if not ok:
+        return api_response(False, msg, status_code=400)
+
+    # Sinkronkan data sesi Flask dengan perubahan terbaru di MySQL
+    updated_user = dict(user)
+    updated_user["namaLengkap"] = str(nama).strip()[:100]
+    updated_user["email"] = str(email).strip()[:100]
+    updated_user["prodi"] = str(prodi).strip()[:50] or updated_user.get("prodi", "")
+    session["user"] = updated_user
+
+    data = config_controller.getPengaturan(user["idPengguna"])
+    return api_response(True, msg, data)
+
+
+@config_bp.route("/api/settings/theme", methods=["PUT", "POST"])
+def api_update_theme():
+    """Memperbarui modeTema ('Light' / 'Dark') pada tabel Konfigurasi."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    tema = payload.get("theme") or payload.get("modeTema") or "light"
+    ok = config_controller.updateTema(user_id, tema)
+    if not ok:
+        return api_response(False, "Gagal menyimpan preferensi tema.", status_code=500)
+    normalized = "dark" if str(tema).strip().lower() == "dark" else "light"
+    return api_response(True, f"Mode tema {normalized} berhasil disimpan.", {"theme": normalized})
+
+
+@config_bp.route("/api/settings/preferences", methods=["PUT", "POST"])
+def api_update_preferences():
+    """Memperbarui autoSaveAktif, notifikasiAktif, dan bahasa pengguna."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+
+    if "autoSaveAktif" in payload or "autosave_enabled" in payload:
+        val = bool(payload.get("autoSaveAktif", payload.get("autosave_enabled")))
+        if not config_controller.updateAutoSave(user_id, val):
+            return api_response(False, "Gagal menyimpan pengaturan auto-save.", status_code=500)
+
+    if "notifications_enabled" in payload or "notifAktif" in payload:
+        val = bool(payload.get("notifications_enabled", payload.get("notifAktif")))
+        if not config_controller.toggleNotifikasi(user_id, val):
+            return api_response(False, "Gagal menyimpan pengaturan notifikasi.", status_code=500)
+        session["notif_enabled"] = val
+
+    if "bahasa" in payload:
+        config_controller.updateBahasa(user_id, payload["bahasa"])
+
+    data = config_controller.getPengaturan(user_id)
+    return api_response(True, "Preferensi sistem berhasil diperbarui.", data["pref"] if data else None)
+
+
+@config_bp.route("/api/notifications", methods=["GET"])
+def api_get_notifications():
+    """Mengembalikan daftar notifikasi real-time milik pengguna login dari MySQL."""
+    user_id = get_current_user_id()
+    conn = None
+    try:
+        conn = get_db_connection()
+        read_ids = set(session.get("notif_read_ids", []))
+        items = get_user_notifications(conn, user_id, read_ids=read_ids)
+        unread_count = sum(1 for item in items if item.get("is_unread"))
+        return api_response(
+            True,
+            "Notifikasi berhasil diambil.",
+            {
+                "notifications": items,
+                "unread_count": unread_count,
+                "total_count": len(items),
+            },
+        )
+    except Exception as exc:
+        print(f"[api_get_notifications] Error: {exc}")
+        return api_response(False, "Gagal memuat notifikasi.", status_code=500)
+    finally:
+        if conn:
+            conn.close()
+
+
+@config_bp.route("/api/notifications/read", methods=["POST"])
+def api_mark_notifications_read():
+    """Menandai satu atau seluruh notifikasi aktif sebagai sudah dibaca di sesi pengguna."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    mark_all = bool(payload.get("all"))
+    target_ids = payload.get("ids") or []
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        current_read = list(session.get("notif_read_ids", []))
+        read_set = set(current_read)
+
+        items = get_user_notifications(conn, user_id, read_ids=read_set)
+        if mark_all:
+            for item in items:
+                read_set.add(str(item["id"]))
+        elif isinstance(target_ids, list):
+            for nid in target_ids:
+                if nid:
+                    read_set.add(str(nid))
+
+        # Batasi ukuran riwayat ID di cookie session agar tetap ringan
+        session["notif_read_ids"] = list(read_set)[-150:]
+        session.modified = True
+
+        updated_items = get_user_notifications(conn, user_id, read_ids=read_set)
+        unread_count = sum(1 for item in updated_items if item.get("is_unread"))
+        return api_response(
+            True,
+            "Status baca notifikasi diperbarui.",
+            {
+                "unread_count": unread_count,
+                "total_count": len(updated_items),
+            },
+        )
+    except Exception as exc:
+        print(f"[api_mark_notifications_read] Error: {exc}")
+        return api_response(False, "Gagal memperbarui status notifikasi.", status_code=500)
+    finally:
+        if conn:
+            conn.close()

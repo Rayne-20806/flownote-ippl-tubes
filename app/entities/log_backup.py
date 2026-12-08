@@ -20,25 +20,25 @@ class LogBackup:
 
     # --- GETTER & SETTER ---
     def getIdLog(self) -> str:
-        pass
+        return self.__idLog
 
     def getIdAdmin(self) -> str:
-        pass
+        return self.__idAdmin
 
     def getWaktuBackup(self) -> datetime:
-        pass
+        return self.__waktuBackup
 
     def setWaktuBackup(self, waktu: datetime) -> None:
-        pass
+        self.__waktuBackup = waktu
 
     def getLokasiFileBackup(self) -> str:
-        pass
+        return self.__lokasiFileBackup
 
     def setLokasiFile(self, lokasi: str) -> None:
-        pass
+        self.__lokasiFileBackup = lokasi
 
     def getStatusSukses(self) -> bool:
-        pass
+        return self.__statusSukses
 
     def setStatusSukses(self, status: bool) -> None:
-        pass
+        self.__statusSukses = bool(status)

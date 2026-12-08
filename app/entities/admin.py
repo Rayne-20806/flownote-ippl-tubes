@@ -23,10 +23,10 @@ class Admin(Pengguna):
 
     # --- GETTER & SETTER ---
     def getKodeAkses(self) -> str:
-        pass
+        return self.__kodeAkses
 
     def getTerakhirLogin(self) -> Optional[datetime]:
-        pass
+        return self.__terakhirLogin
 
     def updateTerakhirLogin(self, tgl: datetime) -> None:
-        pass
+        self.__terakhirLogin = tgl

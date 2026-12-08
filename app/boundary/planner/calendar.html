@@ -227,7 +227,7 @@
             <div class="modal-form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                 <div>
                     <label for="inputScheduleDate" class="modal-form-label">TANGGAL</label>
-                    <input type="date" id="inputScheduleDate" class="modal-input-text" value="2026-10-20" required>
+                    <input type="date" id="inputScheduleDate" class="modal-input-text" value="{{ calendar_bootstrap.todayKey }}" required>
                 </div>
                 <div>
                     <label for="selectScheduleCategory" class="modal-form-label">KATEGORI</label>
@@ -269,6 +269,9 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+    window.FLOWNOTE_CALENDAR_BOOTSTRAP = {{ calendar_bootstrap|tojson|safe }};
+</script>
 <!-- Script Interaktif Modul Kalender & Agenda (UC-07) -->
 <script src="/static/js/calendar.js"></script>
 {% endblock %}

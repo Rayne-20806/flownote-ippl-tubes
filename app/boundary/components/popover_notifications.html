@@ -9,10 +9,12 @@
     <div class="notif-popover-arrow"></div>
 
     <!-- 1. Header Notifikasi -->
+    {% set notif_list = global_notifications|default([]) %}
+    {% set unread_total = global_notif_count|default(0) %}
     <div class="notif-popover-header">
         <div class="notif-header-title-wrap">
             <h3 class="notif-header-title">Notifikasi</h3>
-            <span class="notif-counter-pill" id="notifUnreadBadgeCounter">3 Baru</span>
+            <span class="notif-counter-pill" id="notifUnreadBadgeCounter">{{ unread_total }} Baru</span>
         </div>
         <button type="button" class="btn-mark-all-read" id="btnMarkAllRead" onclick="markAllNotificationsAsRead()" title="Tandai seluruh notifikasi sudah dibaca">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -24,42 +26,44 @@
 
     <!-- 2. Filter Tabs Fungsional -->
     <div class="notif-tabs-bar" role="tablist">
-        <button type="button" class="btn-notif-tab active" data-filter="all" onclick="filterNotifTab('all', this)">Semua (4)</button>
-        <button type="button" class="btn-notif-tab" data-filter="unread" onclick="filterNotifTab('unread', this)">Belum Dibaca (3)</button>
+        <button type="button" class="btn-notif-tab active" data-filter="all" onclick="filterNotifTab('all', this)">Semua ({{ notif_list|length }})</button>
+        <button type="button" class="btn-notif-tab" data-filter="unread" onclick="filterNotifTab('unread', this)">Belum Dibaca ({{ unread_total }})</button>
         <button type="button" class="btn-notif-tab" data-filter="pertemanan" onclick="filterNotifTab('pertemanan', this)">Pertemanan</button>
         <button type="button" class="btn-notif-tab" data-filter="jadwal" onclick="filterNotifTab('jadwal', this)">Jadwal</button>
     </div>
 
-    <!-- 3. List Item Notifikasi Interaktif -->
+    <!-- 3. List Item Notifikasi Interaktif (Real-Time MySQL per Pengguna) -->
     <div class="notif-items-container" id="notifItemsContainer">
-
-        <!-- Item 1: Permintaan Pertemanan (Belum Dibaca) -->
-        <article class="notif-item-row unread" data-category="pertemanan" data-id="notif-1" onclick="markSingleNotifAsRead(this, event)">
+        {% for notif in notif_list %}
+        <article class="notif-item-row {% if notif.is_unread %}unread{% endif %}"
+                 data-category="{{ notif.category }}"
+                 data-id="{{ notif.id }}"
+                 onclick="markSingleNotifAsRead(this, event)">
             <div class="notif-item-left">
-                <div class="notif-avatar-circle">DR</div>
+                {% if notif.category == 'pertemanan' %}
+                <div class="notif-avatar-circle">{{ notif.sender_initials|default('FN') }}</div>
                 <div class="notif-content-wrap">
                     <p class="notif-text">
-                        <strong>Dwi Rahayu</strong> mengirimkan permintaan pertemanan kepada Anda.
+                        <strong>{{ notif.title }}</strong> {{ notif.message }}
                     </p>
-                    <span class="notif-meta-sub">5 menit yang lalu &bull; Komunitas</span>
-                    <div class="notif-action-btn-row" id="friendRequestActions">
-                        <button type="button" class="btn-notif-accept" onclick="acceptFriendRequestNotif(event, this)">
+                    <span class="notif-meta-sub">{{ notif.meta }}</span>
+                    <div class="notif-action-btn-row">
+                        <button type="button" class="btn-notif-accept"
+                                data-fid="{{ notif.idPertemanan }}"
+                                data-sender="{{ notif.sender_name|e }}"
+                                onclick="acceptFriendRequestNotif(event, this)">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             <span>Terima</span>
                         </button>
-                        <button type="button" class="btn-notif-decline" onclick="declineFriendRequestNotif(event, this)">
+                        <button type="button" class="btn-notif-decline"
+                                data-fid="{{ notif.idPertemanan }}"
+                                onclick="declineFriendRequestNotif(event, this)">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                             <span>Tolak</span>
                         </button>
                     </div>
                 </div>
-            </div>
-            <span class="notif-unread-dot" title="Belum dibaca"></span>
-        </article>
-
-        <!-- Item 2: Pengingat Jadwal (Belum Dibaca) -->
-        <article class="notif-item-row unread" data-category="jadwal" data-id="notif-2" onclick="markSingleNotifAsRead(this, event)">
-            <div class="notif-item-left">
+                {% elif notif.category == 'jadwal' %}
                 <div class="notif-icon-frame">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -70,17 +74,12 @@
                 </div>
                 <div class="notif-content-wrap">
                     <p class="notif-text">
-                        <strong>Pengingat: Deadline Laporan SRS</strong> &mdash; Tenggat pengumpulan tinggal 1 jam lagi (23:59 WIB).
+                        <strong>{{ notif.title }}</strong> &mdash; {{ notif.message }}
                     </p>
-                    <span class="notif-meta-sub">15 menit yang lalu &bull; Kalender</span>
+                    <span class="notif-meta-sub">{{ notif.meta }}</span>
+                    <a href="{{ notif.link }}" class="btn-notif-link" onclick="event.stopPropagation();">Buka Kalender &rarr;</a>
                 </div>
-            </div>
-            <span class="notif-unread-dot" title="Belum dibaca"></span>
-        </article>
-
-        <!-- Item 3: Catatan Dibagikan (Belum Dibaca) -->
-        <article class="notif-item-row unread" data-category="catatan" data-id="notif-3" onclick="markSingleNotifAsRead(this, event)">
-            <div class="notif-item-left">
+                {% elif notif.category == 'catatan' %}
                 <div class="notif-icon-frame">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -91,18 +90,12 @@
                 </div>
                 <div class="notif-content-wrap">
                     <p class="notif-text">
-                        <strong>Rizky Al Kahfi</strong> membagikan catatan &quot;Tugas Algoritma Pemrograman&quot; <span class="notif-readonly-pill">(Hanya Lihat / Read-Only)</span>.
+                        <strong>{{ notif.title }}</strong> {{ notif.message }} <span class="notif-readonly-pill">({{ notif.hak_akses|default('Read-Only') }})</span>
                     </p>
-                    <span class="notif-meta-sub">1 jam yang lalu &bull; Catatan Dibagikan</span>
-                    <a href="/notes" class="btn-notif-link" onclick="event.stopPropagation();">Buka Catatan &rarr;</a>
+                    <span class="notif-meta-sub">{{ notif.meta }}</span>
+                    <a href="{{ notif.link }}" class="btn-notif-link" onclick="event.stopPropagation();">Buka Catatan &rarr;</a>
                 </div>
-            </div>
-            <span class="notif-unread-dot" title="Belum dibaca"></span>
-        </article>
-
-        <!-- Item 4: Pembayaran Lunas (Sudah Dibaca) -->
-        <article class="notif-item-row" data-category="store" data-id="notif-4" onclick="markSingleNotifAsRead(this, event)">
-            <div class="notif-item-left">
+                {% else %}
                 <div class="notif-icon-frame">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
@@ -111,21 +104,26 @@
                 </div>
                 <div class="notif-content-wrap">
                     <p class="notif-text">
-                        <strong>Pembayaran Lunas &mdash; TRX001</strong> &mdash; Template &quot;Ultimate Student Planner 2026&quot; terbuka &amp; E-Receipt dikirim ke email.
+                        <strong>{{ notif.title }}</strong> &mdash; {{ notif.message }}
                     </p>
-                    <span class="notif-meta-sub">Kemarin, 14:20 &bull; Digital Store</span>
-                    <a href="/store/receipt" class="btn-notif-link" onclick="event.stopPropagation();">Lihat E-Receipt</a>
+                    <span class="notif-meta-sub">{{ notif.meta }}</span>
+                    <a href="{{ notif.link }}" class="btn-notif-link" onclick="event.stopPropagation();">Lihat E-Receipt</a>
                 </div>
+                {% endif %}
             </div>
+            {% if notif.is_unread %}
+            <span class="notif-unread-dot" title="Belum dibaca"></span>
+            {% endif %}
         </article>
+        {% endfor %}
 
-        <!-- Empty state saat filter tidak ada hasil -->
-        <div class="notif-empty-state" id="notifEmptyState" style="display: none;">
+        <!-- Empty state saat belum ada notifikasi atau filter kosong -->
+        <div class="notif-empty-state" id="notifEmptyState" style="display: {% if notif_list|length == 0 %}flex{% else %}none{% endif %};">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
-            <p>Tidak ada notifikasi dalam kategori ini.</p>
+            <p>Tidak ada notifikasi saat ini.</p>
         </div>
     </div>
 

@@ -18,22 +18,27 @@ class EditorTeks:
 
     # --- GETTER & SETTER ---
     def getIdEditor(self) -> str:
-        pass
+        return self.__idEditor
 
     def getIdCatatan(self) -> str:
-        pass
+        return self.__idCatatan
 
     def getJenisFont(self) -> str:
-        pass
+        return self.__jenisFont
 
     def setJenisFont(self, fontName: str) -> None:
-        pass
+        self.__jenisFont = fontName
 
     def getUkuranFont(self) -> int:
-        pass
+        return self.__ukuranFont
 
     def setUkuranFont(self, size: int) -> None:
-        pass
+        self.__ukuranFont = int(size)
 
     def getPengaturanEditor(self) -> Dict[str, Any]:
-        pass
+        return {
+            "idEditor": self.__idEditor,
+            "idCatatan": self.__idCatatan,
+            "jenisFont": self.__jenisFont,
+            "ukuranFont": self.__ukuranFont,
+        }

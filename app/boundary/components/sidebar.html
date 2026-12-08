@@ -48,33 +48,23 @@
                     <span class="chevron-icon">{% if active_page == 'notebook' %}▲{% else %}▼{% endif %}</span>
                 </a>
 
-                <!-- Sub-menu folder notebook (Ref Gambar 1 & 2) -->
+                <!-- Sub-menu folder notebook milik pengguna (MySQL) -->
                 {% if active_page == 'notebook' %}
-                <div class="sidebar-submenu">
+                <div class="sidebar-submenu" id="sidebarNotebookSubmenu">
                     <a href="#" class="submenu-item submenu-action-add" onclick="openModalCreateFolder(); return false;" title="Tambah Folder Baru">
                         <span class="submenu-indicator">+</span>
                         <span>Tambah Folder</span>
                     </a>
-                    <a href="/notebooks/kuliah" class="submenu-item {% if active_folder_slug == 'kuliah' %}active{% endif %}">
-                        <span class="submenu-indicator">{% if active_folder_slug == 'kuliah' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
-                        <span>Kuliah</span>
-                    </a>
-                    <a href="/notebooks/tugas" class="submenu-item {% if active_folder_slug == 'tugas' %}active{% endif %}">
-                        <span class="submenu-indicator">{% if active_folder_slug == 'tugas' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
-                        <span>Tugas</span>
-                    </a>
-                    <a href="/notebooks/project" class="submenu-item {% if active_folder_slug == 'project' %}active{% endif %}">
-                        <span class="submenu-indicator">{% if active_folder_slug == 'project' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
-                        <span>Project</span>
-                    </a>
-                    <a href="/notebooks/pribadi" class="submenu-item {% if active_folder_slug == 'pribadi' %}active{% endif %}">
-                        <span class="submenu-indicator">{% if active_folder_slug == 'pribadi' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
-                        <span>Pribadi</span>
-                    </a>
-                    <a href="/notebooks/riset-skripsi" class="submenu-item {% if active_folder_slug == 'riset-skripsi' %}active{% endif %}">
-                        <span class="submenu-indicator">{% if active_folder_slug == 'riset-skripsi' %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
-                        <span>Riset Skripsi</span>
-                    </a>
+                    {% if sidebar_notebooks %}
+                        {% for nb in sidebar_notebooks %}
+                        <a href="/notebooks/{{ nb.slug }}" class="submenu-item {% if active_folder_slug == nb.slug or active_folder_slug == nb.idNotebook %}active{% endif %}">
+                            <span class="submenu-indicator">{% if active_folder_slug == nb.slug or active_folder_slug == nb.idNotebook %}•{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>{% endif %}</span>
+                            <span>{{ nb.NamaNotebook }}</span>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <span class="submenu-item" style="opacity: 0.65; font-size: 0.78rem; cursor: default;">Belum ada folder</span>
+                    {% endif %}
                 </div>
                 {% endif %}
             </div>

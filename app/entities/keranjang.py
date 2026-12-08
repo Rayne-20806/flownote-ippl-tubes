@@ -20,28 +20,33 @@ class Keranjang:
 
     # --- GETTER & SETTER ---
     def getIdKeranjang(self) -> str:
-        pass
+        return self.__idKeranjang
 
     def getIdPengguna(self) -> str:
-        pass
+        return self.__idPengguna
 
     def getTotalItem(self) -> int:
-        pass
+        return self.__totalItem
 
     def getSubtotalHarga(self) -> float:
-        pass
+        return self.__subtotalHarga
 
     def getListIdProduk(self) -> List[str]:
-        pass
+        return list(self.__listIdProduk)
 
     def tambahIdProduk(self, idProduk: str) -> None:
-        pass
+        if idProduk and idProduk not in self.__listIdProduk:
+            self.__listIdProduk.append(idProduk)
+            self.__totalItem = len(self.__listIdProduk)
 
     def hapusIdProduk(self, idProduk: str) -> None:
-        pass
+        self.__listIdProduk = [x for x in self.__listIdProduk if x != idProduk]
+        self.__totalItem = len(self.__listIdProduk)
 
     def hitungSubtotalInternal(self, hargaList: List[float]) -> None:
-        pass
+        self.__subtotalHarga = float(sum(float(h or 0.0) for h in hargaList))
 
     def clearKeranjang(self) -> None:
-        pass
+        self.__listIdProduk = []
+        self.__totalItem = 0
+        self.__subtotalHarga = 0.0

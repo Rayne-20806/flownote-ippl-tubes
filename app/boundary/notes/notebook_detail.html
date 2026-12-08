@@ -43,7 +43,7 @@
                 </svg>
                 <span>Impor Dokumen</span>
             </button>
-            <button type="button" class="btn-new-note-detail" onclick="openModalCreateNote('{{ folder.slug }}')" title="Buat Catatan Baru (UC-02.1)">
+            <button type="button" class="btn-new-note-detail" onclick="openModalCreateNote('{{ folder.idNotebook }}')" title="Buat Catatan Baru (UC-02.1)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -131,7 +131,7 @@
                 <span>Topik:</span>
             </div>
             <div class="topic-chips-list" id="topicChipsContainer">
-                <button type="button" class="topic-chip-pill active" onclick="filterByTopicChip('all', this)">Semua (12)</button>
+                <button type="button" class="topic-chip-pill active" onclick="filterByTopicChip('all', this)">Semua ({{ folder.total_catatan }})</button>
                 <button type="button" class="topic-chip-pill" onclick="filterByTopicChip('algoritma', this)">Algoritma &amp; Struktur Data</button>
                 <button type="button" class="topic-chip-pill" onclick="filterByTopicChip('rpl', this)">Rekayasa Perangkat Lunak</button>
                 <button type="button" class="topic-chip-pill" onclick="filterByTopicChip('ai', this)">Kecerdasan Buatan</button>
@@ -140,8 +140,9 @@
         </div>
     </div>
 
-    <!-- 4. Grid Kartu Lembar Catatan (6 Kartu Sesuai Ref Gambar 2) -->
+    <!-- 4. Grid Kartu Lembar Catatan -->
     <div class="notes-grid-container" id="notesGridContainer">
+        {% if notes %}
         {% for n in notes %}
         <article class="note-card-item" data-id="{{ n.id }}" data-category="{{ n.kategori }}" data-title="{{ n.judul }}">
             <!-- Header Kartu: Kategori & Aksi -->
@@ -165,7 +166,7 @@
                         </button>
                         <div class="note-action-menu" id="noteMenu-{{ n.id }}">
                             <a href="/notes/{{ n.slug }}" class="note-menu-item">Buka di Editor</a>
-                            <a href="#" class="note-menu-item" onclick="openModalShareNote('{{ n.id }}'); return false;">Bagikan...</a>
+                            <a href="#" class="note-menu-item" onclick="openModalShareNote('{{ n.judul }}', '{{ folder.nama }}', '{{ n.id }}'); return false;">Bagikan...</a>
                             <a href="#" class="note-menu-item item-danger" onclick="deleteNoteCard('{{ n.id }}'); return false;">Hapus Catatan</a>
                         </div>
                     </div>
@@ -198,20 +199,24 @@
             </div>
         </article>
         {% endfor %}
+        {% else %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1.5rem; background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: 14px;">
+            <p style="margin: 0 0 1rem; color: var(--color-text-muted);">Folder <strong>{{ folder.nama }}</strong> belum memiliki catatan.</p>
+            <button type="button" class="btn-new-note-detail" onclick="openModalCreateNote('{{ folder.idNotebook }}')">+ Buat Catatan Pertama</button>
+        </div>
+        {% endif %}
     </div>
 
-    <!-- 5. Bar Pagination Bawah -->
+    <!-- 5. Bar Status Bawah -->
     <div class="notes-pagination-bar">
         <div class="pagination-info">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             </svg>
-            <span>Menampilkan 6 dari {{ folder.total_catatan }} catatan di folder <em>{{ folder.nama }}</em></span>
+            <span>Menampilkan {{ notes|length }} dari {{ folder.total_catatan }} catatan di folder <em>{{ folder.nama }}</em></span>
         </div>
         <div class="pagination-buttons-group">
-            <button type="button" class="btn-page-nav" disabled>Sebelumnya</button>
-            <span class="page-current-indicator">Halaman 1 dari 2</span>
-            <button type="button" class="btn-page-nav active" onclick="handleNextPage()">Berikutnya</button>
+            <span class="page-current-indicator">Tersinkronisasi MySQL</span>
         </div>
     </div>
 </main>

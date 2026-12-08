@@ -16,16 +16,16 @@ class Pertemanan:
 
     # --- GETTER & SETTER ---
     def getIdPertemanan(self) -> str:
-        pass
+        return self.__idPertemanan
 
     def getIdPengirim(self) -> str:
-        pass
+        return self.__idPengirim
 
     def getIdPenerima(self) -> str:
-        pass
+        return self.__idPenerima
 
     def getStatusPertemanan(self) -> str:
-        pass
+        return self.__status
 
     def setStatusPertemanan(self, status: str) -> None:
-        pass
+        self.__status = status
