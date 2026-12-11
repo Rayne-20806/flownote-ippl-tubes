@@ -269,7 +269,7 @@ function renderMonthGrid() {
             };
 
             const dots = events.slice(0, 4).map(ev => `<span class="cal-dot ${ev.category || 'regular'}"></span>`).join('');
-            const todayMarker = dateKey === TODAY_KEY ? '<span class="cal-today-tag" title="Hari Ini (20 Okt 2026)"></span>' : '';
+            const todayMarker = dateKey === TODAY_KEY ? `<span class="cal-today-tag" title="Hari Ini (${TODAY_KEY})"></span>` : '';
 
             cell.innerHTML = `
                 ${todayMarker}
@@ -554,6 +554,7 @@ function updateSummaryMetrics() {
     let done = 0;
     let upcoming = 0;
     let critical = 0;
+    const catCounts = { regular: 0, discussion: 0, deadline: 0, consultation: 0 };
 
     Object.entries(AGENDA_DATA_BY_DATE).forEach(([dKey, list]) => {
         if (!dKey.startsWith(monthPrefix)) return;
@@ -562,20 +563,32 @@ function updateSummaryMetrics() {
             if (item.badgeClass === 'badge-done') done++;
             else upcoming++;
             if (item.category === 'deadline' || item.badgeClass === 'badge-deadline') critical++;
+            const cKey = Object.prototype.hasOwnProperty.call(catCounts, item.category) ? item.category : 'regular';
+            catCounts[cKey]++;
         });
     });
 
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
     const totalEl = document.getElementById('summaryTotalAgendaCount');
+    const totalSubEl = document.getElementById('summaryTotalSubtext');
     const ratioEl = document.getElementById('summaryStatusRatio');
     const subEl = document.getElementById('summaryProgressSubtext');
     const critEl = document.getElementById('summaryCriticalCount');
+    const critSubEl = document.getElementById('summaryCriticalSubtext');
 
     if (totalEl) totalEl.textContent = String(total);
+    if (totalSubEl) totalSubEl.textContent = `• Data tersimpan bulan ${MONTH_NAMES_FULL[viewMonth]}`;
     if (ratioEl) ratioEl.textContent = `${done} / ${upcoming}`;
     if (subEl) subEl.textContent = `• ${pct}% progres kegiatan bulan ${MONTH_NAMES_FULL[viewMonth]}`;
     if (critEl) critEl.textContent = String(critical);
+    if (critSubEl) critSubEl.textContent = `• ${critical} agenda tenggat/evaluasi bulan ini`;
+
+    const badgeUnits = { regular: 'Sesi', discussion: 'Sesi', deadline: 'Jadwal', consultation: 'Sesi' };
+    Object.keys(catCounts).forEach(k => {
+        const badgeEl = document.getElementById(`catCountBadge-${k}`);
+        if (badgeEl) badgeEl.textContent = `${catCounts[k]} ${badgeUnits[k]}`;
+    });
 }
 
 // ==============================================================================
@@ -626,7 +639,7 @@ function navigateCalendarMonth(direction) {
 }
 
 /**
- * Reset kalender ke Hari Ini (20 Okt 2026) pada mode tampilan apa pun
+ * Reset kalender ke Hari Ini pada mode tampilan apa pun
  */
 function resetCalendarToToday() {
     viewYear = TODAY_YEAR;
@@ -637,7 +650,7 @@ function resetCalendarToToday() {
     renderAgendaForDate(TODAY_KEY);
 
     if (typeof showToast === 'function') {
-        showToast('Tampilan kalender dikembalikan ke hari ini (20 Okt 2026).');
+        showToast(`Tampilan kalender dikembalikan ke hari ini (${TODAY_KEY}).`);
     }
 }
 
@@ -739,7 +752,7 @@ async function handleAddScheduleSubmit(event) {
 
         closeModalAddSchedule();
         if (typeof showToast === 'function') {
-            showToast(`Jadwal "${title}" (${formatShortDate(selectedDateObj)}) berhasil disimpan ke MySQL!`);
+            showToast(`Jadwal "${title}" (${formatShortDate(selectedDateObj)}) berhasil disimpan!`);
         }
     } catch (err) {
         if (typeof showToast === 'function') showToast('Gagal terhubung ke server saat menyimpan jadwal.');

@@ -256,6 +256,7 @@ class CalendarController:
             }
             categories = [
                 {
+                    "key": "regular",
                     "title": "Perkuliahan Reguler",
                     "count_badge": f"{cat_counts['regular']} Sesi",
                     "dot_color": "#7B3F4B",
@@ -263,6 +264,7 @@ class CalendarController:
                     "desc": "Perkuliahan tatap muka & teori kelas mingguan sesuai jadwal.",
                 },
                 {
+                    "key": "discussion",
                     "title": "Praktikum & Diskusi",
                     "count_badge": f"{cat_counts['discussion']} Sesi",
                     "dot_color": "#4A5568",
@@ -270,6 +272,7 @@ class CalendarController:
                     "desc": "Praktikum laboratorium komputer dan diskusi proyek tim.",
                 },
                 {
+                    "key": "deadline",
                     "title": "Tenggat & Evaluasi",
                     "count_badge": f"{cat_counts['deadline']} Jadwal",
                     "dot_color": "#C53030",
@@ -277,6 +280,7 @@ class CalendarController:
                     "desc": "Batas pengumpulan laporan, kuis daring, dan ujian evaluasi.",
                 },
                 {
+                    "key": "consultation",
                     "title": "Konsultasi Dosen",
                     "count_badge": f"{cat_counts['consultation']} Sesi",
                     "dot_color": "#D8C7B8",

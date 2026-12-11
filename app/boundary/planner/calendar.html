@@ -164,7 +164,7 @@
                     <svg class="metric-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 </div>
                 <div class="metric-card-value"><span id="summaryTotalAgendaCount">{{ summary.total_agenda }}</span> <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-muted-rose);">Kegiatan</span></div>
-                <span class="metric-card-subtext">• {{ summary.agenda_subtitle }}</span>
+                <span class="metric-card-subtext" id="summaryTotalSubtext">• {{ summary.agenda_subtitle }}</span>
             </div>
 
             <!-- Metrik 2: Kegiatan Selesai & Mendatang -->
@@ -184,7 +184,7 @@
                     <svg class="metric-card-icon danger" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                 </div>
                 <div class="metric-card-value danger"><span id="summaryCriticalCount">{{ summary.tenggat_kritis }}</span> <span style="font-size: 0.95rem; font-weight: 600; color: #C53030;">Batas Waktu Kritis</span></div>
-                <span class="metric-card-subtext">• {{ summary.tenggat_subtitle }}</span>
+                <span class="metric-card-subtext" id="summaryCriticalSubtext">• {{ summary.tenggat_subtitle }}</span>
             </div>
         </div>
 
@@ -199,7 +199,7 @@
                             <span class="category-dot-indicator" style="background-color: {{ cat.dot_color }};"></span>
                             <span>{{ cat.title }}</span>
                         </div>
-                        <span class="category-count-badge" style="background-color: {{ cat.badge_bg }};">{{ cat.count_badge }}</span>
+                        <span class="category-count-badge" id="catCountBadge-{{ cat.key }}" style="background-color: {{ cat.badge_bg }};">{{ cat.count_badge }}</span>
                     </div>
                     <p class="category-card-desc">{{ cat.desc }}</p>
                 </div>

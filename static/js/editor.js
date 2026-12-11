@@ -6,6 +6,7 @@
 
 let autoSaveTimer = null;
 let activeAllNotesFolder = 'all';
+let savedEditorRange = null;
 
 function getActiveNoteId() {
     const card = document.getElementById('editorCanvasCard');
@@ -15,6 +16,111 @@ function getActiveNoteId() {
 function isEditorReadOnly() {
     const card = document.getElementById('editorCanvasCard');
     return card ? card.getAttribute('data-read-only') === 'true' : false;
+}
+
+function saveEditorSelection() {
+    const bodyEl = document.getElementById('editorContent');
+    if (!bodyEl) return;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        if (bodyEl.contains(range.commonAncestorContainer)) {
+            savedEditorRange = range.cloneRange();
+        }
+    }
+}
+
+function restoreEditorSelection() {
+    const bodyEl = document.getElementById('editorContent');
+    if (!bodyEl) return null;
+    bodyEl.focus();
+    const sel = window.getSelection();
+    if (savedEditorRange && bodyEl.contains(savedEditorRange.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(savedEditorRange);
+    } else if (sel.rangeCount === 0 || !bodyEl.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        const range = document.createRange();
+        range.selectNodeContents(bodyEl);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        savedEditorRange = range.cloneRange();
+    }
+    return sel;
+}
+
+function unlockLegacyEditorBlocks() {
+    if (isEditorReadOnly()) return;
+    const bodyEl = document.getElementById('editorContent');
+    if (!bodyEl) return;
+
+    bodyEl.querySelectorAll('.callout-lecturer-quote').forEach(box => {
+        if (box.getAttribute('contenteditable') === 'false') {
+            box.removeAttribute('contenteditable');
+        }
+        const hdrSpan = box.querySelector('.callout-lecturer-header span');
+        if (hdrSpan && hdrSpan.getAttribute('contenteditable') !== 'true') {
+            hdrSpan.setAttribute('contenteditable', 'true');
+        }
+        const body = box.querySelector('.callout-lecturer-body, blockquote');
+        if (body) body.setAttribute('contenteditable', 'true');
+    });
+
+    bodyEl.querySelectorAll('.code-editor-block').forEach(box => {
+        if (box.getAttribute('contenteditable') === 'false') {
+            box.removeAttribute('contenteditable');
+        }
+        const fname = box.querySelector('.code-filename-label');
+        if (fname) fname.setAttribute('contenteditable', 'true');
+        const codeEl = box.querySelector('code');
+        if (codeEl) {
+            codeEl.setAttribute('contenteditable', 'true');
+            codeEl.setAttribute('spellcheck', 'false');
+        }
+        const preEl = box.querySelector('pre');
+        if (preEl) preEl.classList.add('code-pre-editable');
+    });
+
+    bodyEl.querySelectorAll('.task-tracker-card').forEach(card => {
+        if (card.getAttribute('contenteditable') === 'false') {
+            card.removeAttribute('contenteditable');
+        }
+        const title = card.querySelector('.task-tracker-title');
+        if (title) title.setAttribute('contenteditable', 'true');
+        card.querySelectorAll('.task-text-title').forEach(t => t.setAttribute('contenteditable', 'true'));
+    });
+}
+
+function updateToolbarActiveState() {
+    if (isEditorReadOnly()) return;
+    const bodyEl = document.getElementById('editorContent');
+    if (!bodyEl) return;
+
+    document.querySelectorAll('.btn-tool[data-cmd]').forEach(btn => {
+        const cmd = btn.getAttribute('data-cmd');
+        try {
+            btn.classList.toggle('active', Boolean(document.queryCommandState(cmd)));
+        } catch (_) {
+            btn.classList.remove('active');
+        }
+    });
+
+    const headingSel = document.getElementById('headingSelect');
+    if (headingSel) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && bodyEl.contains(sel.anchorNode)) {
+            let node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+            let foundTag = 'P';
+            while (node && node !== bodyEl) {
+                if (/^H[1-6]$/.test(node.tagName)) {
+                    foundTag = node.tagName;
+                    break;
+                }
+                node = node.parentElement;
+            }
+            headingSel.value = foundTag;
+        }
+    }
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -38,14 +144,69 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Shortcut Ctrl+S / Cmd+S untuk simpan segera di Editor
+    // Shortcut Ctrl+S / Cmd+S & editor event bindings
     if (getActiveNoteId()) {
+        unlockLegacyEditorBlocks();
+
         document.addEventListener('keydown', function (e) {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                 e.preventDefault();
                 if (!isEditorReadOnly()) saveNoteToServer(true);
             }
         });
+
+        const bodyEl = document.getElementById('editorContent');
+        if (bodyEl && !isEditorReadOnly()) {
+            document.addEventListener('selectionchange', function () {
+                saveEditorSelection();
+            });
+            bodyEl.addEventListener('keyup', function () {
+                saveEditorSelection();
+                updateToolbarActiveState();
+            });
+            bodyEl.addEventListener('mouseup', function () {
+                saveEditorSelection();
+                updateToolbarActiveState();
+            });
+            bodyEl.addEventListener('keydown', function (e) {
+                const sel = window.getSelection();
+                const anchor = sel && sel.rangeCount ? sel.anchorNode : null;
+                const el = anchor ? (anchor.nodeType === 3 ? anchor.parentElement : anchor) : null;
+                const inCode = el ? el.closest('pre, code') : null;
+                const inBlock = el ? el.closest('.callout-lecturer-quote, .code-editor-block, .task-tracker-card') : null;
+
+                // Tab di dalam blok kode menyisipkan 4 spasi
+                if (e.key === 'Tab' && inCode) {
+                    e.preventDefault();
+                    document.execCommand('insertText', false, '    ');
+                    handleEditorContentChange();
+                    return;
+                }
+
+                // Enter di dalam code block menyisipkan baris baru tanpa keluar/rusak DOM
+                if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && inCode) {
+                    e.preventDefault();
+                    document.execCommand('insertText', false, '\n');
+                    handleEditorContentChange();
+                    return;
+                }
+
+                // Ctrl+Enter keluar dari blok kutipan / kode / checklist menuju paragraf normal baru
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && inBlock) {
+                    e.preventDefault();
+                    const p = document.createElement('p');
+                    p.innerHTML = '<br>';
+                    inBlock.insertAdjacentElement('afterend', p);
+                    const r = document.createRange();
+                    r.setStart(p, 0);
+                    r.collapse(true);
+                    sel.removeAllRanges();
+                    sel.addRange(r);
+                    saveEditorSelection();
+                    handleEditorContentChange();
+                }
+            });
+        }
     }
 
     calculateWordAndCharCount();
@@ -103,6 +264,11 @@ function filterAllNotesClientSide() {
     cards.forEach(card => {
         const title = (card.getAttribute('data-title') || '').toLowerCase();
         const folder = (card.getAttribute('data-folder') || '').toLowerCase();
+        const tagsList = (card.getAttribute('data-tags') || '')
+            .toLowerCase()
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
         const textContent = card.textContent.toLowerCase();
 
         const matchesKeyword = !keyword || title.includes(keyword) || textContent.includes(keyword);
@@ -112,7 +278,8 @@ function filterAllNotesClientSide() {
         } else if (activeAllNotesFolder !== 'all') {
             matchesFolder = (folder === activeAllNotesFolder);
         }
-        const matchesTag = (selectedTag === 'semua') || textContent.includes(selectedTag.toLowerCase());
+        const tagKey = selectedTag.toLowerCase();
+        const matchesTag = (selectedTag === 'semua') || tagsList.includes(tagKey) || textContent.includes(tagKey);
 
         if (matchesKeyword && matchesFolder && matchesTag) {
             card.style.display = 'flex';
@@ -135,15 +302,17 @@ function sortAllNotesClientSide() {
     const cards = Array.from(container.querySelectorAll('.all-note-card'));
     cards.sort((a, b) => {
         if (sortVal === 'judul-asc') {
-            return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '');
+            return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '', 'id', { sensitivity: 'base' });
+        } else if (sortVal === 'judul-desc') {
+            return (b.getAttribute('data-title') || '').localeCompare(a.getAttribute('data-title') || '', 'id', { sensitivity: 'base' });
         } else if (sortVal === 'kata-desc') {
             const wordsA = parseInt((a.getAttribute('data-words') || '0').replace(/\D/g, ''), 10);
             const wordsB = parseInt((b.getAttribute('data-words') || '0').replace(/\D/g, ''), 10);
             return wordsB - wordsA;
         } else if (sortVal === 'terlama') {
-            return (a.getAttribute('data-id') || '').localeCompare(b.getAttribute('data-id') || '');
+            return (a.getAttribute('data-updated') || '').localeCompare(b.getAttribute('data-updated') || '');
         }
-        return (b.getAttribute('data-id') || '').localeCompare(a.getAttribute('data-id') || '');
+        return (b.getAttribute('data-updated') || '').localeCompare(a.getAttribute('data-updated') || '');
     });
     cards.forEach(c => container.appendChild(c));
 }
@@ -235,7 +404,7 @@ async function saveNoteToServer(showFeedback = false) {
         }
         if (statusText) statusText.textContent = 'Tersimpan';
         if (dot) dot.classList.remove('saving');
-        if (showFeedback) showToast('Catatan berhasil disimpan ke MySQL!');
+        if (showFeedback) showToast('Catatan berhasil disimpan!');
     } catch (err) {
         if (statusText) statusText.textContent = 'Offline';
         if (dot) dot.classList.remove('saving');
@@ -403,15 +572,54 @@ async function removeTagChip(btn, tagId) {
 
 /* --- INTERAKTIF CHECKLIST & FORMATTING TOOLBAR --- */
 
-function updateTaskProgress() {
-    const items = document.querySelectorAll('#taskChecklistItems .task-checkbox-item input[type="checkbox"]');
-    const badge = document.getElementById('taskProgressBadge');
-    if (!items || items.length === 0 || !badge) return;
+function updateTaskProgress(checkboxEl) {
+    if (checkboxEl) {
+        if (checkboxEl.checked) {
+            checkboxEl.setAttribute('checked', 'checked');
+        } else {
+            checkboxEl.removeAttribute('checked');
+        }
+    }
+    const card = checkboxEl ? checkboxEl.closest('.task-tracker-card') : document.querySelector('.task-tracker-card');
+    if (!card) {
+        handleEditorContentChange();
+        return;
+    }
 
-    let checkedCount = 0;
-    items.forEach(inp => { if (inp.checked) checkedCount++; });
-    const percent = Math.round((checkedCount / items.length) * 100);
-    badge.textContent = `${percent}% Selesai`;
+    const items = card.querySelectorAll('.task-checkbox-item input[type="checkbox"]');
+    const badge = card.querySelector('.task-progress-badge') || document.getElementById('taskProgressBadge');
+    if (items && items.length > 0 && badge) {
+        let checkedCount = 0;
+        items.forEach(inp => { if (inp.checked) checkedCount++; });
+        const percent = Math.round((checkedCount / items.length) * 100);
+        badge.textContent = `${percent}% Selesai`;
+    }
+    handleEditorContentChange();
+}
+
+function addChecklistItem(btn) {
+    const card = btn ? btn.closest('.task-tracker-card') : null;
+    const list = card ? card.querySelector('.task-checklist-items') : null;
+    if (!list) return;
+    const item = document.createElement('div');
+    item.className = 'task-checkbox-item';
+    item.innerHTML = `
+        <label style="display:inline-flex;align-items:center;cursor:pointer;" contenteditable="false">
+            <input type="checkbox" onchange="updateTaskProgress(this)">
+            <span class="custom-checkbox-box"></span>
+        </label>
+        <div class="task-checkbox-label" style="flex:1;">
+            <span class="task-text-title" contenteditable="true">Item tugas baru...</span>
+        </div>
+    `;
+    list.appendChild(item);
+    updateTaskProgress(item.querySelector('input[type="checkbox"]'));
+}
+
+function removeParentEditorBlock(btn) {
+    const block = btn ? btn.closest('.callout-lecturer-quote, .code-editor-block, .task-tracker-card') : null;
+    if (!block || isEditorReadOnly()) return;
+    block.remove();
     handleEditorContentChange();
 }
 
@@ -431,81 +639,169 @@ function copyCodeSnippet(button) {
 }
 
 function execEditorCommand(command) {
+    if (isEditorReadOnly()) return;
+    restoreEditorSelection();
     document.execCommand(command, false, null);
+    saveEditorSelection();
+    updateToolbarActiveState();
     handleEditorContentChange();
 }
 
 function execFormatBlock(format) {
-    document.execCommand('formatBlock', false, format);
+    if (isEditorReadOnly()) return;
+    restoreEditorSelection();
+    document.execCommand('formatBlock', false, `<${format}>`);
+    saveEditorSelection();
+    updateToolbarActiveState();
     handleEditorContentChange();
 }
 
 function toggleColorPicker() {
+    if (isEditorReadOnly()) return;
+    restoreEditorSelection();
     const currentColor = document.queryCommandValue('foreColor');
     const newColor = currentColor === 'rgb(123, 63, 75)' ? '#292525' : '#7B3F4B';
     document.execCommand('foreColor', false, newColor);
+    saveEditorSelection();
+    handleEditorContentChange();
+}
+
+function insertHtmlBlockAtSelection(blockHtml) {
+    if (isEditorReadOnly()) return;
+    const bodyEl = document.getElementById('editorContent');
+    const sel = restoreEditorSelection();
+
+    // Hindari menyisipkan blok besar (Quote/Code/Checklist) ke dalam tag Heading H1-H6
+    if (bodyEl && sel && sel.rangeCount > 0) {
+        let node = sel.anchorNode;
+        let el = node && node.nodeType === 3 ? node.parentElement : node;
+        const headingWrap = el ? el.closest('h1, h2, h3, h4, h5, h6') : null;
+        if (headingWrap && bodyEl.contains(headingWrap)) {
+            headingWrap.insertAdjacentHTML('afterend', blockHtml);
+            const afterP = headingWrap.nextElementSibling?.nextElementSibling || headingWrap.nextElementSibling;
+            if (afterP) {
+                const range = document.createRange();
+                range.selectNodeContents(afterP);
+                range.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(range);
+            }
+            saveEditorSelection();
+            handleEditorContentChange();
+            return;
+        }
+    }
+
+    document.execCommand('insertHTML', false, blockHtml);
+    saveEditorSelection();
     handleEditorContentChange();
 }
 
 function insertChecklistBlock() {
     const checklistHtml = `
-        <div class="task-tracker-card" contenteditable="false">
+        <div class="task-tracker-card">
             <div class="task-tracker-header">
-                <h4 class="task-tracker-title">Daftar Agenda Baru</h4>
-                <span class="task-progress-badge">0% Selesai</span>
+                <h4 class="task-tracker-title" contenteditable="true">Daftar Agenda Baru</h4>
+                <div style="display:flex;align-items:center;gap:0.4rem;" contenteditable="false">
+                    <span class="task-progress-badge">0% Selesai</span>
+                    <button type="button" class="btn-block-remove" onclick="addChecklistItem(this)" title="Tambah item" style="font-size:0.85rem;">+ Item</button>
+                    <button type="button" class="btn-block-remove" onclick="removeParentEditorBlock(this)" title="Hapus daftar checklist">&times;</button>
+                </div>
             </div>
             <div class="task-checklist-items">
-                <label class="task-checkbox-item">
-                    <input type="checkbox" onchange="updateTaskProgress()">
-                    <span class="custom-checkbox-box"></span>
-                    <div class="task-checkbox-label">
-                        <span class="task-text-title">Tugas atau deliverable baru...</span>
+                <div class="task-checkbox-item">
+                    <label style="display:inline-flex;align-items:center;cursor:pointer;" contenteditable="false">
+                        <input type="checkbox" onchange="updateTaskProgress(this)">
+                        <span class="custom-checkbox-box"></span>
+                    </label>
+                    <div class="task-checkbox-label" style="flex:1;">
+                        <span class="task-text-title" contenteditable="true">Tugas atau deliverable baru...</span>
                     </div>
-                </label>
+                </div>
             </div>
-        </div><p></p>
+        </div><p><br></p>
     `;
-    document.execCommand('insertHTML', false, checklistHtml);
-    handleEditorContentChange();
+    insertHtmlBlockAtSelection(checklistHtml);
 }
 
 function insertQuoteBlock() {
     const quoteHtml = `
-        <div class="callout-lecturer-quote" contenteditable="false">
+        <div class="callout-lecturer-quote">
             <div class="callout-lecturer-header">
-                <span>Catatan Penting</span>
+                <span class="callout-title-editable" contenteditable="true">Catatan Penting / Kutipan</span>
+                <button type="button" class="btn-block-remove" contenteditable="false" onclick="removeParentEditorBlock(this)" title="Hapus blok kutipan">&times;</button>
             </div>
-            <p class="callout-lecturer-body">"Tuliskan sintesis atau kutipan penting di sini..."</p>
-        </div><p></p>
+            <blockquote class="callout-lecturer-body" contenteditable="true">Tuliskan kutipan, definisi, atau ringkasan penting di sini...</blockquote>
+        </div><p><br></p>
     `;
-    document.execCommand('insertHTML', false, quoteHtml);
-    handleEditorContentChange();
+    insertHtmlBlockAtSelection(quoteHtml);
 }
 
 function insertCodeSnippet() {
     const codeHtml = `
-        <div class="code-editor-block" contenteditable="false">
+        <div class="code-editor-block">
             <div class="code-editor-topbar">
-                <div class="mac-window-dots">
-                    <span class="dot-red"></span>
-                    <span class="dot-yellow"></span>
-                    <span class="dot-green"></span>
+                <div style="display:flex;align-items:center;gap:0.7rem;">
+                    <div class="mac-window-dots" contenteditable="false">
+                        <span class="dot-red"></span>
+                        <span class="dot-yellow"></span>
+                        <span class="dot-green"></span>
+                    </div>
+                    <span class="code-filename-label" contenteditable="true">snippet.py</span>
                 </div>
-                <span class="code-filename-label">snippet.py</span>
+                <div class="code-block-actions" contenteditable="false">
+                    <button type="button" class="btn-copy-code" onclick="copyCodeSnippet(this)">
+                        <span class="copy-text">Salin</span>
+                    </button>
+                    <button type="button" class="btn-block-remove" onclick="removeParentEditorBlock(this)" title="Hapus blok kode" style="color:#9CA3AF;">&times;</button>
+                </div>
             </div>
-            <pre><code>def main():
+            <pre class="code-pre-editable"><code contenteditable="true" spellcheck="false">def main():
     print("FlowNote Clean Architecture")</code></pre>
-        </div><p></p>
+        </div><p><br></p>
     `;
-    document.execCommand('insertHTML', false, codeHtml);
-    handleEditorContentChange();
+    insertHtmlBlockAtSelection(codeHtml);
 }
 
 function insertLinkDialog() {
+    if (isEditorReadOnly()) return;
     const url = prompt('Masukkan tautan URL tujuan:', 'https://');
     if (url && url !== 'https://') {
+        restoreEditorSelection();
         document.execCommand('createLink', false, url);
+        saveEditorSelection();
         handleEditorContentChange();
+    }
+}
+
+async function handleUpdateNoteCategoryPrompt(btn) {
+    const noteId = getActiveNoteId();
+    if (!noteId || isEditorReadOnly()) return;
+    const curr = (btn && btn.getAttribute('data-current-category')) || 'Catatan';
+    const nextKat = prompt(
+        'Masukkan label kategori judul kartu (contoh: Catatan, Tugas Besar, Rangkuman, Riset):',
+        curr
+    );
+    if (nextKat === null) return;
+    const cleaned = nextKat.trim().replace(/^#+/, '');
+
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}/category`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kategori: cleaned || 'Catatan' })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal memperbarui kategori.');
+            return;
+        }
+        const badge = document.getElementById('editorCategoryBadge');
+        if (badge && payload.data) badge.textContent = payload.data.kategori;
+        if (btn && payload.data) btn.setAttribute('data-current-category', payload.data.kategori_raw);
+        showToast(payload.message || 'Kategori diperbarui!');
+    } catch (_) {
+        showToast('Gagal menyimpan kategori catatan.');
     }
 }
 

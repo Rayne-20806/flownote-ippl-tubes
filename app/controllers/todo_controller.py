@@ -9,10 +9,50 @@ from typing import List, Dict, Any, Optional, Tuple
 from flask import Blueprint, render_template, request, redirect, url_for, Response
 from database.connection import get_db_connection
 from app.utils.helpers import api_response, generate_id, get_current_user, get_current_user_id
-from app.utils.db_services import format_relative_id, format_tanggal_id, MONTHS_SHORT_ID
+from app.utils.db_services import (
+    format_relative_id,
+    format_tanggal_id,
+    parse_todo_payload,
+    encode_todo_payload,
+    MONTHS_SHORT_ID,
+)
 from app.entities.tugas_todo import TugasTodo
 
 todo_bp = Blueprint("todo", __name__)
+_TODO_TEXT_READY = False
+
+
+def _ensure_todo_text_schema(conn) -> None:
+    """Memastikan kolom TugasToDo.isiTugas bertipe TEXT agar menampung langkah & metadata lengkap."""
+    global _TODO_TEXT_READY
+    if _TODO_TEXT_READY:
+        return
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("SHOW COLUMNS FROM TugasToDo LIKE 'isiTugas';")
+            col = cursor.fetchone() or {}
+            col_type = str(col.get("Type") or "").lower()
+            if "varchar" in col_type:
+                cursor.execute("ALTER TABLE TugasToDo MODIFY COLUMN isiTugas TEXT NOT NULL;")
+        _TODO_TEXT_READY = True
+    except Exception as exc:
+        print(f"[todo._ensure_todo_text_schema] Notice: {exc}")
+
+
+def _format_due_display(tenggat_str: str, fallback_dt: Optional[datetime]) -> str:
+    val = str(tenggat_str or "").strip()
+    if val:
+        try:
+            if "T" in val:
+                dt_p = datetime.strptime(val[:16], "%Y-%m-%dT%H:%M")
+                return f"{dt_p.day} {MONTHS_SHORT_ID[dt_p.month]} {dt_p.year}, {dt_p.strftime('%H:%M')}"
+            dt_p = datetime.strptime(val[:10], "%Y-%m-%d")
+            return f"{dt_p.day} {MONTHS_SHORT_ID[dt_p.month]} {dt_p.year}"
+        except ValueError:
+            return val
+    if isinstance(fallback_dt, datetime):
+        return f"{fallback_dt.day} {MONTHS_SHORT_ID[fallback_dt.month]} {fallback_dt.year}"
+    return "-"
 
 
 def _serialize_todo(row: Dict[str, Any]) -> Dict[str, Any]:
@@ -24,23 +64,32 @@ def _serialize_todo(row: Dict[str, Any]) -> Dict[str, Any]:
         isSelesai=bool(row["isSelesai"]),
         tglDibuat=dt,
     )
-    due_label = "-"
-    if isinstance(dt, datetime):
-        due_label = f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year}"
-    text = entity.getIsiTugas()
-    priority_high = any(k in text.lower() for k in ("skripsi", "deadline", "besok", "urgent", "penting", "!"))
+    parsed = parse_todo_payload(entity.getIsiTugas())
+    title = parsed["title"]
+    tenggat = parsed["tenggat"]
+    pengingat = parsed["pengingat"]
+    catatan = parsed["catatan"]
+    substeps = parsed["substeps"]
+
+    due_label = _format_due_display(tenggat, dt)
+    priority_high = any(k in title.lower() for k in ("skripsi", "deadline", "besok", "urgent", "penting", "!"))
     return {
         "id": entity.getIdTugas(),
         "idTugasTodo": entity.getIdTugas(),
-        "title": text,
-        "isiTugas": text,
+        "title": title,
+        "isiTugas": title,
         "isSelesai": entity.getStatusTugas(),
-        "subtitle": "Tugas Akademik Pengguna • MySQL",
-        "due_date": due_label,
+        "subtitle": "Tugas Akademik Pengguna",
+        "due_date": due_label if tenggat else f"Dibuat {due_label}",
+        "tenggat": tenggat,
+        "tenggat_waktu": _format_due_display(tenggat, None) if tenggat else "Belum diatur",
+        "pengingat": pengingat,
+        "pengingat_display": pengingat if pengingat else "Tidak diatur",
+        "catatan": catatan,
+        "substeps": substeps,
         "priority_high": priority_high,
-        "tag": "#Skripsi" if "skripsi" in text.lower() else "#Akademik",
-        "tenggat_waktu": format_tanggal_id(dt, with_time=True) if dt else "-",
-        "dibuat_pada": format_tanggal_id(dt) if dt else "-",
+        "tag": "#Skripsi" if "skripsi" in title.lower() else "#Akademik",
+        "dibuat_pada": format_tanggal_id(dt, with_time=True) if dt else "-",
         "time": format_relative_id(dt),
     }
 
@@ -55,18 +104,35 @@ class TodoController:
         pass
 
     def tambahTugas(
-        self, idPengguna: str, deskripsi: str, tenggatWaktu: Optional[date] = None
+        self,
+        idPengguna: str,
+        deskripsi: str,
+        tenggatWaktu: Optional[str] = None,
+        pengingat: str = "",
+        catatan: str = "",
+        substeps: Optional[List[Dict[str, Any]]] = None,
     ) -> Tuple[Optional[Dict[str, Any]], str]:
-        """Membuat item tugas to-do baru ke MySQL."""
-        isi = str(deskripsi or "").strip()
-        if len(isi) < 2:
+        """Membuat item tugas to-do baru beserta detail tenggat/pengingat/langkah ke MySQL."""
+        parsed_in = parse_todo_payload(deskripsi)
+        title_clean = parsed_in["title"]
+        tenggat_val = str(tenggatWaktu or parsed_in["tenggat"] or "").strip()
+        pengingat_val = str(pengingat or parsed_in["pengingat"] or "").strip()
+
+        if len(title_clean) < 2:
             return None, "Deskripsi tugas minimal 2 karakter."
-        if tenggatWaktu and f"{tenggatWaktu}" not in isi:
-            isi = f"{isi} (Tenggat: {tenggatWaktu})"
+
+        stored_val = encode_todo_payload(
+            title=title_clean,
+            tenggat=tenggat_val,
+            pengingat=pengingat_val,
+            catatan=catatan,
+            substeps=substeps,
+        )
 
         conn = None
         try:
             conn = get_db_connection()
+            _ensure_todo_text_schema(conn)
             new_id = generate_id("TODO", 8)
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -74,7 +140,7 @@ class TodoController:
                     INSERT INTO TugasTodo (idTugasTodo, idPengguna, isiTugas, isSelesai, tglDibuat)
                     VALUES (%s, %s, %s, FALSE, NOW());
                     """,
-                    (new_id, idPengguna, isi[:255]),
+                    (new_id, idPengguna, stored_val),
                 )
                 cursor.execute(
                     "SELECT idTugasTodo, idPengguna, isiTugas, isSelesai, tglDibuat FROM TugasTodo WHERE idTugasTodo = %s;",
@@ -90,24 +156,63 @@ class TodoController:
                 conn.close()
 
     def updateIsiTugas(self, idTodo: str, idPengguna: str, isiBaru: str) -> Tuple[bool, str]:
-        """Memperbarui teks tugas to-do milik idPengguna."""
+        """Memperbarui judul tugas to-do milik idPengguna sambil mempertahankan metadata lain."""
         clean = str(isiBaru or "").strip()
         if len(clean) < 2:
             return False, "Isi tugas minimal 2 karakter."
+        ok, msg, _ = self.updateDetailTugas(idTodo, idPengguna, {"title": clean})
+        return ok, msg
+
+    def updateDetailTugas(
+        self, idTodo: str, idPengguna: str, changes: Dict[str, Any]
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        """Memperbarui judul, tenggat waktu, pengingat, catatan tambahan, dan daftar langkah."""
         conn = None
         try:
             conn = get_db_connection()
+            _ensure_todo_text_schema(conn)
             with conn.cursor() as cursor:
                 cursor.execute(
-                    "UPDATE TugasTodo SET isiTugas = %s WHERE idTugasTodo = %s AND idPengguna = %s;",
-                    (clean[:255], idTodo, idPengguna),
+                    "SELECT idTugasTodo, idPengguna, isiTugas, isSelesai, tglDibuat FROM TugasTodo WHERE idTugasTodo = %s AND idPengguna = %s LIMIT 1;",
+                    (idTodo, idPengguna),
                 )
-                if cursor.rowcount == 0:
-                    return False, "Tugas tidak ditemukan atau bukan milik Anda."
-            return True, "Tugas berhasil diperbarui."
+                row = cursor.fetchone()
+                if not row:
+                    return False, "Tugas tidak ditemukan atau bukan milik Anda.", None
+
+                curr = parse_todo_payload(row.get("isiTugas"))
+                new_title = curr["title"]
+                if "title" in changes or "isiTugas" in changes:
+                    cand = str(changes.get("title") or changes.get("isiTugas") or "").strip()
+                    if len(cand) < 2:
+                        return False, "Judul tugas minimal 2 karakter.", None
+                    new_title = cand
+
+                new_tenggat = str(changes["tenggat"]).strip() if "tenggat" in changes else curr["tenggat"]
+                new_pengingat = str(changes["pengingat"]).strip() if "pengingat" in changes else curr["pengingat"]
+                new_catatan = str(changes["catatan"]).strip() if "catatan" in changes else curr["catatan"]
+                new_substeps = changes["substeps"] if "substeps" in changes else curr["substeps"]
+
+                encoded = encode_todo_payload(
+                    title=new_title,
+                    tenggat=new_tenggat,
+                    pengingat=new_pengingat,
+                    catatan=new_catatan,
+                    substeps=new_substeps,
+                )
+                cursor.execute(
+                    "UPDATE TugasTodo SET isiTugas = %s WHERE idTugasTodo = %s AND idPengguna = %s;",
+                    (encoded, idTodo, idPengguna),
+                )
+                cursor.execute(
+                    "SELECT idTugasTodo, idPengguna, isiTugas, isSelesai, tglDibuat FROM TugasTodo WHERE idTugasTodo = %s;",
+                    (idTodo,),
+                )
+                updated_row = cursor.fetchone()
+            return True, "Detail tugas berhasil disimpan.", _serialize_todo(updated_row)
         except Exception as exc:
-            print(f"[TodoController.updateIsiTugas] Error: {exc}")
-            return False, "Gagal memperbarui tugas."
+            print(f"[TodoController.updateDetailTugas] Error: {exc}")
+            return False, "Gagal memperbarui tugas.", None
         finally:
             if conn:
                 conn.close()
@@ -258,7 +363,7 @@ def todo_page():
     """Menampilkan halaman utama To-Do List (UC-06) dari MySQL."""
     user_id = get_current_user_id()
     data = todo_controller.getDaftarTugas(user_id)
-    tasks_map = {t["id"]: t for t in data["tasks"]}
+    tasks_map = {t["id"]: t for t in (data["tasks"] + data["completed_tasks"])}
     return render_template(
         "planner/todo.html",
         progress=data["progress"],
@@ -282,8 +387,13 @@ def api_create_todo():
     user_id = get_current_user_id()
     payload = request.get_json(silent=True) or {}
     isi = payload.get("isiTugas") or payload.get("title") or ""
-    tenggat = payload.get("tenggat")
-    created, msg = todo_controller.tambahTugas(user_id, isi, tenggat)
+    tenggat = payload.get("tenggat") or ""
+    pengingat = payload.get("pengingat") or ""
+    catatan = payload.get("catatan") or ""
+    substeps = payload.get("substeps")
+    created, msg = todo_controller.tambahTugas(
+        user_id, isi, tenggatWaktu=tenggat, pengingat=pengingat, catatan=catatan, substeps=substeps
+    )
     if not created:
         return api_response(False, msg, status_code=400)
     data = todo_controller.getDaftarTugas(user_id)
@@ -292,14 +402,14 @@ def api_create_todo():
 
 @todo_bp.route("/api/todos/<idTodo>", methods=["PUT"])
 def api_update_todo(idTodo: str):
-    """Memperbarui deskripsi isiTugas pada TugasTodo."""
+    """Memperbarui judul, tenggat, pengingat, catatan, dan langkah-langkah tugas di MySQL."""
     user_id = get_current_user_id()
     payload = request.get_json(silent=True) or {}
-    isi = payload.get("isiTugas") or payload.get("title") or ""
-    ok, msg = todo_controller.updateIsiTugas(idTodo, user_id, isi)
+    ok, msg, updated_task = todo_controller.updateDetailTugas(idTodo, user_id, payload)
     if not ok:
-        return api_response(False, msg, status_code=400)
-    return api_response(True, msg)
+        status = 404 if "tidak ditemukan" in msg.lower() else 400
+        return api_response(False, msg, status_code=status)
+    return api_response(True, msg, {"task": updated_task})
 
 
 @todo_bp.route("/api/todos/<idTodo>/toggle", methods=["PATCH", "POST"])

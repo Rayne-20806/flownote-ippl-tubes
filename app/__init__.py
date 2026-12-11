@@ -4,7 +4,9 @@
 # ==============================================================================
 
 import os
-from flask import Flask, send_from_directory, session
+import time
+from datetime import timedelta
+from flask import Flask, send_from_directory, session, request, redirect, url_for, jsonify
 from config.settings import Config
 from app.utils.db_services import build_global_template_context
 
@@ -21,6 +23,26 @@ def create_app():
         static_folder="../static"
     )
     app.config.from_object(Config)
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+    @app.before_request
+    def enforce_ephemeral_session_idle():
+        """Batasi sesi non-remember agar otomatis kedaluwarsa bila idle > 30 menit."""
+        if request.path.startswith("/static/"):
+            return None
+        user = session.get("user")
+        if isinstance(user, dict) and session.get("ephemeral_auth") and not session.permanent:
+            now_ts = int(time.time())
+            last_act = session.get("last_activity")
+            if last_act and (now_ts - int(last_act)) > 1800:
+                session.clear()
+                if request.path.startswith("/api/"):
+                    return jsonify({"success": False, "message": "Sesi sementara telah berakhir. Silakan login kembali."}), 401
+                return redirect(url_for("auth.login"))
+            session["last_activity"] = now_ts
+        return None
 
     @app.context_processor
     def inject_flownote_context():

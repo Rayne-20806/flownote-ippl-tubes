@@ -13,7 +13,13 @@ from app.utils.helpers import (
     get_current_user,
     get_current_user_id,
 )
-from app.utils.db_services import format_relative_id, strip_html, format_tanggal_id
+from app.utils.db_services import (
+    format_relative_id,
+    strip_html,
+    format_tanggal_id,
+    extract_upload_paths_from_html,
+    delete_local_upload_files,
+)
 from app.entities.notebook import Notebook
 
 notebooks_bp = Blueprint("notebooks", __name__)
@@ -126,7 +132,8 @@ class NotebookController:
                 conn.close()
 
     def hapusNotebook(self, idNotebook: str, idPengguna: str) -> tuple[bool, str]:
-        """Menghapus notebook beserta seluruh catatan di dalamnya (CASCADE)."""
+        """Menghapus notebook beserta seluruh catatan dan berkas lampiran fisiknya secara atomik."""
+        media_paths: List[str] = []
         try:
             with db_transaction() as conn:
                 with conn.cursor() as cursor:
@@ -139,10 +146,29 @@ class NotebookController:
                         return False, "Notebook tidak ditemukan atau bukan milik Anda."
 
                     cursor.execute(
+                        """
+                        SELECT m.PathLokasi
+                        FROM LampiranMedia m
+                        JOIN Catatan c ON m.idCatatan = c.idCatatan
+                        WHERE c.idNotebook = %s AND c.idPengguna = %s;
+                        """,
+                        (idNotebook, idPengguna),
+                    )
+                    media_paths = [r["PathLokasi"] for r in cursor.fetchall() if r.get("PathLokasi")]
+
+                    cursor.execute(
+                        "SELECT isiKonten FROM Catatan WHERE idNotebook = %s AND idPengguna = %s;",
+                        (idNotebook, idPengguna),
+                    )
+                    for cr in cursor.fetchall():
+                        media_paths.extend(extract_upload_paths_from_html(cr.get("isiKonten") or ""))
+
+                    cursor.execute(
                         "DELETE FROM Notebook WHERE idNotebook = %s AND idPengguna = %s;",
                         (idNotebook, idPengguna),
                     )
-            return True, f"Notebook '{row['NamaNotebook']}' beserta isinya berhasil dihapus."
+            delete_local_upload_files(media_paths)
+            return True, f"Notebook '{row['NamaNotebook']}' beserta seluruh catatan dan berkas lampirannya berhasil dihapus permanen."
         except Exception as exc:
             print(f"[NotebookController.hapusNotebook] Error: {exc}")
             return False, "Gagal menghapus notebook dari database."
@@ -221,6 +247,14 @@ class NotebookController:
                     tag_names = [r["namaTag"] for r in cursor.fetchall()]
                     is_bookmarked = any(t.lstrip("#").lower() == "bookmark" for t in tag_names)
                     display_tags = [t if t.startswith("#") else f"#{t}" for t in tag_names]
+                    non_sys_tags = [t for t in display_tags if t.lstrip("#").lower() not in ("bookmark", "pinned")]
+                    kategori_raw = non_sys_tags[0].lstrip("#") if non_sys_tags else "Catatan"
+                    kategori_disp = kategori_raw.upper()
+                    kategori_key = kategori_raw.lower()
+                    tags_filter_list = [t.lstrip("#").lower() for t in non_sys_tags] or ["catatan"]
+
+                    updated_dt = row.get("tglDiubah") or row.get("tglDibuat")
+                    updated_ts = updated_dt.strftime("%Y-%m-%dT%H:%M:%S") if updated_dt else ""
                     plain = strip_html(row.get("isiKonten") or "")
                     word_count = len(plain.split()) if plain else 0
                     read_mins = max(1, (word_count + 179) // 180)
@@ -228,10 +262,14 @@ class NotebookController:
                         "id": row["idCatatan"],
                         "idCatatan": row["idCatatan"],
                         "slug": row["idCatatan"],
-                        "kategori": display_tags[0].lstrip("#").upper() if display_tags else "CATATAN",
+                        "kategori": kategori_disp,
+                        "kategori_raw": kategori_raw,
+                        "kategori_key": kategori_key,
+                        "tags_filter": ",".join(tags_filter_list),
+                        "updated_ts": updated_ts,
                         "judul": row["judulCatatan"],
                         "cuplikan": (plain[:150] + "...") if len(plain) > 150 else (plain or "Belum ada isi konten."),
-                        "tgl": format_tanggal_id(row.get("tglDiubah")),
+                        "tgl": format_tanggal_id(updated_dt),
                         "estimasi": f"{read_mins} min baca",
                         "tags": display_tags,
                         "is_bookmarked": is_bookmarked,
@@ -290,11 +328,34 @@ def detail_notebook(slug: str):
         )
 
     notes = notebook_controller.getNotesInsideNotebook(current_folder["idNotebook"], user_id)
+
+    label_counts: Dict[str, Dict[str, Any]] = {}
+    for n in notes:
+        seen_in_note = set()
+        for raw_key in (n.get("tags_filter") or "catatan").split(","):
+            k = raw_key.strip().lower()
+            if not k or k in seen_in_note:
+                continue
+            seen_in_note.add(k)
+            if k not in label_counts:
+                # Cari representasi label asli dari tag atau kategori
+                pretty = n["kategori_raw"] if k == n["kategori_key"] else k.title()
+                for t in n.get("tags", []):
+                    clean_t = t.lstrip("#")
+                    if clean_t.lower() == k:
+                        pretty = clean_t
+                        break
+                label_counts[k] = {"key": k, "label": pretty, "count": 0}
+            label_counts[k]["count"] += 1
+
+    available_labels = sorted(label_counts.values(), key=lambda x: x["label"].lower())
+
     return render_template(
         "notes/notebook_detail.html",
         folder=current_folder,
         folders=folders,
         notes=notes,
+        available_labels=available_labels,
     )
 
 

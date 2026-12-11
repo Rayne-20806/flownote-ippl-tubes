@@ -4,11 +4,22 @@
  */
 
 let currentTasksData = (typeof window !== 'undefined' && window.INITIAL_TASKS_MAP) ? window.INITIAL_TASKS_MAP : {};
-let activeSelectedTaskId = Object.keys(currentTasksData)[0] || null;
+let activeSelectedTaskId = (
+    typeof window !== 'undefined' &&
+    window.INITIAL_SELECTED_TASK_ID &&
+    currentTasksData[window.INITIAL_SELECTED_TASK_ID]
+)
+    ? window.INITIAL_SELECTED_TASK_ID
+    : (Object.keys(currentTasksData)[0] || null);
 let isAccordionCollapsed = false;
+let quickAddDraftDue = '';
+let quickAddDraftReminder = '';
 
 document.addEventListener('DOMContentLoaded', function () {
     updateTasksCounter();
+    if (activeSelectedTaskId && currentTasksData[activeSelectedTaskId]) {
+        selectTaskDetail(activeSelectedTaskId);
+    }
 
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
@@ -16,6 +27,24 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 });
+
+function renderTaskSubsteps(substeps) {
+    const listEl = document.getElementById('detailSubstepsList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    const arr = Array.isArray(substeps) ? substeps : [];
+    arr.forEach((step, idx) => {
+        const row = document.createElement('div');
+        row.className = 'substep-row' + (step.done ? ' done' : '');
+        row.onclick = () => toggleTaskSubstep(idx);
+        row.innerHTML = `
+            <input type="checkbox" ${step.done ? 'checked' : ''} onclick="event.stopPropagation(); toggleTaskSubstep(${idx})" style="accent-color: var(--color-burgundy); cursor: pointer;">
+            <span class="substep-text" style="flex: 1;">${escapeHtml(step.text)}</span>
+            <button type="button" onclick="deleteTaskSubstep(event, ${idx})" title="Hapus langkah" style="background:none;border:none;color:var(--color-muted-rose);cursor:pointer;font-size:0.95rem;padding:0 0.25rem;">&times;</button>
+        `;
+        listEl.appendChild(row);
+    });
+}
 
 function selectTaskDetail(taskId) {
     if (!currentTasksData[taskId]) return;
@@ -32,14 +61,36 @@ function selectTaskDetail(taskId) {
     const titleEl = document.getElementById('detailTaskTitle');
     const subEl = document.getElementById('detailTaskSubtitle');
     const dueEl = document.getElementById('detailMetaDue');
-    const notesEl = document.getElementById('detailExtraNotes');
+    const remEl = document.getElementById('detailMetaReminder');
+    const statusEl = document.getElementById('detailMetaStatus');
+    const notesInput = document.getElementById('detailExtraNotesInput');
     const createdEl = document.getElementById('detailCreatedAt');
+    const addWrap = document.getElementById('substepAddInlineWrap');
 
     if (titleEl) titleEl.textContent = task.title;
-    if (subEl) subEl.textContent = task.subtitle || 'Tugas Akademik Pengguna • MySQL';
-    if (dueEl) dueEl.textContent = task.tenggat_waktu || '-';
-    if (notesEl) notesEl.textContent = task.isiTugas || task.title;
+    if (subEl) subEl.textContent = task.subtitle || 'Tugas Akademik Pengguna';
+    if (dueEl) dueEl.textContent = (task.tenggat_waktu || 'Belum diatur') + ' ✎';
+    if (remEl) remEl.textContent = (task.pengingat_display || 'Tidak diatur') + ' ✎';
+    if (statusEl) statusEl.textContent = task.isSelesai ? 'Selesai' : 'Aktif';
+    if (notesInput) notesInput.value = task.catatan || '';
     if (createdEl) createdEl.textContent = `Dibuat pada ${task.dibuat_pada || '-'}`;
+    if (addWrap) addWrap.style.display = 'none';
+
+    renderTaskSubsteps(task.substeps || []);
+}
+
+function updateQuickDraftBadge() {
+    const badge = document.getElementById('quickAddDraftMeta');
+    if (!badge) return;
+    const parts = [];
+    if (quickAddDraftDue) parts.push(`Tenggat: ${quickAddDraftDue}`);
+    if (quickAddDraftReminder) parts.push(`Ingat: ${quickAddDraftReminder}`);
+    if (parts.length > 0) {
+        badge.textContent = parts.join(' • ');
+        badge.style.display = 'inline';
+    } else {
+        badge.style.display = 'none';
+    }
 }
 
 async function handleQuickAddTask(event) {
@@ -53,7 +104,11 @@ async function handleQuickAddTask(event) {
         const res = await fetch('/api/todos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ isiTugas: title })
+            body: JSON.stringify({
+                isiTugas: title,
+                tenggat: quickAddDraftDue,
+                pengingat: quickAddDraftReminder
+            })
         });
         const payload = await res.json();
         if (!res.ok || !payload.success || !payload.data || !payload.data.task) {
@@ -63,6 +118,9 @@ async function handleQuickAddTask(event) {
 
         const newTask = payload.data.task;
         currentTasksData[newTask.id] = newTask;
+        quickAddDraftDue = '';
+        quickAddDraftReminder = '';
+        updateQuickDraftBadge();
 
         const emptyMsg = document.getElementById('emptyActiveTasksMsg');
         if (emptyMsg) emptyMsg.remove();
@@ -106,37 +164,131 @@ async function handleQuickAddTask(event) {
     }
 }
 
+async function persistActiveTaskPatch(taskId, patchObj, successToastMsg) {
+    try {
+        const res = await fetch(`/api/todos/${encodeURIComponent(taskId)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(patchObj)
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success || !payload.data || !payload.data.task) {
+            showToast(payload.message || 'Gagal memperbarui detail tugas.');
+            return null;
+        }
+        const updatedTask = payload.data.task;
+        currentTasksData[taskId] = updatedTask;
+
+        const cardEl = document.getElementById(`taskCard-${taskId}`);
+        if (cardEl) {
+            const titleEl = cardEl.querySelector('.task-item-title');
+            if (titleEl) titleEl.textContent = updatedTask.title;
+            const metaSpans = cardEl.querySelectorAll('.task-item-meta span');
+            if (metaSpans && metaSpans.length > 0) {
+                const dueSpan = cardEl.querySelector('.task-item-meta > span:not(.priority-danger-badge):not(.task-tag-badge)');
+                if (dueSpan) {
+                    dueSpan.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> ${escapeHtml(updatedTask.due_date)}`;
+                }
+            }
+        }
+        if (activeSelectedTaskId === taskId) {
+            selectTaskDetail(taskId);
+        }
+        if (successToastMsg) showToast(successToastMsg);
+        return updatedTask;
+    } catch (err) {
+        showToast('Gagal terhubung ke server saat menyimpan detail tugas.');
+        return null;
+    }
+}
+
+function openAddSubstepInput() {
+    const wrap = document.getElementById('substepAddInlineWrap');
+    const inp = document.getElementById('inputNewSubstep');
+    if (!wrap) return;
+    wrap.style.display = 'flex';
+    if (inp) {
+        inp.value = '';
+        setTimeout(() => inp.focus(), 30);
+    }
+}
+
+async function saveNewSubstep() {
+    if (!activeSelectedTaskId) return;
+    const task = currentTasksData[activeSelectedTaskId];
+    const inp = document.getElementById('inputNewSubstep');
+    const wrap = document.getElementById('substepAddInlineWrap');
+    const txt = inp ? inp.value.trim() : '';
+    if (!task || !txt) {
+        if (wrap) wrap.style.display = 'none';
+        return;
+    }
+    const nextSteps = [...(task.substeps || []), { id: 'step-' + Date.now(), text: txt, done: false }];
+    await persistActiveTaskPatch(activeSelectedTaskId, { substeps: nextSteps }, 'Langkah baru disimpan.');
+    if (inp) inp.value = '';
+    if (wrap) wrap.style.display = 'none';
+}
+
+async function toggleTaskSubstep(idx) {
+    if (!activeSelectedTaskId) return;
+    const task = currentTasksData[activeSelectedTaskId];
+    if (!task || !Array.isArray(task.substeps) || !task.substeps[idx]) return;
+    const nextSteps = task.substeps.map((s, i) => i === idx ? { ...s, done: !s.done } : s);
+    await persistActiveTaskPatch(activeSelectedTaskId, { substeps: nextSteps });
+}
+
+async function deleteTaskSubstep(event, idx) {
+    if (event) event.stopPropagation();
+    if (!activeSelectedTaskId) return;
+    const task = currentTasksData[activeSelectedTaskId];
+    if (!task || !Array.isArray(task.substeps)) return;
+    const nextSteps = task.substeps.filter((_, i) => i !== idx);
+    await persistActiveTaskPatch(activeSelectedTaskId, { substeps: nextSteps }, 'Langkah dihapus.');
+}
+
+async function editActiveTaskDueDate() {
+    if (!activeSelectedTaskId) return;
+    const task = currentTasksData[activeSelectedTaskId];
+    if (!task) return;
+    const nextDue = prompt(
+        'Masukkan Tenggat Waktu (misal: 2026-12-15 23:59 atau "Besok, 23:59 WIB", kosongkan untuk menghapus):',
+        task.tenggat || ''
+    );
+    if (nextDue === null) return;
+    await persistActiveTaskPatch(activeSelectedTaskId, { tenggat: nextDue.trim() }, 'Tenggat waktu diperbarui.');
+}
+
+async function editActiveTaskReminder() {
+    if (!activeSelectedTaskId) return;
+    const task = currentTasksData[activeSelectedTaskId];
+    if (!task) return;
+    const nextRem = prompt(
+        'Atur Pengingat "Ingatkan Saya" (misal: "Besok Pagi, 08:00 WIB" atau "1 Jam Sebelum Tenggat"):',
+        task.pengingat || 'Pagi, 08:00 WIB'
+    );
+    if (nextRem === null) return;
+    await persistActiveTaskPatch(activeSelectedTaskId, { pengingat: nextRem.trim() }, 'Pengingat tugas diperbarui.');
+}
+
+async function saveActiveTaskExtraNotes() {
+    if (!activeSelectedTaskId) return;
+    const task = currentTasksData[activeSelectedTaskId];
+    const notesInput = document.getElementById('detailExtraNotesInput');
+    if (!task || !notesInput) return;
+    const nextNotes = notesInput.value.trim();
+    if (nextNotes === (task.catatan || '').trim()) return;
+    await persistActiveTaskPatch(activeSelectedTaskId, { catatan: nextNotes }, 'Catatan tambahan disimpan.');
+}
+
 async function editTaskPrompt(event, taskId) {
     if (event) event.stopPropagation();
     const task = currentTasksData[taskId];
     if (!task) return;
 
-    const updated = prompt('Ubah isi tugas:', task.title);
+    const updated = prompt('Ubah judul tugas:', task.title);
     if (!updated || !updated.trim() || updated.trim() === task.title) return;
 
-    try {
-        const res = await fetch(`/api/todos/${encodeURIComponent(taskId)}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ isiTugas: updated.trim() })
-        });
-        const payload = await res.json();
-        if (!res.ok || !payload.success) {
-            showToast(payload.message || 'Gagal memperbarui tugas.');
-            return;
-        }
-        task.title = updated.trim();
-        task.isiTugas = updated.trim();
-        const cardEl = document.getElementById(`taskCard-${taskId}`);
-        if (cardEl) {
-            const titleEl = cardEl.querySelector('.task-item-title');
-            if (titleEl) titleEl.textContent = task.title;
-        }
-        if (activeSelectedTaskId === taskId) selectTaskDetail(taskId);
-        showToast(payload.message);
-    } catch (err) {
-        showToast('Gagal menyimpan perubahan tugas.');
-    }
+    await persistActiveTaskPatch(taskId, { isiTugas: updated.trim() }, 'Judul tugas berhasil diperbarui.');
 }
 
 function editActiveTaskTitle() {
@@ -310,20 +462,22 @@ function closeTaskDetailPanel() {
 }
 
 function openDatePromptForTask() {
-    const input = document.getElementById('inputQuickTask');
-    const dateStr = prompt('Tenggat waktu untuk tugas baru (contoh: 25 Des 23:59):', 'Besok, 23:59');
-    if (dateStr && input) {
-        input.value += ` (Tenggat: ${dateStr})`;
-        input.focus();
+    const dateStr = prompt('Tenggat waktu untuk tugas baru (contoh: 15 Des 2026, 23:59):', quickAddDraftDue || 'Besok, 23:59 WIB');
+    if (dateStr !== null) {
+        quickAddDraftDue = dateStr.trim();
+        updateQuickDraftBadge();
+        const input = document.getElementById('inputQuickTask');
+        if (input) input.focus();
     }
 }
 
 function openReminderPromptForTask() {
-    const input = document.getElementById('inputQuickTask');
-    const remStr = prompt('Atur waktu pengingat tugas (contoh: 08:00 WIB):', 'Pagi, 08:00 WIB');
-    if (remStr && input) {
-        input.value += ` [Ingat: ${remStr}]`;
-        input.focus();
+    const remStr = prompt('Atur waktu pengingat "Ingatkan Saya" (contoh: Pagi, 08:00 WIB):', quickAddDraftReminder || 'Pagi, 08:00 WIB');
+    if (remStr !== null) {
+        quickAddDraftReminder = remStr.trim();
+        updateQuickDraftBadge();
+        const input = document.getElementById('inputQuickTask');
+        if (input) input.focus();
     }
 }
 

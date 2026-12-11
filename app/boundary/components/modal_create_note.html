@@ -39,6 +39,23 @@
                 <span class="modal-input-error-msg" id="noteTitleError" style="display: none;">Judul catatan wajib diisi minimal 3 karakter.</span>
             </div>
 
+            <!-- 2b. Pilihan Kategori / Label Catatan -->
+            <div class="modal-form-group">
+                <label for="selectNoteCategory" class="modal-form-label">KATEGORI / LABEL KARTU</label>
+                <div class="modal-select-wrapper">
+                    <select id="selectNoteCategory" class="modal-select-folder" onchange="toggleCustomNoteCategory(this.value)">
+                        <option value="Catatan" selected>Catatan (Standar)</option>
+                        <option value="Tugas Besar">Tugas Besar</option>
+                        <option value="Rangkuman">Rangkuman Materi</option>
+                        <option value="Riset">Riset / Karya Ilmiah</option>
+                        <option value="Praktikum">Praktikum / Lab</option>
+                        <option value="__custom__">+ Ketik Kategori Sendiri...</option>
+                    </select>
+                    <span class="select-chevron-icon">▼</span>
+                </div>
+                <input type="text" id="inputNoteCategoryCustom" class="modal-input-text" style="display: none; margin-top: 0.45rem;" placeholder="Misal: Tugas Kelompok, Proyek Akhir, Resume...">
+            </div>
+
             <!-- 3. Pilihan Template (Opsional) -->
             <div class="modal-form-group">
                 <div class="template-header-row">

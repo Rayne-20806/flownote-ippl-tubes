@@ -1,334 +1,319 @@
-<div align="center">
+# FlowNote Web Application (v2.0)
 
-  <h1>📖 FlowNote Web Application (v2.0)</h1>
-  <p><b>Web-Based Smart Academic Note-Taking, Planner, & Point of Sale (PoS) Digital Store</b></p>
+Platform ruang kerja akademik terintegrasi berbasis web untuk pengelolaan catatan perkuliahan, perencanaan tugas, kolaborasi dokumen, dan layanan transaksi Digital Store (Point of Sale).
 
-  <p>
-    <a href="#-tentang-proyek">Tentang Proyek</a> •
-    <a href="#-arsitektur-sistem-bce">Arsitektur Sistem</a> •
-    <a href="#-fitur-utama--use-case">Fitur &amp; Use Case</a> •
-    <a href="#%EF%B8%8F-skema-basis-data-mysql">Basis Data</a> •
-    <a href="#-pengujian-imk-negative-testing">Pengujian IMK</a> •
-    <a href="#-desain-antarmuka--figma">Desain &amp; Dokumen</a> •
-    <a href="#-struktur-direktori">Struktur Direktori</a> •
-    <a href="#%EF%B8%8F-panduan-instalasi--menjalankan">Panduan Instalasi</a> •
-    <a href="#-tim-pengembang">Tim Pengembang</a>
-  </p>
-
-  <p>
-    <img src="https://img.shields.io/badge/Course-SE--IMPTEST%20(IPPL)-red?style=for-the-badge" alt="Course">
-    <img src="https://img.shields.io/badge/Class-S1IF--12--02-blue?style=for-the-badge" alt="Class">
-    <img src="https://img.shields.io/badge/Group-Group%205-green?style=for-the-badge" alt="Group">
-    <img src="https://img.shields.io/badge/Institution-Telkom%20University-crimson?style=for-the-badge" alt="Telkom University">
-  </p>
-
-  <p>
-    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-    <img src="https://img.shields.io/badge/Flask-2.3%2B-000000?style=flat-square&logo=flask&logoColor=white" alt="Flask">
-    <img src="https://img.shields.io/badge/MySQL-8.0%2B-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL">
-    <img src="https://img.shields.io/badge/Architecture-BCE%20Pattern-orange?style=flat-square" alt="BCE">
-    <img src="https://img.shields.io/badge/Security-Bcrypt%20Hashed-darkgreen?style=flat-square" alt="Security">
-  </p>
-
-</div>
-
-<hr />
-
-## 📌 Tentang Proyek
-
-**FlowNote v2.0** adalah platform *smart academic workspace* terintegrasi berbasis web yang dirancang khusus untuk memfasilitasi sivitas akademika (Mahasiswa dan Dosen) dalam mencatat materi riset/kuliah, mengelola jadwal tugas harian, serta berkolaborasi dalam jaringan akademik kampus.
-
-Aplikasi ini dikembangkan untuk memenuhi Tugas Besar mata kuliah **Implementasi dan Pengujian Perangkat Lunak (IPPL)** program studi S1 Informatika di Telkom University. Berlandaskan dokumen spesifikasi kebutuhan **SKPL-FN-V2.0 (Revisi 002)**, FlowNote v2.0 mengintegrasikan:
-1. **Core Workspace**: Manajemen Catatan berbasis Rich Text (*clean editorial*), Folder Notebook, Tagging bersarang, dan Lampiran Media.
-2. **Academic Planner**: Manajemen prioritas tugas harian (*To-Do List*) dan pelacakan agenda perkuliahan (*Kalender Akademik*).
-3. **Academic Collaboration**: Jejaring teman kampus terverifikasi SSO domain `.ac.id` serta pembagian catatan terproteksi (*Read-Only*).
-4. **Digital Store & Point of Sale (PoS)**: Katalog template penelitian/perkuliahan resmi, kalkulasi keranjang, validasi voucher beasiswa, simulasi transaksi pembayaran instan, dan penerbitan *E-Receipt* resmi berstandar hash SHA-256.
-5. **Administration Center**: Pemeliharaan basis data MySQL (*Backup & Recovery snapshot .sql*) serta pengelolaan inventaris katalog produk digital.
+| Atribut Proyek | Keterangan |
+| :--- | :--- |
+| Mata Kuliah | Implementasi dan Pengujian Perangkat Lunak (IPPL / SE-IMPTEST) |
+| Kelas / Kelompok | S1IF-12-02 / Kelompok 5 |
+| Program Studi | S1 Informatika, Fakultas Informatika, Telkom University |
+| Dokumen Acuan | `SKPL-FN-V2.0` (`docs/SKPL_Kelompok-5_PerancanganSoftware.docx (FINAL RESULT).pdf`) |
+| Pola Arsitektur | Full-Stack Dynamic Web — Boundary-Controller-Entity (BCE) |
+| Basis Data | MySQL 8.0+ / MariaDB (`InnoDB`, `utf8mb4`, 18 tabel relasional) |
 
 ---
 
-## 🏛️ Arsitektur Sistem (BCE)
+## Daftar Isi
 
-FlowNote v2.0 dirancang menggunakan pola perancangan **Boundary-Controller-Entity (BCE)** untuk memastikan pemisahan tanggung jawab (*Separation of Concerns*), kemudahan pemeliharaan (*Maintainability*), dan keterujian perangkat lunak (*Testability*).
+1. [Tentang Proyek](#tentang-proyek)
+2. [Arsitektur Sistem (BCE)](#arsitektur-sistem-bce)
+3. [Fitur Utama dan Use Case](#fitur-utama-dan-use-case)
+4. [Skema Basis Data MySQL](#skema-basis-data-mysql)
+5. [Validasi Defensif dan Pengujian](#validasi-defensif-dan-pengujian)
+6. [Desain Antarmuka dan Dokumen](#desain-antarmuka-dan-dokumen)
+7. [Struktur Direktori](#struktur-direktori)
+8. [Panduan Instalasi dan Deployment](#panduan-instalasi-dan-deployment)
+9. [Kredensial Pengujian Bawaan](#kredensial-pengujian-bawaan)
+10. [Tim Pengembang](#tim-pengembang)
 
-```
-               ┌────────────────────────────────────────────────────────┐
-               │                     AKTOR SISTEM                       │
-               │             (Mahasiswa / Dosen / Admin)                │
-               └──────────────────────────┬─────────────────────────────┘
-                                          │  HTTP Request / Form Submit
-                                          ▼
-   ┌────────────────────────────────────────────────────────────────────────────┐
-   │ 1. BOUNDARY LAYER (app/boundary/ & static/)                                │
-   │    - Jinja2 HTML Templates (base.html, notes, planner, store, admin, dll.) │
-   │    - UI Design System (static/css/: theme, layout, editor, store, dll.)    │
-   │    - Client-Side Logic & Guard (static/js/: store_pos, todo, editor, dll.) │
-   └──────────────────────────────────────┬─────────────────────────────────────┘
-                                          │  Routing / Payload Data
-                                          ▼
-   ┌────────────────────────────────────────────────────────────────────────────┐
-   │ 2. CONTROLLER LAYER (app/controllers/)                                     │
-   │    - Flask Blueprints & Session Guards (@require_login, @admin_required)   │
-   │    - Validasi Alur Bisnis, Autentikasi Bcrypt, & Orkes Transaksi PoS       │
-   │    - Controller: auth, catatan, notebook, todo, calendar, store, admin, dll│
-   └──────────────────────────────────────┬─────────────────────────────────────┘
-                                          │  Data Manipulation / Query
-                                          ▼
-   ┌────────────────────────────────────────────────────────────────────────────┐
-   │ 3. ENTITY LAYER (app/entities/ & database/)                                │
-   │    - OOP Domain Classes (Pengguna, Catatan, Notebook, TransaksiPOS, dll.)   │
-   │    - Database Connection Manager (database/connection.py - PyMySQL)        │
-   │    - 18 Tabel Relasional MySQL (database/migrations/ & database/seeds/)    │
-   └────────────────────────────────────────────────────────────────────────────┘
+---
+
+## Tentang Proyek
+
+**FlowNote v2.0** dikembangkan sebagai sistem manajemen aktivitas akademik menyeluruh bagi Mahasiswa, Dosen, dan Administrator. Aplikasi dibangun secara full-stack dinamis dengan pemisahan layer **Boundary-Controller-Entity (BCE)** dan terhubung langsung ke basis data MySQL.
+
+Lima modul fungsional utama yang terintegrasi di dalam sistem:
+
+1. **Core Workspace**: Pengelolaan folder Notebook, penyuntingan catatan Rich Text (`H1`–`H6`, Quote block, Code block, Checklist, lampiran media), kategori kartu kustom, pencarian cerdas, dan sistem Tag/Label tersinkronisasi.
+2. **Academic Planner**: Pengelolaan daftar tugas (`To-Do List`) lengkap dengan sub-langkah pengerjaan, tenggat waktu, pengingat, serta kalender jadwal akademik mode Bulan, Minggu, dan Hari.
+3. **Academic Collaboration**: Jejaring pertemanan sivitas kampus dan pembagian hak baca catatan secara terproteksi (*Read-Only*).
+4. **Digital Store dan Point of Sale (PoS)**: Etalase template akademik, keranjang belanja, validasi kode voucher promo, transaksi pembayaran atomik, unduh PDF *E-Receipt*, serta notifikasi email SMTP.
+5. **Administration Center**: Pemeliharaan basis data MySQL (*Backup `.sql`*, *Restore*, dan optimasi tabel) serta manajemen CRUD katalog produk digital.
+
+---
+
+## Arsitektur Sistem (BCE)
+
+FlowNote v2.0 memisahkan antarmuka, logika bisnis, dan persistensi data ke dalam tiga lapisan berikut:
+
+```text
++-----------------------------------------------------------------------------+
+|                                AKTOR SISTEM                                 |
+|                     Mahasiswa  |  Dosen  |  Administrator                   |
++--------------------------------------+--------------------------------------+
+                                       | HTTP / Fetch REST API (JSON)
+                                       v
++-----------------------------------------------------------------------------+
+| 1. BOUNDARY LAYER (Frontend: HTML Jinja2 + CSS + Vanilla JavaScript)        |
+|    - Templates  : app/boundary/ (auth, dashboard, notes, planner, store,    |
+|                   community, settings, admin, components)                   |
+|    - Stylesheet : static/css/ (theme.css Light/Dark, layout, editor, dll.)  |
+|    - Client JS  : static/js/ (auth, notebooks, editor, todo, calendar,      |
+|                   tags, store_pos, community_share, notifications, admin_*) |
++--------------------------------------+--------------------------------------+
+                                       | Blueprint Routing & Validasi
+                                       v
++-----------------------------------------------------------------------------+
+| 2. CONTROLLER LAYER (Backend: Python + Flask Blueprints & Utils)            |
+|    - App Init   : app/__init__.py (global context, Remember Me, idle guard) |
+|    - Controllers: app/controllers/ (14 modul blueprint & layanan bisnis)    |
+|    - Utilities  : app/utils/ (db_services, helpers, pdf_generator, security)|
++--------------------------------------+--------------------------------------+
+                                       | Query Terparameter & Mapping OOP
+                                       v
++-----------------------------------------------------------------------------+
+| 3. ENTITY LAYER (Persistence: Python OOP Domain + MySQL PyMySQL)            |
+|    - Domain OOP : app/entities/ (18 kelas entitas selaras tabel MySQL)      |
+|    - Connector  : database/connection.py (PyMySQL DictCursor)               |
+|    - Database   : database/migrations/ & database/seeds/ (18 tabel InnoDB)  |
++-----------------------------------------------------------------------------+
 ```
 
 ---
 
-## 🚀 Fitur Utama & Use Case (SKPL-FN-V2.0)
+## Fitur Utama dan Use Case
 
-Aplikasi mencakup **15 Use Cases (UC-01 s.d. UC-15)** yang dipetakan sebagai berikut:
+Seluruh **15 Use Cases (`UC-01` s.d. `UC-15`)** dari dokumen SKPL telah diimplementasikan pada controller dan boundary terkait:
 
-| Use Case ID | Nama Use Case | Aktor | Rincian Fungsionalitas |
-| :--- | :--- | :--- | :--- |
-| **UC-01** | Mengelola Notebook | Mahasiswa, Dosen | Pengelompokan catatan ke dalam folder/buku catatan tematik dengan badge prodi dan deskripsi. |
-| **UC-02** | Mengelola Catatan | Mahasiswa, Dosen | Pembuatan naskah catatan, pengeditan rich-text, pratinjau markdown, dan penghapusan catatan. |
-| **UC-03** | Konfigurasi Sistem | Mahasiswa, Dosen | Pengaturan tema visual (*Light/Dark Mode*), preferensi bahasa, dan fitur auto-save naskah. |
-| **UC-04** | Pencarian Catatan | Mahasiswa, Dosen | Pencarian cerdas teks catatan, filter notebook, dan pengurutan berkas. |
-| **UC-05** | Mengelola Tag & Label | Mahasiswa, Dosen | Pengelompokan catatan dengan label warna kustom, pencarian berbasis tag, dan filter kategori. |
-| **UC-06** | Mengelola To-Do List | Mahasiswa, Dosen | Manajemen daftar tugas akademik, sub-langkah pengerjaan, deadline, dan progress bar semester. |
-| **UC-07** | Mengelola Kalender Agenda | Mahasiswa, Dosen | Penjadwalan perkuliahan mingguan, tenggat tugas riset, dan rekapitulasi agenda bulanan. |
-| **UC-08** | Autentikasi Pengguna | Semua Aktor | Pendaftaran akun (Register), Login terenkripsi Bcrypt, Session Guard, dan Role-based Redirect. |
-| **UC-09** | Katalog Digital Store | Mahasiswa, Dosen | Penjelajahan etalase template akademik, detail produk, dan lisensi modul berbayar. |
-| **UC-10** | Keranjang Belanja (Cart) | Mahasiswa, Dosen | Penampung daftar template pilihan, modifikasi item keranjang, dan kalkulasi otomatis. |
-| **UC-11** | Transaksi PoS & E-Receipt | Mahasiswa, Dosen | Validasi checkout, voucher promo, simulasi multi-kanal bayar, dan unduh bukti *E-Receipt* PDF. |
-| **UC-12** | Komunitas & Teman | Mahasiswa, Dosen | Jaringan pertemanan sesama sivitas kampus terverifikasi SSO, permintaan teman, dan status online. |
-| **UC-13** | Berbagi Catatan | Mahasiswa, Dosen | Pembagian hak baca catatan (*Read-Only*) antar rekan mahasiswa atau dosen pembimbing. |
-| **UC-14** | Manajemen Database MySQL | Admin | Pembuatan arsip pencadangan instan `.sql` dan pemulihan skema basis data produksi MySQL. |
-| **UC-15** | Kelola Katalog Produk Store | Admin | Manajemen inventaris produk digital, penambahan template baru, pengunggahan berkas, dan filter status. |
-
----
-
-## 🗄️ Skema Basis Data (MySQL)
-
-Arsitektur data FlowNote v2.0 mengelola **18 tabel relasional** berbasis mesin penyimpanan `InnoDB`, pengodean karakter `utf8mb4`, dan aturan integritas referensial `ON DELETE CASCADE` serta `ON UPDATE CASCADE`:
-
-1. `Pengguna`: Master data identitas akun pengguna, email terindeks unik, hash password, dan tipe peran.
-2. `MahasiswaDosen`: Data profil akademik sivitas (program studi dan referensi notebook utama).
-3. `Admin`: Entitas hak akses administrator root, kode akses khusus, dan log terakhir login.
-4. `Konfigurasi`: Preferensi personalisasi pengguna (tema antarmuka, bahasa, flag auto-save).
-5. `Notebook`: Direktori folder buku catatan untuk mengelompokkan arsip tulisan.
-6. `Catatan`: Entitas dokumen naskah (judul, konten teks, status pin/arsip, slug URL).
-7. `EditorTeks`: Pengaturan status sesi dokumen pada antarmuka penulisan teks.
-8. `LampiranMedia`: Rekam berkas lampiran (gambar/dokumen pendukung catatan).
-9. `Tag`: Entitas kategori label atau taksonomi catatan.
-10. `TugasTodo`: Item daftar tugas akademik dilengkapi tenggat waktu, prioritas, dan status penyelesaian.
-11. `JadwalKalender`: Agenda kegiatan akademik berbasis tanggal dan waktu pelaksanaan.
-12. `ProdukDigital`: Katalog template akademik dan lisensi modul berbayar di Digital Store.
-13. `Keranjang`: Penampung item belanja sementara pengguna sebelum sesi checkout PoS.
-14. `TransaksiPoS`: Rekam jejak transaksi pembayaran digital, kanal bayar, dan status lunas.
-15. `Voucher`: Kode kupon promosi dan persentase potongan harga belanja.
-16. `Pertemanan`: Relasi jaringan sosial pertemanan antar pengguna berstatus verifikasi.
-17. `AksesCatatanDibagi`: Hak akses izin membaca catatan yang dibagikan ke pengguna lain.
-18. `LogBackup`: Catatan riwayat eksekusi pencadangan basis data yang dilakukan Administrator.
-
-> Berkas DDL: `database/migrations/01_create_tables.sql`  
-> Berkas DML (Seed Data): `database/seeds/01_seed_data.sql`
+| ID | Use Case | Aktor | Controller Utama | Rincian Implementasi |
+| :--- | :--- | :--- | :--- | :--- |
+| `UC-01` | Mengelola Notebook | Mahasiswa, Dosen | `notebook_controller.py` | CRUD folder notebook tematik, slug URL, penghitungan catatan aktual, serta pembersihan lampiran lokal saat notebook dihapus. |
+| `UC-02` | Mengelola Catatan | Mahasiswa, Dosen | `catatan_controller.py` | Rich-text editor (`H1`–`H6`, Bold, Italic, blok Kutipan, Code, Checklist), kategori kartu catatan kustom, lampiran media lokal, dan ekspor konten. |
+| `UC-03` | Konfigurasi Sistem | Mahasiswa, Dosen | `config_controller.py` | Pengaturan profil pengguna, anti-duplikasi email, preferensi Light/Dark Mode, bahasa, dan auto-save yang disimpan ke tabel `Konfigurasi`. |
+| `UC-04` | Pencarian Catatan | Mahasiswa, Dosen | `search_controller.py`, `catatan_controller.py` | Pencarian global catatan, filter berbasis label/notebook, serta pengurutan (`Terbaru`, `Terlama`, `A-Z`, `Z-A`). |
+| `UC-05` | Mengelola Tag & Label | Mahasiswa, Dosen | `tag_controller.py` | Manajemen taksonomi label catatan dengan warna kustom serta sinkronisasi tag aktif pada daftar catatan dan filter notebook. |
+| `UC-06` | Mengelola To-Do List | Mahasiswa, Dosen | `todo_controller.py` | Daftar tugas aktif/selesai, panel detail (*Langkah-Langkah*, *Tenggat Waktu*, *Ingatkan Saya*, *Catatan Tambahan*), dan ekspor JSON. |
+| `UC-07` | Mengelola Kalender Agenda | Mahasiswa, Dosen | `calendar_controller.py` | Penjadwalan agenda perkuliahan, tampilan grid Bulan/Minggu/Hari, ringkasan progres, serta rincian hitungan per kategori. |
+| `UC-08` | Autentikasi Pengguna | Semua Aktor | `auth_controller.py` | Registrasi, login via Email/Username/ID Akun terenkripsi Bcrypt, lupa kata sandi, opsi *Ingat sesi di perangkat ini* (`7 hari` vs idle timeout `30 menit`), dan RBAC redirect. |
+| `UC-09` | Katalog Digital Store | Mahasiswa, Dosen | `store_controller.py` | Etalase template berlisensi, deteksi produk yang sudah dimiliki user, modal detail produk, dan unduh template gratis/milik pribadi. |
+| `UC-10` | Keranjang Belanja | Mahasiswa, Dosen | `store_controller.py` | Penambahan item unik ke tabel `Keranjang`, pembaruan jumlah item/subtotal, dan sinkronisasi badge keranjang. |
+| `UC-11` | Transaksi PoS & E-Receipt | Mahasiswa, Dosen | `transaction_pos_controller.py` | Validasi voucher promo (`FLOWMAHASISWA10`), checkout atomik `TransaksiPoS`, modal sukses, halaman E-Receipt, unduh invoice PDF, dan kirim email SMTP. |
+| `UC-12` | Komunitas & Teman | Mahasiswa, Dosen | `friend_controller.py` | Pencarian sivitas akademik, pengiriman/persetujuan permintaan teman pada tabel `Pertemanan`, dan status notifikasi topbar. |
+| `UC-13` | Berbagi Catatan | Mahasiswa, Dosen | `share_notes_controller.py` | Pembagian akses baca catatan (*Read-Only*) antar pengguna terhubung melalui tabel `AksesCatatanDibagi`. |
+| `UC-14` | Manajemen Database MySQL | Administrator | `admin_maintenance_controller.py`, `admin_controller.py` | Statistik 18 tabel, pembuatan berkas snapshot `.sql` di `backups/`, unduh/hapus log backup, dan optimasi/restore tabel. |
+| `UC-15` | Kelola Katalog Produk Store | Administrator | `admin_controller.py` | Tambah, ubah, hapus produk `ProdukDigital`, unggah/bersihkan file template, filter status, dan unduh laporan JSON katalog store. |
 
 ---
 
-## 🛡️ Pengujian IMK (Negative Testing Form)
+## Skema Basis Data MySQL
 
-FlowNote v2.0 telah lolos verifikasi **21 skenario Negative Testing Form IMK** (*Interaksi Manusia dan Komputer*) yang dirancang secara defensif pada 3 formulir krusial:
+Basis data `flownote_db` menggunakan mesin penyimpanan `InnoDB` dengan pengodean `utf8mb4` pada **18 tabel relasional**:
 
-* **Skenario Formulir Autentikasi (`AUTH 01` – `AUTH 06`)**:
-  Pengujian kombinasi input kosong, format email non-institusi, panjang password tidak memenuhi standar (< 8 karakter), ketidakcocokan konfirmasi sandi, dan proteksi duplikasi email saat registrasi.
-* **Skenario Formulir Transaksi Checkout PoS (`POS 01` – `POS 07`)**:
-  Pengujian transaksi tanpa metode pembayaran, keranjang kosong, kode voucher kedaluwarsa/tidak valid, format voucher huruf kecil (otomatis dinormalisasi kapital), sesi transaksi kedaluwarsa (*timeout protection*), dan kegagalan simulasi gerbang pembayaran.
-* **Skenario Formulir Katalog Admin (`ADM 01` – `ADM 08`)**:
-  Pengujian input harga negatif, nominal harga nol, judul produk terlalu pendek (< 5 karakter), deskripsi kosong, kategori belum dipilih, format file tidak didukung (menolak `.exe`, `.mp4`, `.zip`), dan penanganan berkas unggahan berukuran melebihi batas (maks. 50 MB).
+1. `Pengguna` — Master data akun, kredensial hash Bcrypt, dan tipe peran (`Mahasiswa`, `Dosen`, `Admin`).
+2. `MahasiswaDosen` — Profil akademik pengguna (program studi dan notebook utama).
+3. `Admin` — Data hak akses administrator, kode akses khusus, dan waktu login terakhir.
+4. `Konfigurasi` — Preferensi tema antarmuka, bahasa, dan flag auto-save per pengguna.
+5. `Notebook` — Direktori folder pengelompokan catatan milik pengguna.
+6. `Catatan` — Dokumen naskah catatan, isi HTML/teks, status simpan, dan waktu perubahan (`tglDiubah`).
+7. `EditorTeks` — Konfigurasi tampilan jenis dan ukuran font pada editor catatan.
+8. `LampiranMedia` — Metadata berkas media pendukung yang terhubung ke catatan.
+9. `Tag` — Taksonomi label warna yang terhubung ke catatan dan digunakan pada filter notebook/tag.
+10. `TugasTodo` — Item daftar tugas pengguna beserta sub-langkah, tenggat, pengingat, catatan tambahan, dan status selesai.
+11. `JadwalKalender` — Jadwal agenda akademik per tanggal, jam, kategori, dan status pengingat.
+12. `ProdukDigital` — Master katalog template digital dan paket langganan di Digital Store.
+13. `Keranjang` — Daftar item belanja sementara milik pengguna sebelum checkout.
+14. `TransaksiPoS` — Catatan transaksi pembayaran, metode bayar, total biaya, dan status `Lunas`.
+15. `Voucher` — Daftar kode kupon promosi, persentase diskon, dan masa berlaku.
+16. `Pertemanan` — Relasi permintaan dan persetujuan pertemanan antar pengguna.
+17. `AksesCatatanDibagi` — Izin akses baca catatan yang dibagikan ke pengguna lain.
+18. `LogBackup` — Riwayat eksekusi pencadangan `.sql` oleh Administrator.
 
----
-
-## 🎨 Desain Antarmuka & Dokumen
-
-Desain antarmuka FlowNote v2.0 dirancang menggunakan filosofi **Editorial & Academic Minimalism** yang mengedepankan keterbacaan tinggi (*readability*), kenyamanan penulisan jangka panjang, dan konsistensi visual:
-
-* **Palet Warna Utama**:
-  * *Burgundy Rose* (`#7B3F4B`): Aksen primer institusional, tombol aksi utama, dan elemen aktif.
-  * *Warm Cream Background* (`#F7F3ED`): Latar belakang editorial yang lembut bagi mata pengguna.
-  * *Pure Card Canvas* (`#FFFCF8`): Latar belakang kartu modul dan panel navigasi.
-  * *Muted Border* (`#E8DFD8`): Batas kontur pembatas yang halus dan bersih.
-  * *Dark Mode Canvas* (`#1E1C24`): Ruang kerja gelap kontras tinggi untuk penulisan malam hari.
-* **Tipografi**:
-  * **Inter**: Font sans-serif modern untuk navigasi, tombol, tabel, dan form antarmuka.
-  * **Newsreader**: Font serif klasik editorial untuk judul dokumen, kartu invoice, dan naskah catatan.
-* **Direktori Dokumen Pendukung**:
-  * 📁 **`docs/figma/`**: Tangkapan layar desain antarmuka (*High-Fidelity Mockup*) dari Figma.
-  * 📁 **`docs/tugas/`**: Arsip berkas laporan tugas mingguan perkuliahan IPPL.
-  * 📄 **`docs/SKPL_Kelompok-5_PerancanganSoftware.docx (FINAL RESULT).pdf`**: Dokumen SKPL resmi acuan sistem.
+Skrip skema dan data awal berada pada:
+- DDL (`CREATE TABLE`): [`database/migrations/01_create_tables.sql`](database/migrations/01_create_tables.sql)
+- DML (`INSERT` data awal): [`database/seeds/01_seed_data.sql`](database/seeds/01_seed_data.sql)
 
 ---
 
-## 📁 Struktur Direktori
+## Validasi Defensif dan Pengujian
+
+Pengujian meliputi validasi formulir defensif IMK, integration suite `app.test_client()` terhadap MySQL live, serta pengujian live interactive browser E2E menggunakan akun Mahasiswa (`USR001`) dan Administrator (`ADM001`):
+
+* **Formulir Autentikasi (`auth_controller.py`, `static/js/auth.js`)**:
+  Validasi kolom wajib, format email valid, panjang password minimum 8 karakter, kecocokan konfirmasi kata sandi, dan penolakan duplikasi email/NIM secara *case-insensitive*.
+* **Formulir Checkout PoS (`transaction_pos_controller.py`, `static/js/store_pos.js`)**:
+  Validasi keranjang tidak kosong, pemilihan metode pembayaran, normalisasi kode voucher huruf kapital, penolakan voucher kedaluwarsa (`TELKOMHEMAT20`), dan pencegahan pembelian ganda produk yang sudah dimiliki.
+* **Formulir Katalog Store Admin (`admin_controller.py`, `static/js/admin_store.js`)**:
+  Validasi panjang nama produk minimum 3 karakter, deskripsi tidak kosong, harga nominal bulat non-negatif, pemeriksaan ekstensi berkas (`.pdf`, `.fnote`, `.notion`, `.markdown`, `.docx`, `.latex`), serta petunjuk ukuran berkas maksimal 50 MB pada antarmuka modal.
+* **Laporan Uji Bug Final**:
+  Hasil lengkap uji coba fungsional seluruh modul beserta daftar perbaikan bug terdokumentasi di [`docs/uji-coba-bug-final.md`](docs/uji-coba-bug-final.md).
+
+---
+
+## Desain Antarmuka dan Dokumen
+
+Sistem antarmuka mengusung gaya *Editorial & Academic Minimalism* dengan dukungan Light Mode dan Dark Mode:
+
+* **Palet Warna**: *Burgundy Rose* (`#7B3F4B`), *Warm Cream* (`#F7F3ED`), *Card Surface* (`#FFFCF8`), *Muted Border* (`#E8DFD8`), serta tema gelap (`#151314` / `#1F1B1D`).
+* **Tipografi**: *Inter* untuk komponen navigasi/tabel/formulir dan *Newsreader* untuk judul serta tampilan editorial catatan/invoice.
+* **Dokumen Referensi**:
+  - [`docs/SKPL_Kelompok-5_PerancanganSoftware.docx (FINAL RESULT).pdf`](docs/SKPL_Kelompok-5_PerancanganSoftware.docx%20%28FINAL%20RESULT%29.pdf)
+  - [`docs/uji-coba-bug-final.md`](docs/uji-coba-bug-final.md)
+  - `docs/figma/` dan `docs/tugas/`
+
+---
+
+## Struktur Direktori
 
 ```text
 flownote-ippl-tubes/
 ├── app/
-│   ├── boundary/          # Template Jinja2 antarmuka web (UI)
-│   ├── controllers/       # Logika bisnis & routing (Flask Blueprints)
-│   ├── entities/          # Representasi objek domain basis data (OOP)
-│   └── utils/             # Helper fungsi & utilitas keamanan Bcrypt
-├── config/                # Konfigurasi aplikasi & database
+│   ├── __init__.py                         # Factory aplikasi Flask, guard sesi, & context processor
+│   ├── boundary/                           # Lapisan Boundary (Template HTML Jinja2)
+│   │   ├── admin/                          # Panel manajemen DB & katalog store admin
+│   │   ├── auth/                           # Login, registrasi, dan lupa kata sandi
+│   │   ├── community/                      # Halaman komunitas & catatan dibagikan
+│   │   ├── components/                     # Navbar, sidebar, modal, dan popover notifikasi
+│   │   ├── dashboard/                      # Beranda ringkasan workspace
+│   │   ├── notes/                          # Daftar notebook, semua catatan, editor, & tag
+│   │   ├── planner/                        # To-Do List dan Kalender agenda
+│   │   ├── settings/                       # Halaman pengaturan profil & preferensi tema
+│   │   ├── store/                          # Katalog store, keranjang, checkout, & E-Receipt
+│   │   └── base.html                       # Layout induk aplikasi
+│   ├── controllers/                        # Lapisan Controller (14 Flask Blueprints & layanan bisnis)
+│   ├── entities/                           # Lapisan Entity (18 kelas OOP pemetaan tabel MySQL)
+│   └── utils/                              # Helper respons API, PDF E-Receipt, DB service, & security
+├── backups/                                # Lokasi penyimpanan berkas backup .sql dari Admin
+├── config/
+│   └── settings.py                         # Konfigurasi aplikasi, cookie sesi, dan koneksi DB
 ├── database/
-│   ├── migrations/        # Skrip DDL pembuatan 18 tabel relasional MySQL
-│   ├── seeds/             # Skrip DML data awal seeder
-│   └── connection.py      # Pengelola koneksi PyMySQL (DictCursor)
+│   ├── migrations/
+│   │   └── 01_create_tables.sql            # Skrip DDL 18 tabel relasional MySQL
+│   ├── seeds/
+│   │   └── 01_seed_data.sql                # Data awal pengujian untuk 18 tabel
+│   └── connection.py                       # Pengelola koneksi PyMySQL (DictCursor)
 ├── docs/
-│   ├── figma/             # Tangkapan layar mockup desain UI Figma
-│   ├── tugas/             # Arsip berkas laporan tugas pekanan
-│   └── SKPL_...pdf        # Dokumen SKPL resmi kelompok
+│   ├── figma/                              # Aset mockup antarmuka Figma
+│   ├── tugas/                              # Arsip tugas pekanan mata kuliah IPPL
+│   ├── SKPL_Kelompok-5_PerancanganSoftware.docx (FINAL RESULT).pdf
+│   └── uji-coba-bug-final.md               # Laporan pengujian browser, integrasi, & perbaikan bug
 ├── static/
-│   ├── css/               # Lembar gaya tampilan (Design System)
-│   └── js/                # Logika interaktivitas client-side (Vanilla JS)
-├── .env.example           # Template variabel lingkungan sensitif
-├── .gitignore             # Konfigurasi pengabaian berkas Git
-├── README.md              # Dokumentasi utama proyek
-├── requirements.txt       # Daftar dependensi pustaka Python
-└── run.py                 # Entry point server Flask utama
+│   ├── css/                                # Lembar gaya desain antarmuka & Dark Mode
+│   ├── images/                             # Ilustrasi autentikasi dan ikon aplikasi
+│   ├── js/                                 # Interaktivitas client-side & pemanggilan REST API
+│   └── uploads/                            # Penyimpanan berkas lampiran media & template dinamis
+├── .env.example                            # Template variabel lingkungan lokal/produksi
+├── .gitignore                              # Aturan pengabaian berkas Git
+├── README.md                               # Dokumentasi utama proyek
+├── requirements.txt                        # Daftar dependensi Python (Flask, PyMySQL, Bcrypt, dll.)
+└── run.py                                  # Entry point menjalankan server Flask
 ```
 
 ---
 
-## 🛠️ Panduan Instalasi & Menjalankan
+## Panduan Instalasi dan Deployment
 
-### 1. Kloning Repositori & Persiapan Lingkungan
+### 1. Prasyarat Lingkungan
+
+* Python 3.10 atau lebih baru
+* MySQL 8.0+ atau MariaDB (misalnya via XAMPP, Laragon, atau MySQL Server)
+* Dependensi Python pada `requirements.txt`: `Flask>=3.0.0`, `Werkzeug>=3.0.0`, `PyMySQL>=1.1.0`, `cryptography>=42.0.0`, `python-dotenv>=1.0.0`, dan `bcrypt>=4.1.0`
+
+### 2. Instalasi Lokal
+
 ```powershell
-# Kloning repositori proyek
 git clone https://github.com/Rayne-20806/flownote-ippl-tubes.git
 cd flownote-ippl-tubes
 
-# Buat virtual environment Python
 python -m venv .venv
-
-# Pasang dependensi (Windows PowerShell — aman tanpa terkendala ExecutionPolicy)
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
-> *Catatan Linux / macOS*: Aktifkan venv via `source .venv/bin/activate`, lalu jalankan `pip install -r requirements.txt`.
 
-### 2. Konfigurasi Lingkungan (`.env`)
-Salin berkas template `.env.example` menjadi `.env` di direktori *root*:
+Untuk Linux/macOS, aktifkan virtual environment lewat `source .venv/bin/activate`, lalu jalankan `pip install -r requirements.txt`.
+
+### 3. Konfigurasi `.env`
+
+Salin template `.env.example` menjadi `.env`:
+
 ```powershell
-# Windows (PowerShell):
 Copy-Item .env.example .env
 ```
-```bash
-# Git Bash / Linux / macOS:
-cp .env.example .env
-```
-Sesuaikan kredensial koneksi basis data MySQL lokal Anda pada `.env`:
+
+Sesuaikan konfigurasi server, basis data MySQL, dan SMTP pada `.env`:
+
 ```ini
 FLASK_APP=run.py
 FLASK_ENV=development
 FLASK_DEBUG=1
-SECRET_KEY=flownote_secret_academic_key_2026
+SECRET_KEY=ganti_dengan_secret_key_acak_yang_kuat
 
-DB_HOST=127.0.0.1
+DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
-DB_PASSWORD=        # Kosongkan jika memakai XAMPP / Laragon bawaan tanpa password
+DB_PASSWORD=
 DB_NAME=flownote_db
+
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply.flownote@gmail.com
+SMTP_PASSWORD=your_app_password
 ```
 
-### 3. Setup Basis Data MySQL
-Pastikan layanan MySQL aktif (XAMPP / Laragon / MySQL Server), lalu pilih salah satu cara berikut:
+### 4. Setup Basis Data MySQL
 
-* **Opsi A — Melalui GUI (phpMyAdmin / MySQL Workbench — Paling Praktis)**:
-  1. Buat database baru bernama `flownote_db`.
-  2. Buka tab **Import**, pilih dan jalankan **`database/migrations/01_create_tables.sql`**.
-  3. Ulangi **Import** untuk **`database/seeds/01_seed_data.sql`**.
+Buat database `flownote_db`, lalu impor DDL dan seed data melalui phpMyAdmin/MySQL Workbench atau terminal:
 
-* **Opsi B — Melalui Terminal**:
 ```powershell
-# Windows (PowerShell — menggunakan pipe | karena PowerShell tidak mendukung <)
+# Windows PowerShell
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS flownote_db;"
 Get-Content database/migrations/01_create_tables.sql | mysql -u root -p flownote_db
 Get-Content database/seeds/01_seed_data.sql | mysql -u root -p flownote_db
 ```
+
 ```bash
-# Git Bash / CMD / Linux / macOS:
+# Git Bash / Linux / macOS
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS flownote_db;"
 mysql -u root -p flownote_db < database/migrations/01_create_tables.sql
 mysql -u root -p flownote_db < database/seeds/01_seed_data.sql
 ```
 
-### 4. Menjalankan Aplikasi Web
-Eksekusi server lokal aplikasi menggunakan interpreter Python di dalam `.venv`:
+### 5. Menjalankan Server Lokal
+
 ```powershell
-# Windows (PowerShell)
 .\.venv\Scripts\python.exe run.py
 ```
-```bash
-# Linux / macOS (atau jika .venv sudah aktif)
-python run.py
-```
-Akses aplikasi melalui peramban web pada alamat:  
-👉 **http://127.0.0.1:5000**
+
+Aplikasi dapat diakses di browser pada `http://127.0.0.1:5000`.
+
+### 6. Catatan Hosting Produksi (Non-Statis)
+
+Karena menggunakan backend Python Flask, session server-side, dan database relasional MySQL, aplikasi ini memerlukan platform hosting dinamis yang mendukung WSGI/Python + MySQL persisten (misalnya **PythonAnywhere**, **Railway + MySQL**, atau **VPS**), bukan hosting statis murni. Sebelum deploy produksi:
+1. Atur `FLASK_DEBUG=0` dan gunakan `SECRET_KEY` acak yang aman.
+2. Konfigurasikan variabel `DB_*` menuju instance MySQL produksi dan impor kedua berkas SQL pada `database/`.
+3. Isi kredensial `SMTP_SERVER`, `SMTP_PORT`, `SMTP_USERNAME`, dan App Password pada `SMTP_PASSWORD` agar fitur pengiriman email *E-Receipt* (`FR-020`) berjalan aktif secara langsung.
 
 ---
 
-### 🔑 Kredensial Uji Coba Bawaan
+## Kredensial Pengujian Bawaan
 
-| Peran Akun | Alamat Email | Kata Sandi | Halaman Default |
-| :--- | :--- | :--- | :--- |
-| **Mahasiswa** | `ryan@telkomuniversity.ac.id` | `password123` | `/dashboard` (Beranda Ruang Kerja) |
-| **Dosen** | `hafidh@telkomuniversity.ac.id` | `password123` | `/dashboard` (Beranda Ruang Kerja) |
-| **Administrator** | `admin@flownote.ac.id` | `password123` | `/admin/database` (Panel Pemeliharaan) |
+Autentikasi mendukung login menggunakan **Email**, **Username** (bagian sebelum `@` pada email), maupun **ID Pengguna**:
+
+| Peran Akun | ID Pengguna | Email Login | Username Alternatif | Kata Sandi | Rute Awal |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Mahasiswa | `USR001` | `ryan@telkomuniversity.ac.id` | `ryan` | `password123` | `/dashboard` |
+| Mahasiswa | `USR002` | `rizky@telkomuniversity.ac.id` | `rizky` | `password123` | `/dashboard` |
+| Dosen | `USR005` | `hafidh@telkomuniversity.ac.id` | `hafidh` | `password123` | `/dashboard` |
+| Administrator | `ADM001` | `admin@flownote.ac.id` | `admin` | `password123` | `/admin/database` |
 
 ---
 
-## 👥 Tim Pengembang
+## Tim Pengembang
 
-Proyek ini dikembangkan oleh **Kelompok 5 — Kelas S1IF-12-02**, Program Studi S1 Informatika, Fakultas Informatika, Telkom University:
+Dikembangkan oleh **Kelompok 5 — Kelas S1IF-12-02**, Program Studi S1 Informatika, Fakultas Informatika, Telkom University:
 
-<table>
-  <thead>
-    <tr>
-      <th width="10%" align="center">NO</th>
-      <th width="55%">NAMA ANGGOTA</th>
-      <th width="35%" align="center">NIM</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">1</td>
-      <td>Ryan Muhamad Saputra</td>
-      <td align="center">103112400109</td>
-    </tr>
-    <tr>
-      <td align="center">2</td>
-      <td>Rizky Al Kahfi</td>
-      <td align="center">103112400104</td>
-    </tr>
-    <tr>
-      <td align="center">3</td>
-      <td>Dwi Rahayu Putra</td>
-      <td align="center">103112400094</td>
-    </tr>
-    <tr>
-      <td align="center">4</td>
-      <td>Rafael Aditya Nugroho</td>
-      <td align="center">103112400110</td>
-    </tr>
-    <tr>
-      <td align="center">5</td>
-      <td>Hafidh Nuruddin Akbar</td>
-      <td align="center">103112400117</td>
-    </tr>
-  </tbody>
-</table>
-
-<hr />
-
-<div align="center">
-  <sub>© 2026 FlowNote Development Team — Telkom University. All rights reserved.</sub>
-</div>
+| No | Nama Anggota | NIM |
+| :---: | :--- | :---: |
+| 1 | Ryan Muhamad Saputra | `103112400109` |
+| 2 | Rizky Al Kahfi | `103112400104` |
+| 3 | Dwi Rahayu Putra | `103112400094` |
+| 4 | Rafael Aditya Nugroho | `103112400110` |
+| 5 | Hafidh Nuruddin Akbar | `103112400117` |

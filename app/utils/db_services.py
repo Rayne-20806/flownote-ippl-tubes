@@ -6,6 +6,7 @@
 
 import json
 import re
+from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any, List, Set, Optional
 from flask import has_request_context, session
@@ -85,6 +86,137 @@ def parse_product_list(raw_val: Any) -> List[str]:
     except (ValueError, TypeError):
         pass
     return [x.strip() for x in str(raw_val).split(",") if x.strip()]
+
+
+def extract_upload_paths_from_html(html_text: str) -> List[str]:
+    """Mengambil path lokal `/static/uploads/...` yang tertanam di HTML catatan."""
+    if not html_text:
+        return []
+    return re.findall(r"/static/uploads/[^\s\"'<>]+", str(html_text))
+
+
+def delete_local_upload_files(paths: List[str], root_dir: Optional[str] = None) -> int:
+    """
+    Menghapus berkas fisik lampiran lokal yang berada secara aman di bawah `static/uploads/`
+    beserta subdirektori user jika sudah kosong.
+    """
+    if not paths:
+        return 0
+    base_root = Path(root_dir) if root_dir else Path(__file__).resolve().parents[2]
+    uploads_dir = (base_root / "static" / "uploads").resolve()
+    if not uploads_dir.exists():
+        return 0
+
+    removed = 0
+    seen = set()
+    for raw_path in paths:
+        rel = str(raw_path or "").strip()
+        if not rel.startswith("/static/uploads/") or rel in seen:
+            continue
+        seen.add(rel)
+        sub_rel = rel[len("/static/uploads/"):].lstrip("/\\")
+        if not sub_rel:
+            continue
+        candidate = (uploads_dir / sub_rel).resolve()
+        try:
+            candidate.relative_to(uploads_dir)
+        except ValueError:
+            continue
+
+        if candidate.is_file():
+            try:
+                candidate.unlink()
+                removed += 1
+                parent = candidate.parent
+                if parent != uploads_dir and parent.exists() and not any(parent.iterdir()):
+                    parent.rmdir()
+            except OSError as exc:
+                print(f"[delete_local_upload_files] Gagal hapus {candidate}: {exc}")
+    return removed
+
+
+def parse_todo_payload(raw_val: Any) -> Dict[str, Any]:
+    """
+    Mem-parsing isiTugas (plain text lama atau JSON terstruktur dengan substeps,
+    tenggat waktu, pengingat, dan catatan tambahan) menjadi dictionary seragam.
+    """
+    raw = str(raw_val or "").strip()
+    if raw.startswith("{"):
+        try:
+            obj = json.loads(raw)
+            if isinstance(obj, dict) and "t" in obj:
+                substeps = []
+                for idx, s in enumerate(obj.get("s") or []):
+                    if isinstance(s, dict):
+                        txt = str(s.get("text") or s.get("title") or "").strip()
+                        if txt:
+                            substeps.append({
+                                "id": str(s.get("id") or f"step-{idx}"),
+                                "text": txt,
+                                "done": bool(s.get("done")),
+                            })
+                    elif isinstance(s, str) and s.strip():
+                        substeps.append({"id": f"step-{idx}", "text": s.strip(), "done": False})
+                return {
+                    "title": str(obj.get("t") or "").strip(),
+                    "tenggat": str(obj.get("d") or "").strip(),
+                    "pengingat": str(obj.get("r") or "").strip(),
+                    "catatan": str(obj.get("n") or "").strip(),
+                    "substeps": substeps,
+                }
+        except (ValueError, TypeError):
+            pass
+
+    title = raw
+    tenggat = ""
+    pengingat = ""
+    m_rem = re.search(r"\[Ingat:\s*([^\]]+)\]", title)
+    if m_rem:
+        pengingat = m_rem.group(1).strip()
+        title = (title[:m_rem.start()] + title[m_rem.end():]).strip()
+    m_due = re.search(r"\(Tenggat:\s*([^)]+)\)", title)
+    if m_due:
+        tenggat = m_due.group(1).strip()
+        title = (title[:m_due.start()] + title[m_due.end():]).strip()
+
+    return {
+        "title": title or raw,
+        "tenggat": tenggat,
+        "pengingat": pengingat,
+        "catatan": "",
+        "substeps": [],
+    }
+
+
+def encode_todo_payload(
+    title: str,
+    tenggat: str = "",
+    pengingat: str = "",
+    catatan: str = "",
+    substeps: Optional[List[Dict[str, Any]]] = None,
+) -> str:
+    """Mengemas isi tugas + metadata opsional ke format simpan TugasToDo."""
+    t_clean = str(title or "").strip()[:240]
+    d_clean = str(tenggat or "").strip()[:80]
+    r_clean = str(pengingat or "").strip()[:80]
+    n_clean = str(catatan or "").strip()[:1000]
+    clean_steps = []
+    for idx, s in enumerate(substeps or []):
+        if isinstance(s, dict):
+            txt = str(s.get("text") or "").strip()[:180]
+            if txt:
+                clean_steps.append({
+                    "id": str(s.get("id") or f"step-{idx}"),
+                    "text": txt,
+                    "done": bool(s.get("done")),
+                })
+    if not d_clean and not r_clean and not n_clean and not clean_steps:
+        return t_clean
+    return json.dumps(
+        {"t": t_clean, "d": d_clean, "r": r_clean, "n": n_clean, "s": clean_steps},
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
 
 
 def ensure_default_config(conn, id_pengguna: str) -> Dict[str, Any]:

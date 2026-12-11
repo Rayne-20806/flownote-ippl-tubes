@@ -22,6 +22,8 @@ from app.utils.db_services import (
     strip_html,
     get_user_owned_product_ids,
     compute_initials,
+    extract_upload_paths_from_html,
+    delete_local_upload_files,
 )
 from app.utils.pdf_generator import generate_note_pdf
 from app.entities.catatan import Catatan
@@ -61,6 +63,7 @@ class CatatanController:
         judul: str,
         isi: str = "",
         templateId: str = "blank",
+        kategori: str = "",
     ) -> Tuple[Optional[Dict[str, Any]], str]:
         """Membuat catatan baru secara atomik dengan verifikasi kepemilikan notebook & lisensi template."""
         judul_clean = str(judul or "").strip()
@@ -138,6 +141,12 @@ class CatatanController:
                         "INSERT INTO EditorTeks (idEditor, idCatatan, jenisFont, ukuranFont) VALUES (%s, %s, 'Inter', 14);",
                         (editor_id, note_id),
                     )
+                    kat_clean = str(kategori or "").strip().lstrip("#")[:40]
+                    if kat_clean and kat_clean.lower() not in ("catatan", "umum", "default", "standar"):
+                        cursor.execute(
+                            "INSERT INTO Tag (idTag, idCatatan, namaTag, warnaLabel) VALUES (%s, %s, %s, '#7B3F4B');",
+                            (generate_id("TAG", 8), note_id, f"#{kat_clean}"),
+                        )
                     cursor.execute(
                         "UPDATE Notebook SET jumlahCatatan = (SELECT COUNT(*) FROM Catatan WHERE idNotebook = %s) WHERE idNotebook = %s;",
                         (resolved_nb_id, resolved_nb_id),
@@ -221,12 +230,13 @@ class CatatanController:
                 conn.close()
 
     def hapusCatatan(self, idCatatan: str, idPengguna: str) -> Tuple[bool, str, int]:
-        """Menghapus catatan milik pengguna dan menyinkronkan jumlahCatatan notebook."""
+        """Menghapus catatan milik pengguna, menyinkronkan jumlahCatatan, & menghapus file upload fisik."""
+        media_paths: List[str] = []
         try:
             with db_transaction() as conn:
                 with conn.cursor() as cursor:
                     cursor.execute(
-                        "SELECT idPengguna, idNotebook FROM Catatan WHERE idCatatan = %s LIMIT 1;",
+                        "SELECT idPengguna, idNotebook, isiKonten FROM Catatan WHERE idCatatan = %s LIMIT 1;",
                         (idCatatan,),
                     )
                     row = cursor.fetchone()
@@ -235,13 +245,21 @@ class CatatanController:
                     if row["idPengguna"] != idPengguna:
                         return False, "Akses ditolak: Anda hanya dapat menghapus catatan milik sendiri.", 403
 
+                    cursor.execute(
+                        "SELECT PathLokasi FROM LampiranMedia WHERE idCatatan = %s;",
+                        (idCatatan,),
+                    )
+                    media_paths = [r["PathLokasi"] for r in cursor.fetchall() if r.get("PathLokasi")]
+                    media_paths.extend(extract_upload_paths_from_html(row.get("isiKonten") or ""))
+
                     nb_id = row["idNotebook"]
                     cursor.execute("DELETE FROM Catatan WHERE idCatatan = %s AND idPengguna = %s;", (idCatatan, idPengguna))
                     cursor.execute(
                         "UPDATE Notebook SET jumlahCatatan = (SELECT COUNT(*) FROM Catatan WHERE idNotebook = %s) WHERE idNotebook = %s;",
                         (nb_id, nb_id),
                     )
-            return True, "Catatan berhasil dihapus dari database.", 200
+            delete_local_upload_files(media_paths)
+            return True, "Catatan beserta berkas lampirannya berhasil dihapus permanen.", 200
         except Exception as exc:
             print(f"[CatatanController.hapusCatatan] Error: {exc}")
             return False, "Gagal menghapus catatan.", 500
@@ -348,6 +366,8 @@ class CatatanController:
             chars = len(plain)
             read_mins = max(1, (words + 179) // 180)
             tag_strings = [t["namaTag"] if t["namaTag"].startswith("#") else f"#{t['namaTag']}" for t in tags]
+            non_sys_tags = [t for t in tag_strings if t.lstrip("#").lower() not in ("bookmark", "pinned")]
+            kategori_raw = non_sys_tags[0].lstrip("#") if non_sys_tags else "Catatan"
 
             return {
                 "id": row["idCatatan"],
@@ -357,7 +377,8 @@ class CatatanController:
                 "folder_name": row.get("NamaNotebook") or "Workspace",
                 "folder_slug": slugify_text(row.get("NamaNotebook") or "workspace"),
                 "sub_section": "Catatan Dibagikan (Read-Only)" if is_read_only else (row.get("NamaNotebook") or "Catatan"),
-                "kategori": tag_strings[0].lstrip("#").upper() if tag_strings else "DOKUMEN AKADEMIK",
+                "kategori": kategori_raw.upper(),
+                "kategori_raw": kategori_raw,
                 "judul": row["judulCatatan"],
                 "judulCatatan": row["judulCatatan"],
                 "isiKonten": row.get("isiKonten") or "",
@@ -369,7 +390,7 @@ class CatatanController:
                 "author_initials": compute_initials(row.get("author_name") or "FN"),
                 "terakhir_diedit": format_tanggal_id(row.get("tglDiubah"), with_time=True),
                 "estimasi_baca": f"{read_mins} min baca",
-                "status_versi": "Mode Baca (Shared)" if is_read_only else "Sinkron MySQL",
+                "status_versi": "Mode Baca (Shared)" if is_read_only else "Tersinkronisasi",
                 "status_simpan": row.get("statusSimpan") or "Tersimpan",
                 "total_kata": words,
                 "total_karakter": chars,
@@ -427,7 +448,7 @@ class CatatanController:
                 rows = cursor.fetchall()
 
                 for row in rows:
-                    cursor.execute("SELECT namaTag FROM Tag WHERE idCatatan = %s;", (row["idCatatan"],))
+                    cursor.execute("SELECT namaTag FROM Tag WHERE idCatatan = %s ORDER BY idTag ASC;", (row["idCatatan"],))
                     tag_list = [r["namaTag"] if r["namaTag"].startswith("#") else f"#{r['namaTag']}" for r in cursor.fetchall()]
                     for tg in tag_list:
                         all_tags_set.add(tg)
@@ -456,6 +477,8 @@ class CatatanController:
                     words = len(plain.split()) if plain else 0
                     is_pinned = any(t.lstrip("#").lower() == "pinned" for t in tag_list)
                     is_starred = any(t.lstrip("#").lower() == "bookmark" for t in tag_list)
+                    updated_dt = row.get("tglDiubah") or row.get("tglDibuat")
+                    updated_ts = updated_dt.strftime("%Y-%m-%dT%H:%M:%S") if updated_dt else ""
                     notes.append({
                         "id": row["idCatatan"],
                         "idCatatan": row["idCatatan"],
@@ -467,7 +490,9 @@ class CatatanController:
                         "judul": row["judulCatatan"],
                         "cuplikan": (plain[:150] + "...") if len(plain) > 150 else (plain or "Belum ada konten."),
                         "tags": tag_list,
-                        "waktu": format_relative_id(row.get("tglDiubah")),
+                        "tags_filter": ",".join(t.lower() for t in tag_list),
+                        "updated_ts": updated_ts,
+                        "waktu": format_relative_id(updated_dt),
                         "kata": f"{words} kata",
                         "char_count": len(plain),
                     })
@@ -567,6 +592,68 @@ class CatatanController:
         except Exception as exc:
             print(f"[CatatanController.toggleBookmark] Error: {exc}")
             return False, False, "Gagal memperbarui bookmark."
+        finally:
+            if conn:
+                conn.close()
+
+    def ubahKategoriCatatan(
+        self, idCatatan: str, idPengguna: str, kategoriBaru: str
+    ) -> Tuple[bool, str, Dict[str, Any]]:
+        """Memperbarui label kategori utama catatan pada tabel Tag MySQL."""
+        kat_clean = str(kategoriBaru or "").strip().lstrip("#")[:40]
+        conn = None
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT idPengguna FROM Catatan WHERE idCatatan = %s LIMIT 1;",
+                    (idCatatan,),
+                )
+                note_row = cursor.fetchone()
+                if not note_row:
+                    return False, "Catatan tidak ditemukan.", {}
+                if note_row["idPengguna"] != idPengguna:
+                    return False, "Anda tidak memiliki izin mengubah kategori catatan ini.", {}
+
+                cursor.execute(
+                    """
+                    SELECT idTag, namaTag FROM Tag
+                    WHERE idCatatan = %s
+                      AND LOWER(REPLACE(namaTag, '#', '')) NOT IN ('bookmark', 'pinned')
+                    ORDER BY idTag ASC
+                    LIMIT 1;
+                    """,
+                    (idCatatan,),
+                )
+                primary_tag = cursor.fetchone()
+
+                if not kat_clean or kat_clean.lower() in ("catatan", "umum", "default", "standar"):
+                    if primary_tag:
+                        cursor.execute("DELETE FROM Tag WHERE idTag = %s;", (primary_tag["idTag"],))
+                    final_raw = "Catatan"
+                else:
+                    formatted_tag = f"#{kat_clean}"
+                    if primary_tag:
+                        cursor.execute(
+                            "UPDATE Tag SET namaTag = %s WHERE idTag = %s;",
+                            (formatted_tag, primary_tag["idTag"]),
+                        )
+                    else:
+                        cursor.execute(
+                            "INSERT INTO Tag (idTag, idCatatan, namaTag, warnaLabel) VALUES (%s, %s, %s, '#7B3F4B');",
+                            (generate_id("TAG", 8), idCatatan, formatted_tag),
+                        )
+                    final_raw = kat_clean
+
+                cursor.execute("UPDATE Catatan SET tglDiubah = NOW() WHERE idCatatan = %s;", (idCatatan,))
+            return True, f"Kategori catatan diperbarui menjadi '{final_raw}'.", {
+                "kategori": final_raw.upper(),
+                "kategori_raw": final_raw,
+                "kategori_key": final_raw.lower(),
+            }
+        except Exception as exc:
+            print(f"[CatatanController.ubahKategoriCatatan] Error: {exc}")
+            return False, "Gagal memperbarui kategori catatan.", {}
         finally:
             if conn:
                 conn.close()
@@ -672,8 +759,9 @@ def api_create_note():
     judul = payload.get("judulCatatan") or payload.get("judul") or ""
     isi = payload.get("isiKonten") or payload.get("isi") or ""
     template_id = payload.get("templateId") or "blank"
+    kategori = payload.get("kategori") or payload.get("category") or ""
 
-    created, msg = catatan_controller.buatCatatan(id_notebook, user_id, judul, isi, template_id)
+    created, msg = catatan_controller.buatCatatan(id_notebook, user_id, judul, isi, template_id, kategori=kategori)
     if not created:
         status = 403 if "lisensi" in msg.lower() else 400
         return api_response(False, msg, status_code=status)
@@ -722,6 +810,19 @@ def api_toggle_bookmark(idCatatan: str):
     if not ok:
         return api_response(False, msg, status_code=404)
     return api_response(True, msg, {"bookmarked": state})
+
+
+@catatan_bp.route("/api/notes/<idCatatan>/category", methods=["POST", "PUT"])
+def api_update_note_category(idCatatan: str):
+    """Memperbarui kategori / label utama catatan milik user."""
+    user_id = get_current_user_id()
+    payload = request.get_json(silent=True) or {}
+    kategori = payload.get("kategori") or payload.get("category") or "Catatan"
+    ok, msg, data = catatan_controller.ubahKategoriCatatan(idCatatan, user_id, kategori)
+    if not ok:
+        status = 403 if "izin" in msg.lower() else 404
+        return api_response(False, msg, status_code=status)
+    return api_response(True, msg, data)
 
 
 @catatan_bp.route("/api/notes/<idCatatan>/media", methods=["POST"])

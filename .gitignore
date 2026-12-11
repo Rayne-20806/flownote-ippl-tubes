@@ -7,6 +7,8 @@ __pycache__/
 *$py.class
 *.egg-info/
 .Python
+build/
+dist/
 
 # Sesi Runtime Flask, Cache Testing, & Coverage
 instance/
@@ -17,14 +19,18 @@ htmlcov/
 .cache/
 
 # Database Lokal & Berkas Hasil Backup Dump MySQL (UC-14)
+# Catatan: folder database/ (connection.py, migrations/, seeds/) tetap di-track agar proyek siap dijalankan.
 *.sqlite3
 *.db
-backups/
+backups/*
+!backups/.gitkeep
 *.sql.gz
 *.dump
 flownote_backup*.sql
 
-# Berkas Unggahan Pengguna & Admin Lokal (tetap simpan struktur folder)
+# Berkas Unggahan Media & Template Dinamis Lokal (tetap simpan struktur folder)
+static/uploads/*
+!static/uploads/.gitkeep
 static/images/uploads/*
 !static/images/uploads/.gitkeep
 
@@ -38,11 +44,15 @@ config.local.py
 # Konfigurasi IDE / Editor
 .vscode/
 .idea/
+.vs/
 *.swp
 *.swo
 
-# Log & Berkas Sementara Sistem Operasi / Office (Windows & macOS)
+# Log, Arsip Sementara & Berkas Sistem Operasi / Office (Windows & macOS)
 *.log
+*.tmp
+*.temp
+*.bak
 Thumbs.db
 desktop.ini
 .DS_Store

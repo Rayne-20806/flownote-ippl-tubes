@@ -72,14 +72,11 @@
                     <svg class="select-prefix-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
                     </svg>
-                    <select id="selectLabelFilter" class="filter-select-element" onchange="filterNotesClientSide()">
+                    <select id="selectLabelFilter" class="filter-select-element" onchange="handleLabelDropdownChange(this.value)">
                         <option value="semua" selected>Semua Label</option>
-                        <option value="rpl">Rekayasa Perangkat Lunak</option>
-                        <option value="algoritma">Algoritma & Pemrograman</option>
-                        <option value="ai">Kecerdasan Buatan</option>
-                        <option value="db">Basis Data Lanjut</option>
-                        <option value="os">Sistem Operasi</option>
-                        <option value="jarkom">Jaringan Komputer</option>
+                        {% for lbl in available_labels %}
+                        <option value="{{ lbl.key }}">{{ lbl.label }} ({{ lbl.count }})</option>
+                        {% endfor %}
                     </select>
                     <svg class="select-chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </div>
@@ -94,6 +91,7 @@
                         <option value="terbaru" selected>Urutkan: Terbaru</option>
                         <option value="terlama">Urutkan: Terlama</option>
                         <option value="judul-asc">Judul: A-Z</option>
+                        <option value="judul-desc">Judul: Z-A</option>
                     </select>
                     <svg class="select-chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </div>
@@ -131,11 +129,10 @@
                 <span>Topik:</span>
             </div>
             <div class="topic-chips-list" id="topicChipsContainer">
-                <button type="button" class="topic-chip-pill active" onclick="filterByTopicChip('all', this)">Semua ({{ folder.total_catatan }})</button>
-                <button type="button" class="topic-chip-pill" onclick="filterByTopicChip('algoritma', this)">Algoritma &amp; Struktur Data</button>
-                <button type="button" class="topic-chip-pill" onclick="filterByTopicChip('rpl', this)">Rekayasa Perangkat Lunak</button>
-                <button type="button" class="topic-chip-pill" onclick="filterByTopicChip('ai', this)">Kecerdasan Buatan</button>
-                <button type="button" class="topic-chip-pill" onclick="filterByTopicChip('db', this)">Basis Data</button>
+                <button type="button" class="topic-chip-pill active" data-topic-key="all" onclick="filterByTopicChip('all', this)">Semua ({{ notes|length }})</button>
+                {% for lbl in available_labels %}
+                <button type="button" class="topic-chip-pill" data-topic-key="{{ lbl.key }}" onclick="filterByTopicChip('{{ lbl.key }}', this)">{{ lbl.label }} ({{ lbl.count }})</button>
+                {% endfor %}
             </div>
         </div>
     </div>
@@ -144,7 +141,12 @@
     <div class="notes-grid-container" id="notesGridContainer">
         {% if notes %}
         {% for n in notes %}
-        <article class="note-card-item" data-id="{{ n.id }}" data-category="{{ n.kategori }}" data-title="{{ n.judul }}">
+        <article class="note-card-item"
+                 data-id="{{ n.id }}"
+                 data-category="{{ n.kategori_key }}"
+                 data-tags="{{ n.tags_filter }}"
+                 data-title="{{ n.judul }}"
+                 data-updated="{{ n.updated_ts }}">
             <!-- Header Kartu: Kategori & Aksi -->
             <div class="note-card-header">
                 <span class="note-category-tag">{{ n.kategori }}</span>
@@ -166,6 +168,7 @@
                         </button>
                         <div class="note-action-menu" id="noteMenu-{{ n.id }}">
                             <a href="/notes/{{ n.slug }}" class="note-menu-item">Buka di Editor</a>
+                            <a href="#" class="note-menu-item" onclick="changeNoteCategoryPrompt('{{ n.id }}', '{{ n.kategori_raw|e }}'); return false;">Ubah Kategori...</a>
                             <a href="#" class="note-menu-item" onclick="openModalShareNote('{{ n.judul }}', '{{ folder.nama }}', '{{ n.id }}'); return false;">Bagikan...</a>
                             <a href="#" class="note-menu-item item-danger" onclick="deleteNoteCard('{{ n.id }}'); return false;">Hapus Catatan</a>
                         </div>
@@ -205,6 +208,10 @@
             <button type="button" class="btn-new-note-detail" onclick="openModalCreateNote('{{ folder.idNotebook }}')">+ Buat Catatan Pertama</button>
         </div>
         {% endif %}
+        <div id="notesFilterEmptyState" style="display: none; grid-column: 1 / -1; text-align: center; padding: 2.5rem 1.5rem; background: var(--color-card); border: 1px dashed var(--color-border); border-radius: 14px;">
+            <p style="margin: 0 0 0.85rem; color: var(--color-muted-rose);">Tidak ada catatan yang cocok dengan pencarian atau label yang dipilih.</p>
+            <button type="button" class="btn-import-doc" onclick="resetNotebookNoteFilters()">Reset Filter</button>
+        </div>
     </div>
 
     <!-- 5. Bar Status Bawah -->
@@ -213,10 +220,10 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             </svg>
-            <span>Menampilkan {{ notes|length }} dari {{ folder.total_catatan }} catatan di folder <em>{{ folder.nama }}</em></span>
+            <span id="notebookPaginationText" data-total="{{ notes|length }}" data-folder="{{ folder.nama|e }}">Menampilkan {{ notes|length }} dari {{ folder.total_catatan }} catatan di folder <em>{{ folder.nama }}</em></span>
         </div>
         <div class="pagination-buttons-group">
-            <span class="page-current-indicator">Tersinkronisasi MySQL</span>
+            <span class="page-current-indicator">Tersinkronisasi Real-Time</span>
         </div>
     </div>
 </main>

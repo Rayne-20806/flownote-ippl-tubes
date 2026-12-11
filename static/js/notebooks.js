@@ -45,6 +45,13 @@ function openModalCreateNote(folderIdOrSlug) {
 
     const inputTitle = document.getElementById('inputNoteTitle');
     const errorMsg = document.getElementById('noteTitleError');
+    const selectCat = document.getElementById('selectNoteCategory');
+    const customCat = document.getElementById('inputNoteCategoryCustom');
+    if (selectCat) selectCat.value = 'Catatan';
+    if (customCat) {
+        customCat.value = '';
+        customCat.style.display = 'none';
+    }
     if (inputTitle) {
         inputTitle.value = '';
         inputTitle.style.borderColor = '';
@@ -85,10 +92,24 @@ function resetTemplateSelection() {
     });
 }
 
+function toggleCustomNoteCategory(val) {
+    const customInput = document.getElementById('inputNoteCategoryCustom');
+    if (!customInput) return;
+    if (val === '__custom__') {
+        customInput.style.display = 'block';
+        setTimeout(() => customInput.focus(), 30);
+    } else {
+        customInput.style.display = 'none';
+        customInput.value = '';
+    }
+}
+
 async function handleCreateNoteSubmit(event) {
     event.preventDefault();
     const inputTitle = document.getElementById('inputNoteTitle');
     const selectFolder = document.getElementById('selectNoteNotebook');
+    const selectCat = document.getElementById('selectNoteCategory');
+    const customCat = document.getElementById('inputNoteCategoryCustom');
     const errorMsg = document.getElementById('noteTitleError');
 
     const titleValue = inputTitle ? inputTitle.value.trim() : '';
@@ -100,6 +121,11 @@ async function handleCreateNoteSubmit(event) {
     }
 
     const idNotebook = selectFolder ? selectFolder.value : '';
+    let selectedKategori = selectCat ? selectCat.value : 'Catatan';
+    if (selectedKategori === '__custom__') {
+        selectedKategori = customCat ? customCat.value.trim() : 'Catatan';
+        if (!selectedKategori) selectedKategori = 'Catatan';
+    }
 
     try {
         const res = await fetch('/api/notes', {
@@ -108,7 +134,8 @@ async function handleCreateNoteSubmit(event) {
             body: JSON.stringify({
                 idNotebook: idNotebook,
                 judulCatatan: titleValue,
-                templateId: activeSelectedTemplate
+                templateId: activeSelectedTemplate,
+                kategori: selectedKategori
             })
         });
         const payload = await res.json();
@@ -379,32 +406,86 @@ function sortFoldersClientSide() {
    5. FILTER & SORTING HALAMAN CATATAN (/notebooks/<slug>)
    ============================================================================== */
 
+function handleLabelDropdownChange(selectedVal) {
+    const key = (!selectedVal || selectedVal === 'semua') ? 'all' : selectedVal.toLowerCase();
+    activeTopicFilter = key;
+    document.querySelectorAll('.topic-chip-pill').forEach(btn => {
+        const chipKey = (btn.getAttribute('data-topic-key') || '').toLowerCase();
+        btn.classList.toggle('active', chipKey === key);
+    });
+    filterNotesClientSide();
+}
+
+function filterByTopicChip(topicKey, buttonElement) {
+    const key = (topicKey || 'all').toLowerCase();
+    activeTopicFilter = key;
+    document.querySelectorAll('.topic-chip-pill').forEach(btn => btn.classList.remove('active'));
+    if (buttonElement) buttonElement.classList.add('active');
+
+    const labelSelect = document.getElementById('selectLabelFilter');
+    if (labelSelect) {
+        const targetOpt = key === 'all' ? 'semua' : key;
+        if (Array.from(labelSelect.options).some(o => o.value.toLowerCase() === targetOpt)) {
+            labelSelect.value = targetOpt;
+        }
+    }
+    filterNotesClientSide();
+}
+
 function filterNotesClientSide() {
     const searchInput = document.getElementById('inputSearchNotes');
     const labelSelect = document.getElementById('selectLabelFilter');
 
     const keyword = searchInput ? searchInput.value.toLowerCase().trim() : '';
-    const selectedLabel = labelSelect ? labelSelect.value : 'semua';
+    const dropdownVal = labelSelect ? labelSelect.value.toLowerCase() : 'semua';
+    const effectiveLabel = (activeTopicFilter && activeTopicFilter !== 'all')
+        ? activeTopicFilter
+        : (dropdownVal !== 'semua' ? dropdownVal : 'all');
 
     const noteCards = document.querySelectorAll('.note-card-item');
+    let visibleCount = 0;
+
     noteCards.forEach(card => {
         const title = (card.getAttribute('data-title') || '').toLowerCase();
         const category = (card.getAttribute('data-category') || '').toLowerCase();
+        const tagsList = (card.getAttribute('data-tags') || '')
+            .toLowerCase()
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
         const textContent = card.textContent.toLowerCase();
 
         const matchesKeyword = !keyword || title.includes(keyword) || textContent.includes(keyword);
-        let matchesLabel = selectedLabel === 'semua' || textContent.includes(selectedLabel) || category.includes(selectedLabel);
-        let matchesTopic = activeTopicFilter === 'all' || textContent.includes(activeTopicFilter) || category.includes(activeTopicFilter);
+        const matchesLabel = effectiveLabel === 'all' || category === effectiveLabel || tagsList.includes(effectiveLabel);
 
-        card.style.display = (matchesKeyword && matchesLabel && matchesTopic) ? 'flex' : 'none';
+        if (matchesKeyword && matchesLabel) {
+            card.style.display = 'flex';
+            visibleCount++;
+        } else {
+            card.style.display = 'none';
+        }
     });
+
+    const emptyFilterEl = document.getElementById('notesFilterEmptyState');
+    if (emptyFilterEl && noteCards.length > 0) {
+        emptyFilterEl.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+
+    const paginationEl = document.getElementById('notebookPaginationText');
+    if (paginationEl) {
+        const total = parseInt(paginationEl.getAttribute('data-total') || String(noteCards.length), 10);
+        const folderName = paginationEl.getAttribute('data-folder') || '';
+        paginationEl.innerHTML = `Menampilkan ${visibleCount} dari ${total} catatan di folder <em>${escapeHtml(folderName)}</em>`;
+    }
 }
 
-function filterByTopicChip(topicKey, buttonElement) {
-    activeTopicFilter = topicKey;
-    document.querySelectorAll('.topic-chip-pill').forEach(btn => btn.classList.remove('active'));
-    if (buttonElement) buttonElement.classList.add('active');
-    filterNotesClientSide();
+function resetNotebookNoteFilters() {
+    const searchInput = document.getElementById('inputSearchNotes');
+    const labelSelect = document.getElementById('selectLabelFilter');
+    if (searchInput) searchInput.value = '';
+    if (labelSelect) labelSelect.value = 'semua';
+    const allChip = document.querySelector('.topic-chip-pill[data-topic-key="all"]');
+    filterByTopicChip('all', allChip);
 }
 
 function sortNotesClientSide() {
@@ -413,16 +494,47 @@ function sortNotesClientSide() {
     const container = document.getElementById('notesGridContainer');
     if (!container) return;
 
+    const emptyFilterEl = document.getElementById('notesFilterEmptyState');
     const cards = Array.from(container.querySelectorAll('.note-card-item'));
     cards.sort((a, b) => {
         if (sortVal === 'judul-asc') {
-            return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '');
+            return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '', 'id', { sensitivity: 'base' });
+        } else if (sortVal === 'judul-desc') {
+            return (b.getAttribute('data-title') || '').localeCompare(a.getAttribute('data-title') || '', 'id', { sensitivity: 'base' });
         } else if (sortVal === 'terlama') {
-            return (a.getAttribute('data-id') || '').localeCompare(b.getAttribute('data-id') || '');
+            return (a.getAttribute('data-updated') || '').localeCompare(b.getAttribute('data-updated') || '');
         }
-        return (b.getAttribute('data-id') || '').localeCompare(a.getAttribute('data-id') || '');
+        return (b.getAttribute('data-updated') || '').localeCompare(a.getAttribute('data-updated') || '');
     });
     cards.forEach(card => container.appendChild(card));
+    if (emptyFilterEl) container.appendChild(emptyFilterEl);
+}
+
+async function changeNoteCategoryPrompt(noteId, currentCategory) {
+    const curr = currentCategory || 'Catatan';
+    const nextKat = prompt(
+        'Masukkan kategori / label judul kartu baru (contoh: Catatan, Tugas Besar, Rangkuman, Riset):',
+        curr
+    );
+    if (nextKat === null) return;
+    const cleaned = nextKat.trim().replace(/^#+/, '');
+
+    try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}/category`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kategori: cleaned || 'Catatan' })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal memperbarui kategori catatan.');
+            return;
+        }
+        showToast(payload.message || 'Kategori catatan berhasil diperbarui!');
+        setTimeout(() => window.location.reload(), 350);
+    } catch (err) {
+        showToast('Gagal terhubung ke server saat mengubah kategori.');
+    }
 }
 
 function setViewMode(mode) {

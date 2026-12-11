@@ -1,5 +1,6 @@
 import os
 import re
+import time
 import uuid
 import bcrypt
 import pymysql
@@ -13,6 +14,7 @@ from app.utils.db_services import (
     format_tanggal_id,
     format_relative_id,
     strip_html,
+    parse_todo_payload,
     MONTHS_SHORT_ID,
 )
 
@@ -323,6 +325,8 @@ def login():
     # Tangkap parameter input formulir (mendukung field 'email' maupun 'username')
     email = (request.form.get('email') or request.form.get('username') or '').strip()
     password = request.form.get('password', '')
+    remember_raw = str(request.form.get('remember') or '').strip().lower()
+    remember_me = remember_raw in ('on', 'true', '1', 'yes')
 
     if not email or not password:
         return render_template(
@@ -335,8 +339,15 @@ def login():
     user = auth_controller.login(email, password)
 
     if user:
-        # Buat sesi login Flask
+        # Buat sesi login Flask sesuai pilihan "Ingat sesi"
+        session.clear()
         session['user'] = user
+        if remember_me:
+            session.permanent = True
+        else:
+            session.permanent = False
+            session['ephemeral_auth'] = True
+            session['last_activity'] = int(time.time())
         user_type = str(user.get('tipeAkun', '')).strip().lower()
         if user_type == 'admin':
             return redirect('/admin/database')
@@ -618,15 +629,16 @@ def dashboard():
             now_dt = datetime.now()
             for row in cursor.fetchall():
                 dt = row.get('tglDibuat')
-                date_label = "-"
-                if isinstance(dt, datetime):
+                parsed_td = parse_todo_payload(row.get('isiTugas'))
+                date_label = parsed_td.get('tenggat') or "-"
+                if date_label == "-" and isinstance(dt, datetime):
                     if dt.date() == now_dt.date():
                         date_label = f"Hari Ini, {dt.strftime('%H:%M')}"
                     else:
                         date_label = f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year}"
                 pending_todos.append({
                     'idTugasTodo': row['idTugasTodo'],
-                    'isiTugas': row['isiTugas'],
+                    'isiTugas': parsed_td.get('title') or row['isiTugas'],
                     'isSelesai': bool(row['isSelesai']),
                     'date_label': date_label,
                 })
@@ -656,10 +668,14 @@ def dashboard():
                 )
                 sched_rows = cursor.fetchall()
 
+            has_today_schedule = False
+            today_date = datetime.now().date()
             for row in sched_rows:
                 dt = row.get('tanggalJadwal')
                 time_badge = "-"
                 if isinstance(dt, datetime):
+                    if dt.date() == today_date:
+                        has_today_schedule = True
                     time_badge = f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year} • {dt.strftime('%H:%M')} WIB"
                 upcoming_schedules.append({
                     'idJadwal': row['idJadwal'],
@@ -673,6 +689,7 @@ def dashboard():
         if conn:
             conn.close()
 
+    agenda_badge = "Hari Ini" if has_today_schedule else ("Terjadwal" if upcoming_schedules else "Kosong")
     completion_pct = int(round((done_todos / total_todos) * 100)) if total_todos > 0 else 0
     circumference = 251.32
     donut_offset = round(circumference * (1 - completion_pct / 100.0), 2)
@@ -688,6 +705,7 @@ def dashboard():
         done_todos=done_todos,
         pending_count=pending_count,
         upcoming_schedules=upcoming_schedules,
+        agenda_badge=agenda_badge,
         completion_pct=completion_pct,
         donut_offset=donut_offset,
     )

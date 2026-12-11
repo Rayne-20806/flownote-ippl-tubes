@@ -16,6 +16,7 @@ from app.utils.helpers import (
 )
 from app.controllers.store_controller import format_rupiah, _infer_product_meta
 from app.controllers.admin_maintenance_controller import admin_maintenance_controller
+from app.utils.db_services import delete_local_upload_files
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -201,7 +202,9 @@ def api_admin_update_product(idProduk: str):
             if not row:
                 return api_response(False, "Produk tidak ditemukan.", status_code=404)
 
-            file_url = row.get("fileTemplateUrl") or ""
+            old_file_url = row.get("fileTemplateUrl") or ""
+            file_url = old_file_url
+            replaced_old_file = False
             if "file" in request.files and request.files["file"].filename:
                 f = request.files["file"]
                 fname = secure_filename(f.filename)
@@ -213,6 +216,7 @@ def api_admin_update_product(idProduk: str):
                 unique_name = f"{generate_id('TPL', 6)}_{fname}"
                 f.save(os.path.join(dest_dir, unique_name))
                 file_url = f"/static/uploads/store_templates/{unique_name}"
+                replaced_old_file = bool(old_file_url and old_file_url != file_url)
 
             cursor.execute(
                 """
@@ -222,6 +226,8 @@ def api_admin_update_product(idProduk: str):
                 """,
                 (nama[:100], desc, harga, is_active, file_url[:255], idProduk),
             )
+        if replaced_old_file:
+            delete_local_upload_files([old_file_url])
         products = _fetch_admin_products()
         return api_response(True, f"Perubahan produk '{nama}' disimpan!", {"products": products})
     finally:
@@ -231,16 +237,20 @@ def api_admin_update_product(idProduk: str):
 
 @admin_bp.route("/api/admin/store/products/<idProduk>", methods=["DELETE"])
 def api_admin_delete_product(idProduk: str):
-    """Menghapus produk dari tabel ProdukDigital."""
+    """Menghapus produk dari tabel ProdukDigital beserta berkas template unggahannya."""
     conn = None
+    old_file_url = ""
     try:
         conn = get_db_connection()
         with conn.cursor() as cursor:
-            cursor.execute("SELECT namaProduk FROM ProdukDigital WHERE idProduk = %s LIMIT 1;", (idProduk,))
+            cursor.execute("SELECT namaProduk, fileTemplateUrl FROM ProdukDigital WHERE idProduk = %s LIMIT 1;", (idProduk,))
             row = cursor.fetchone()
             if not row:
                 return api_response(False, "Produk tidak ditemukan.", status_code=404)
+            old_file_url = row.get("fileTemplateUrl") or ""
             cursor.execute("DELETE FROM ProdukDigital WHERE idProduk = %s;", (idProduk,))
+        if old_file_url:
+            delete_local_upload_files([old_file_url])
         products = _fetch_admin_products()
         return api_response(True, f"Produk '{row['namaProduk']}' dihapus dari katalog.", {"products": products})
     finally:

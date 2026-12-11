@@ -1531,6 +1531,10 @@
     backdrop-filter: blur(4px);
 }
 
+.store-modal-backdrop.show {
+    display: flex;
+}
+
 .store-modal-content {
     background-color: var(--color-card);
     border-radius: 16px;
