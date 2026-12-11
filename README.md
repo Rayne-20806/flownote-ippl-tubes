@@ -94,7 +94,7 @@ Seluruh **15 Use Cases (`UC-01` s.d. `UC-15`)** dari dokumen SKPL telah diimplem
 | `UC-05` | Mengelola Tag & Label | Mahasiswa, Dosen | `tag_controller.py` | Manajemen taksonomi label catatan dengan warna kustom serta sinkronisasi tag aktif pada daftar catatan dan filter notebook. |
 | `UC-06` | Mengelola To-Do List | Mahasiswa, Dosen | `todo_controller.py` | Daftar tugas aktif/selesai, panel detail (*Langkah-Langkah*, *Tenggat Waktu*, *Ingatkan Saya*, *Catatan Tambahan*), dan ekspor JSON. |
 | `UC-07` | Mengelola Kalender Agenda | Mahasiswa, Dosen | `calendar_controller.py` | Penjadwalan agenda perkuliahan, tampilan grid Bulan/Minggu/Hari, ringkasan progres, serta rincian hitungan per kategori. |
-| `UC-08` | Autentikasi Pengguna | Semua Aktor | `auth_controller.py` | Registrasi, login via Email/Username/ID Akun terenkripsi Bcrypt, lupa kata sandi, opsi *Ingat sesi di perangkat ini* (`7 hari` vs idle timeout `30 menit`), dan RBAC redirect. |
+| `UC-08` | Autentikasi Pengguna | Semua Aktor | `auth_controller.py` | Registrasi (`Nama Lengkap`, `NIM/NIP`, `Email`, `Password`), login via **Email** atau **Nama Lengkap** terenkripsi Bcrypt, lupa kata sandi, opsi *Ingat sesi di perangkat ini* (`7 hari` vs idle timeout `30 menit`), dan RBAC redirect. |
 | `UC-09` | Katalog Digital Store | Mahasiswa, Dosen | `store_controller.py` | Etalase template berlisensi, deteksi produk yang sudah dimiliki user, modal detail produk, dan unduh template gratis/milik pribadi. |
 | `UC-10` | Keranjang Belanja | Mahasiswa, Dosen | `store_controller.py` | Penambahan item unik ke tabel `Keranjang`, pembaruan jumlah item/subtotal, dan sinkronisasi badge keranjang. |
 | `UC-11` | Transaksi PoS & E-Receipt | Mahasiswa, Dosen | `transaction_pos_controller.py` | Validasi voucher promo (`FLOWMAHASISWA10`), checkout atomik `TransaksiPoS`, modal sukses, halaman E-Receipt, unduh invoice PDF, dan kirim email SMTP. |
@@ -295,14 +295,14 @@ Karena menggunakan backend Python Flask, session server-side, dan database relas
 
 ## Kredensial Pengujian Bawaan
 
-Autentikasi mendukung login menggunakan **Email**, **Username** (bagian sebelum `@` pada email), maupun **ID Pengguna**:
+Sesuai SKPL (`FR-013`, `UC-08`) dan struktur tabel `Pengguna`, kolom yang tersedia pada database adalah `idPengguna`, `namaLengkap`, `email`, `passwordHash`, dan `tipeAkun` (tidak ada kolom *username* terpisah). Autentikasi pada halaman `/login` maupun `/forgot-password` menerima **Email** atau **Nama Lengkap** terdaftar beserta **Kata Sandi**:
 
-| Peran Akun | ID Pengguna | Email Login | Username Alternatif | Kata Sandi | Rute Awal |
+| Peran Akun | ID Pengguna | Nama Lengkap | Email Login | Kata Sandi | Rute Awal |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Mahasiswa | `USR001` | `ryan@telkomuniversity.ac.id` | `ryan` | `password123` | `/dashboard` |
-| Mahasiswa | `USR002` | `rizky@telkomuniversity.ac.id` | `rizky` | `password123` | `/dashboard` |
-| Dosen | `USR005` | `hafidh@telkomuniversity.ac.id` | `hafidh` | `password123` | `/dashboard` |
-| Administrator | `ADM001` | `admin@flownote.ac.id` | `admin` | `password123` | `/admin/database` |
+| Mahasiswa | `USR001` | `Ryan Muhamad Saputra` | `ryan@telkomuniversity.ac.id` | `password123` | `/dashboard` |
+| Mahasiswa | `USR002` | `Rizky Al Kahfi` | `rizky@telkomuniversity.ac.id` | `password123` | `/dashboard` |
+| Dosen | `USR005` | `Hafidh Nuruddin Akbar` | `hafidh@telkomuniversity.ac.id` | `password123` | `/dashboard` |
+| Administrator | `ADM001` | `Administrator FlowNote` | `admin@flownote.ac.id` | `password123` | `/admin/database` |
 
 ---
 

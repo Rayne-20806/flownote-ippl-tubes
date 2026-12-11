@@ -14,7 +14,7 @@ function showSsoNotice(mode) {
     if (!box) return;
     const msg = mode === 'register'
         ? 'Gateway SSO Kampus (EduID / Google Workspace) sedang dalam mode pratinjau akademik. Silakan gunakan formulir pendaftaran email institusi (.ac.id / .edu) di atas.'
-        : 'Gateway SSO Kampus (EduID / Google Workspace) memerlukan kredensial API instansi resmi. Silakan masuk menggunakan email kampus / username terdaftar & kata sandi.';
+        : 'Gateway SSO Kampus (EduID / Google Workspace) memerlukan kredensial API instansi resmi. Silakan masuk menggunakan email kampus atau nama lengkap terdaftar & kata sandi.';
     box.innerHTML = '<span>ⓘ</span> <span>' + msg + '</span>';
     box.style.display = 'flex';
 }

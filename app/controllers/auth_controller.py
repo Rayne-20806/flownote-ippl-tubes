@@ -128,9 +128,8 @@ class AuthController:
 
     def login(self, emailOrUsername: str, passwordPlain: str) -> Optional[Dict[str, Any]]:
         """
-        Memvalidasi kredensial email/username & password pengguna.
-        Mendukung login dengan email lengkap, ID/NIM/NIP, username email (sebelum @),
-        atau nama lengkap terdaftar secara case-insensitive.
+        Memvalidasi kredensial email / nama lengkap & password pengguna sesuai SKPL (FR-013, UC-08).
+        Tabel Pengguna hanya menyimpan email dan namaLengkap (pencarian case-insensitive).
         """
         ident = str(emailOrUsername or "").strip()
         if not ident or not passwordPlain:
@@ -146,19 +145,15 @@ class AuthController:
                     FROM Pengguna p
                     LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
                     WHERE LOWER(p.email) = LOWER(%s)
-                       OR LOWER(p.idPengguna) = LOWER(%s)
-                       OR LOWER(SUBSTRING_INDEX(p.email, '@', 1)) = LOWER(%s)
                        OR LOWER(p.namaLengkap) = LOWER(%s)
                     ORDER BY
                         CASE
                             WHEN LOWER(p.email) = LOWER(%s) THEN 1
-                            WHEN LOWER(p.idPengguna) = LOWER(%s) THEN 2
-                            WHEN LOWER(SUBSTRING_INDEX(p.email, '@', 1)) = LOWER(%s) THEN 3
-                            ELSE 4
+                            ELSE 2
                         END ASC
                     LIMIT 10;
                 """
-                cursor.execute(sql, (ident, ident, ident, ident, ident, ident, ident))
+                cursor.execute(sql, (ident, ident, ident))
                 candidates = cursor.fetchall()
 
                 if not candidates:
@@ -212,11 +207,11 @@ class AuthController:
     def reset_password(self, emailOrUsername: str, newPasswordPlain: str) -> tuple[bool, str]:
         """
         Memperbarui passwordHash akun pengguna terdaftar di tabel Pengguna (Lupa Password).
-        Mendukung pencarian berdasarkan email, ID/NIM/NIP, atau username unik.
+        Sesuai SKPL, pencocokan dilakukan berdasarkan email atau nama lengkap terdaftar.
         """
         ident = str(emailOrUsername or "").strip()
         if not ident:
-            return False, "Email atau Username wajib diisi."
+            return False, "Email atau Nama Lengkap wajib diisi."
 
         conn = None
         try:
@@ -226,10 +221,10 @@ class AuthController:
                     """
                     SELECT idPengguna, email
                     FROM Pengguna
-                    WHERE LOWER(email) = LOWER(%s) OR LOWER(idPengguna) = LOWER(%s)
+                    WHERE LOWER(email) = LOWER(%s)
                     LIMIT 1;
                     """,
-                    (ident, ident),
+                    (ident,),
                 )
                 user = cursor.fetchone()
 
@@ -238,20 +233,19 @@ class AuthController:
                         """
                         SELECT idPengguna, email
                         FROM Pengguna
-                        WHERE LOWER(SUBSTRING_INDEX(email, '@', 1)) = LOWER(%s)
-                           OR LOWER(namaLengkap) = LOWER(%s)
+                        WHERE LOWER(namaLengkap) = LOWER(%s)
                         LIMIT 5;
                         """,
-                        (ident, ident),
+                        (ident,),
                     )
                     matches = cursor.fetchall()
                     if len(matches) > 1:
-                        return False, "Username cocok dengan lebih dari satu akun. Gunakan email kampus lengkap atau NIM/NIP."
+                        return False, "Nama lengkap cocok dengan lebih dari satu akun. Gunakan email kampus lengkap Anda."
                     if len(matches) == 1:
                         user = matches[0]
 
                 if not user:
-                    return False, "Email atau Username tidak ditemukan dalam sistem FlowNote."
+                    return False, "Email atau Nama Lengkap tidak ditemukan dalam sistem FlowNote."
 
                 salt = bcrypt.gensalt(rounds=12)
                 new_hash = bcrypt.hashpw(newPasswordPlain.encode('utf-8'), salt).decode('utf-8')
