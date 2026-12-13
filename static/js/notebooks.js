@@ -309,7 +309,15 @@ function toggleFolderMenu(event, idNotebook) {
 }
 
 async function renameFolder(idNotebook, currentName) {
-    const newName = prompt(`Masukkan nama baru untuk folder "${currentName}":`, currentName);
+    const newName = await window.flowPrompt({
+        title: 'Ganti Nama Notebook',
+        message: `Ubah nama folder notebook "${currentName}" agar lebih mudah dikenali:`,
+        label: 'Nama Notebook Baru',
+        defaultValue: currentName,
+        placeholder: 'Misal: Kuliah IPPL Semester 5',
+        confirmText: 'Simpan Nama',
+        validate: (v) => (!v || v.trim().length < 2 ? 'Nama notebook minimal 2 karakter.' : null),
+    });
     if (!newName || !newName.trim() || newName.trim() === currentName) return;
 
     try {
@@ -341,7 +349,13 @@ async function renameFolder(idNotebook, currentName) {
 }
 
 async function deleteFolder(idNotebook, folderName) {
-    if (!confirm(`Apakah Anda yakin ingin menghapus folder "${folderName}" beserta seluruh catatan di dalamnya?`)) {
+    const ok = await window.flowConfirm({
+        title: 'Hapus Notebook',
+        message: `Apakah Anda yakin ingin menghapus folder "${folderName}" beserta seluruh catatan di dalamnya? Tindakan ini tidak dapat dibatalkan.`,
+        confirmText: 'Ya, Hapus Folder',
+        danger: true,
+    });
+    if (!ok) {
         return;
     }
     try {
@@ -490,13 +504,18 @@ function resetNotebookNoteFilters() {
 
 function sortNotesClientSide() {
     const select = document.getElementById('selectSortNotes');
-    const sortVal = select ? select.value : 'terbaru';
+    const sortVal = select ? select.value : 'bookmark';
     const container = document.getElementById('notesGridContainer');
     if (!container) return;
 
     const emptyFilterEl = document.getElementById('notesFilterEmptyState');
     const cards = Array.from(container.querySelectorAll('.note-card-item'));
     cards.sort((a, b) => {
+        if (sortVal === 'bookmark') {
+            const bmDiff = Number(b.getAttribute('data-bookmarked') || 0) - Number(a.getAttribute('data-bookmarked') || 0);
+            if (bmDiff !== 0) return bmDiff;
+            return (b.getAttribute('data-updated') || '').localeCompare(a.getAttribute('data-updated') || '');
+        }
         if (sortVal === 'judul-asc') {
             return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '', 'id', { sensitivity: 'base' });
         } else if (sortVal === 'judul-desc') {
@@ -512,10 +531,15 @@ function sortNotesClientSide() {
 
 async function changeNoteCategoryPrompt(noteId, currentCategory) {
     const curr = currentCategory || 'Catatan';
-    const nextKat = prompt(
-        'Masukkan kategori / label judul kartu baru (contoh: Catatan, Tugas Besar, Rangkuman, Riset):',
-        curr
-    );
+    const nextKat = await window.flowPrompt({
+        title: 'Ubah Kategori Kartu Catatan',
+        message: 'Pilih label kategori cepat di bawah atau ketik kategori kustom:',
+        label: 'Kategori / Label Utama',
+        defaultValue: curr,
+        placeholder: 'Misal: Tugas Besar, Riset, Rangkuman',
+        suggestions: ['Catatan', 'Tugas Besar', 'Rangkuman', 'Riset', 'Materi Kuliah'],
+        confirmText: 'Simpan Kategori',
+    });
     if (nextKat === null) return;
     const cleaned = nextKat.trim().replace(/^#+/, '');
 
@@ -571,8 +595,15 @@ async function toggleBookmarkNote(button, noteId) {
         }
         const isBookmarked = Boolean(payload.data && payload.data.bookmarked);
         button.classList.toggle('bookmarked', isBookmarked);
+        button.title = isBookmarked ? 'Hapus Bookmark' : 'Tandai Bookmark';
         const svg = button.querySelector('svg');
         if (svg) svg.setAttribute('fill', isBookmarked ? 'currentColor' : 'none');
+        const card = button.closest('.note-card-item');
+        if (card) card.setAttribute('data-bookmarked', isBookmarked ? '1' : '0');
+        const sortSelect = document.getElementById('selectSortNotes');
+        if (!sortSelect || sortSelect.value === 'bookmark') {
+            sortNotesClientSide();
+        }
         showToast(payload.message);
     } catch (err) {
         showToast('Gagal menyimpan status bookmark.');
@@ -589,7 +620,13 @@ function toggleNoteActionMenu(event, noteId) {
 }
 
 async function deleteNoteCard(noteId) {
-    if (!confirm('Apakah Anda yakin ingin menghapus catatan ini?')) return;
+    const ok = await window.flowConfirm({
+        title: 'Hapus Catatan',
+        message: 'Apakah Anda yakin ingin menghapus catatan ini beserta lampiran terkait secara permanen?',
+        confirmText: 'Ya, Hapus',
+        danger: true,
+    });
+    if (!ok) return;
     try {
         const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
         const payload = await res.json();

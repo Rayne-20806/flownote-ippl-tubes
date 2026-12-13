@@ -319,6 +319,7 @@ class TransactionPoSController:
         metodeBayar: str,
         kodeVoucher: Optional[str] = None,
         add_premium: bool = False,
+        payment_details: Optional[Dict[str, Any]] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]], int]:
         """
         Memproses checkout PoS secara atomik di MySQL:
@@ -330,6 +331,21 @@ class TransactionPoSController:
         if not raw_method or raw_method not in ALLOWED_PAYMENT_METHODS:
             return False, "Silakan pilih metode pembayaran yang valid terlebih dahulu.", None, 400
         method_label = ALLOWED_PAYMENT_METHODS[raw_method]
+        if isinstance(payment_details, dict) and payment_details:
+            if raw_method == "bank":
+                provider = str(payment_details.get("provider") or "VA").strip()[:16]
+                acct_digits = re.sub(r"\D", "", str(payment_details.get("accountNumber") or ""))
+                if "accountNumber" in payment_details and len(acct_digits) < 6:
+                    return False, "Nomor rekening pengirim minimal 6 digit angka.", None, 400
+                tail = f" (•{acct_digits[-4:]})" if len(acct_digits) >= 4 else ""
+                method_label = f"Transfer Bank {provider}{tail}"[:50]
+            elif raw_method == "ewallet":
+                provider = str(payment_details.get("provider") or "E-Wallet").strip()[:16]
+                phone_digits = re.sub(r"\D", "", str(payment_details.get("phoneNumber") or ""))
+                if "phoneNumber" in payment_details and (len(phone_digits) < 9 or len(phone_digits) > 15):
+                    return False, "Nomor HP E-Wallet harus 9–15 digit angka.", None, 400
+                tail = f" (•{phone_digits[-4:]})" if len(phone_digits) >= 4 else ""
+                method_label = f"E-Wallet {provider}{tail}"[:50]
 
         receipt_id = None
         buyer_email = ""
@@ -725,8 +741,15 @@ def api_checkout_pos():
     metode = payload.get("metodePembayaran") or payload.get("paymentMethod") or ""
     kode_voucher = payload.get("kodeVoucher") or ""
     add_premium = bool(payload.get("upgradePremium", False))
+    payment_details = payload.get("paymentDetails")
 
-    ok, msg, data, code = pos_controller.checkoutPesanan(user_id, metode, kode_voucher, add_premium=add_premium)
+    ok, msg, data, code = pos_controller.checkoutPesanan(
+        user_id,
+        metode,
+        kode_voucher,
+        add_premium=add_premium,
+        payment_details=payment_details if isinstance(payment_details, dict) else None,
+    )
     return api_response(ok, msg, data, status_code=code)
 
 

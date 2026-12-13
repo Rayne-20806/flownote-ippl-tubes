@@ -176,7 +176,12 @@ async function handleRestoreDatabase() {
 
     if (!btn || btn.disabled) return;
     const fileName = currentSelectedRestoreFile.name;
-    const isConfirmed = confirm(`Konfirmasi Pemulihan Database:\n\nApakah Anda yakin ingin mengeksekusi berkas "${fileName}" ke database MySQL?`);
+    const isConfirmed = await window.flowConfirm({
+        title: 'Konfirmasi Pemulihan Database',
+        message: `Apakah Anda yakin ingin mengeksekusi berkas "${fileName}" ke database MySQL? Data saat ini akan diperbarui sesuai snapshot tersebut.`,
+        confirmText: 'Ya, Pulihkan Database',
+        danger: true,
+    });
     if (!isConfirmed) return;
 
     btn.disabled = true;
@@ -212,7 +217,13 @@ function downloadBackupFile(idLog) {
 }
 
 async function deleteBackupLog(idLog, filename) {
-    if (!confirm(`Hapus arsip backup "${filename}"?`)) return;
+    const ok = await window.flowConfirm({
+        title: 'Hapus Arsip Backup',
+        message: `Hapus arsip backup "${filename}" dari daftar log dan penyimpanan server?`,
+        confirmText: 'Ya, Hapus',
+        danger: true,
+    });
+    if (!ok) return;
     try {
         const res = await fetch(`/api/admin/database/backups/${encodeURIComponent(idLog)}`, { method: 'DELETE' });
         const payload = await res.json();

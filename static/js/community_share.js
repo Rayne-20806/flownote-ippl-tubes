@@ -199,9 +199,23 @@ function copyShareNoteLink() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl).then(() => {
             showToast('Tautan catatan berhasil disalin ke clipboard!');
-        }).catch(() => prompt('Salin tautan catatan:', shareUrl));
+        }).catch(() => window.flowPrompt({
+            title: 'Salin Tautan Catatan',
+            message: 'Salin tautan baca (Read-Only) di bawah untuk dibagikan:',
+            label: 'Tautan Catatan',
+            defaultValue: shareUrl,
+            readOnly: true,
+            confirmText: 'Tutup',
+        }));
     } else {
-        prompt('Salin tautan catatan:', shareUrl);
+        window.flowPrompt({
+            title: 'Salin Tautan Catatan',
+            message: 'Salin tautan baca (Read-Only) di bawah untuk dibagikan:',
+            label: 'Tautan Catatan',
+            defaultValue: shareUrl,
+            readOnly: true,
+            confirmText: 'Tutup',
+        });
     }
 }
 
@@ -310,7 +324,13 @@ function toggleFriendMenu(event, friendId) {
 }
 
 async function removeFriend(friendId, name) {
-    if (!confirm(`Hapus ${name} dari daftar teman?`)) return;
+    const ok = await window.flowConfirm({
+        title: 'Hapus Teman',
+        message: `Hapus ${name} dari daftar teman kolaborasi Anda?`,
+        confirmText: 'Ya, Hapus',
+        danger: true,
+    });
+    if (!ok) return;
     try {
         const res = await fetch(`/api/friends/${encodeURIComponent(friendId)}`, { method: 'DELETE' });
         const payload = await res.json();

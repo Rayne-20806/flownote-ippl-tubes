@@ -104,7 +104,14 @@ function setTagsTabFilter(tabType, element) {
 }
 
 async function editTagInline(tagId, currentName) {
-    const newName = prompt(`Ubah nama tag untuk "${currentName}":`, currentName);
+    const newName = await window.flowPrompt({
+        title: 'Ubah Nama Tag',
+        message: `Perbarui label untuk tag "${currentName}" di seluruh catatan terkait:`,
+        label: 'Nama Tag Baru',
+        defaultValue: currentName,
+        confirmText: 'Simpan Tag',
+        validate: (v) => (!v || v.trim().replace(/^#+/, '').length < 1 ? 'Nama tag tidak boleh kosong.' : null),
+    });
     if (!newName || !newName.trim() || newName.trim() === currentName) return;
 
     let formattedName = newName.trim();
@@ -129,7 +136,13 @@ async function editTagInline(tagId, currentName) {
 }
 
 async function deleteTagRow(tagId, tagName) {
-    if (!confirm(`Hapus tag "${tagName}"? Referensi tag akan dilepas dari seluruh catatan Anda.`)) return;
+    const ok = await window.flowConfirm({
+        title: 'Hapus Tag',
+        message: `Hapus tag "${tagName}"? Referensi tag akan dilepas dari seluruh catatan Anda.`,
+        confirmText: 'Ya, Hapus Tag',
+        danger: true,
+    });
+    if (!ok) return;
     try {
         const res = await fetch(`/api/tags/${encodeURIComponent(tagName)}?mode=group&name=${encodeURIComponent(tagName)}`, {
             method: 'DELETE'

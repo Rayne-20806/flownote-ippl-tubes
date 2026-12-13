@@ -287,7 +287,13 @@ window.deleteProduct = async function(id) {
     const product = ADMIN_PRODUCTS.find(p => p.id === id);
     if (!product) return;
 
-    if (!confirm(`Apakah Anda yakin ingin menghapus produk "${product.name}" (${product.id}) dari katalog store?`)) return;
+    const ok = await window.flowConfirm({
+        title: 'Hapus Produk Store',
+        message: `Apakah Anda yakin ingin menghapus produk "${product.name}" (${product.id}) dari katalog Digital Store?`,
+        confirmText: 'Ya, Hapus Produk',
+        danger: true,
+    });
+    if (!ok) return;
 
     try {
         const res = await fetch(`/api/admin/store/products/${encodeURIComponent(id)}`, { method: 'DELETE' });

@@ -233,3 +233,127 @@ def generate_note_pdf(note_data: Dict[str, Any]) -> bytes:
         f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
     )
     return bytes(pdf)
+
+
+def generate_notes_summary_pdf(notes: List[Dict[str, Any]], user_name: str = "Pengguna FlowNote") -> bytes:
+    """
+    Menghasilkan berkas PDF A4 ringkasan daftar catatan pengguna (FR-002 / Ekspor Ringkasan).
+    Mendukung penulisan multi-halaman agar semua catatan tersimpan rapi.
+    """
+    import textwrap
+
+    generated_at = datetime.now().strftime("%d %b %Y %H:%M WIB")
+    header_title = "RINGKASAN CATATAN AKADEMIK - FLOWNOTE v2.0"
+    header_sub = f"Pemilik: {_pdf_escape(user_name)} | Total: {len(notes)} Catatan | Diekspor: {generated_at}"
+
+    pages_ops: List[List[str]] = []
+
+    def _new_page(is_first: bool) -> List[str]:
+        ops_p: List[str] = []
+        if is_first:
+            ops_p.extend([
+                "0.482 0.247 0.294 rg",
+                "40 756 515 52 re f",
+                "1 1 1 rg",
+                f"BT /F2 14 Tf 54 786 Td ({_pdf_escape(header_title)}) Tj ET",
+                f"BT /F1 9 Tf 54 768 Td ({_pdf_escape(header_sub)}) Tj ET",
+                "0.12 0.12 0.14 rg",
+            ])
+        else:
+            ops_p.extend([
+                "0.95 0.93 0.91 rg",
+                "40 784 515 24 re f",
+                "0.482 0.247 0.294 rg",
+                f"BT /F2 10 Tf 50 792 Td ({_pdf_escape(header_title)} (Lanjutan)) Tj ET",
+                "0.12 0.12 0.14 rg",
+            ])
+        return ops_p
+
+    cur_ops = _new_page(True)
+    y = 730
+
+    if not notes:
+        cur_ops.append("BT /F1 11 Tf 48 725 Td (Belum ada catatan tersimpan di akun Anda.) Tj ET")
+    else:
+        for idx, n in enumerate(notes, start=1):
+            if y < 120:
+                pages_ops.append(cur_ops)
+                cur_ops = _new_page(False)
+                y = 755
+
+            judul = str(n.get("judul") or n.get("judulCatatan") or "Tanpa Judul")
+            folder = str(n.get("folder") or "Notebook")
+            waktu = str(n.get("waktu") or "-")
+            kata = str(n.get("kata") or "0 kata")
+            tags = " ".join(str(t) for t in (n.get("tags") or []))
+            excerpt = str(n.get("cuplikan") or "").strip() or "(Belum ada konten.)"
+
+            cur_ops.append("0.482 0.247 0.294 rg")
+            cur_ops.append(f"BT /F2 11 Tf 48 {y} Td ({idx}. {_pdf_escape(judul[:72])}) Tj ET")
+            y -= 14
+
+            meta_line = f"Notebook: {folder} | Diubah: {waktu} | {kata}"
+            if tags:
+                meta_line += f" | Tag: {tags}"
+            cur_ops.append("0.45 0.38 0.40 rg")
+            cur_ops.append(f"BT /F1 8.5 Tf 58 {y} Td ({_pdf_escape(meta_line[:95])}) Tj ET")
+            y -= 13
+
+            cur_ops.append("0.15 0.14 0.16 rg")
+            for wline in textwrap.wrap(excerpt, width=82)[:3]:
+                if y < 65:
+                    pages_ops.append(cur_ops)
+                    cur_ops = _new_page(False)
+                    y = 755
+                cur_ops.append(f"BT /F1 9.5 Tf 58 {y} Td ({_pdf_escape(wline)}) Tj ET")
+                y -= 13
+
+            cur_ops.append("0.88 0.84 0.81 RG 0.6 w 48 " + str(y + 4) + " m 547 " + str(y + 4) + " l S")
+            y -= 12
+
+    pages_ops.append(cur_ops)
+
+    # Assemble multi-page ISO-32000 PDF cleanly
+    total_pages = len(pages_ops)
+    for pi, ops_p in enumerate(pages_ops, start=1):
+        ops_p.append("0.50 0.50 0.52 rg")
+        ops_p.append(f"BT /F1 8 Tf 48 34 Td (FlowNote v2.0 Digital Workspace - Halaman {pi} dari {total_pages}) Tj ET")
+
+    objects: List[bytes] = []
+    # Obj 1 = Catalog, Obj 2 = Pages, Obj 3 = Font F1, Obj 4 = Font F2
+    page_obj_ids = [5 + i * 2 for i in range(total_pages)]
+    kids_str = " ".join(f"{pid} 0 R" for pid in page_obj_ids)
+    objects.append(b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    objects.append(f"2 0 obj\n<< /Type /Pages /Kids [{kids_str}] /Count {total_pages} >>\nendobj\n".encode("ascii"))
+    objects.append(b"3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n")
+    objects.append(b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n")
+
+    for i, ops_p in enumerate(pages_ops):
+        p_id = 5 + i * 2
+        c_id = p_id + 1
+        stream_bytes = "\n".join(ops_p).encode("latin-1", "replace")
+        objects.append(
+            f"{p_id} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {c_id} 0 R >>\nendobj\n".encode("ascii")
+        )
+        objects.append(
+            f"{c_id} 0 obj\n<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii")
+            + stream_bytes
+            + b"\nendstream\nendobj\n"
+        )
+
+    pdf = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets = [0]
+    for obj in objects:
+        offsets.append(len(pdf))
+        pdf.extend(obj)
+
+    xref_pos = len(pdf)
+    pdf.extend(f"xref\n0 {len(offsets)}\n".encode("ascii"))
+    pdf.extend(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        pdf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    pdf.extend(
+        f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(pdf)

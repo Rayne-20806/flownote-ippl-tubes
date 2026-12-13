@@ -135,6 +135,47 @@ def delete_local_upload_files(paths: List[str], root_dir: Optional[str] = None) 
     return removed
 
 
+ALLOWED_AVATAR_EXT = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def get_user_avatar_url(id_pengguna: str, root_dir: Optional[str] = None) -> Optional[str]:
+    """Mengembalikan URL lokal foto profil pengguna bila tersedia di static/uploads/avatars/."""
+    safe_uid = re.sub(r"[^A-Za-z0-9_\-]", "", str(id_pengguna or "").strip())
+    if not safe_uid:
+        return None
+    base_root = Path(root_dir) if root_dir else Path(__file__).resolve().parents[2]
+    avatar_dir = (base_root / "static" / "uploads" / "avatars").resolve()
+    if not avatar_dir.exists():
+        return None
+    for ext in ALLOWED_AVATAR_EXT:
+        candidate = avatar_dir / f"{safe_uid}{ext}"
+        if candidate.is_file():
+            mtime = int(candidate.stat().st_mtime)
+            return f"/static/uploads/avatars/{safe_uid}{ext}?v={mtime}"
+    return None
+
+
+def delete_user_avatar_files(id_pengguna: str, root_dir: Optional[str] = None) -> int:
+    """Menghapus berkas foto profil lama milik id_pengguna dari static/uploads/avatars/."""
+    safe_uid = re.sub(r"[^A-Za-z0-9_\-]", "", str(id_pengguna or "").strip())
+    if not safe_uid:
+        return 0
+    base_root = Path(root_dir) if root_dir else Path(__file__).resolve().parents[2]
+    avatar_dir = (base_root / "static" / "uploads" / "avatars").resolve()
+    if not avatar_dir.exists():
+        return 0
+    removed = 0
+    for ext in ALLOWED_AVATAR_EXT:
+        candidate = avatar_dir / f"{safe_uid}{ext}"
+        if candidate.is_file():
+            try:
+                candidate.unlink()
+                removed += 1
+            except OSError:
+                pass
+    return removed
+
+
 def parse_todo_payload(raw_val: Any) -> Dict[str, Any]:
     """
     Mem-parsing isiTugas (plain text lama atau JSON terstruktur dengan substeps,
@@ -496,9 +537,17 @@ def build_global_template_context(id_pengguna: str) -> Dict[str, Any]:
                         "fileTemplateUrl": prod["fileTemplateUrl"],
                     })
 
+            cursor.execute(
+                "SELECT namaLengkap FROM Pengguna WHERE idPengguna = %s LIMIT 1;",
+                (id_pengguna,),
+            )
+            u_row = cursor.fetchone() or {}
+            user_initials = compute_initials(u_row.get("namaLengkap") or "FN")
+
         read_ids = set(session.get("notif_read_ids", [])) if has_request_context() else set()
         notifications = get_user_notifications(conn, id_pengguna, read_ids=read_ids)
         notif_count = sum(1 for item in notifications if item.get("is_unread"))
+        avatar_url = get_user_avatar_url(id_pengguna)
         return {
             "global_config": cfg,
             "sidebar_notebooks": notebooks,
@@ -507,6 +556,8 @@ def build_global_template_context(id_pengguna: str) -> Dict[str, Any]:
             "user_is_premium": is_premium,
             "global_notifications": notifications,
             "global_notif_count": notif_count,
+            "current_avatar_url": avatar_url,
+            "current_user_initials": user_initials,
         }
     except Exception as exc:
         print(f"[build_global_template_context] Error: {exc}")
@@ -518,6 +569,8 @@ def build_global_template_context(id_pengguna: str) -> Dict[str, Any]:
             "user_is_premium": False,
             "global_notifications": [],
             "global_notif_count": 0,
+            "current_avatar_url": None,
+            "current_user_initials": "FN",
         }
     finally:
         if conn:

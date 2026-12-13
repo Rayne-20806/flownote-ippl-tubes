@@ -44,18 +44,150 @@ function initNotificationsSystem() {
 
 function initGlobalTopbarSearch() {
     const topSearch = document.getElementById('topbarGlobalSearch');
+    const wrap = document.getElementById('topbarSearchWrapper');
+    const dropdown = document.getElementById('topbarSearchDropdown');
     if (!topSearch) return;
 
+    let searchTimer = null;
+
+    function closeDropdown() {
+        if (dropdown) dropdown.style.display = 'none';
+    }
+
+    function renderGlobalResults(query, data) {
+        if (!dropdown) return;
+        const notes = Array.isArray(data.notes) ? data.notes.slice(0, 5) : [];
+        const notebooks = Array.isArray(data.notebooks) ? data.notebooks.slice(0, 4) : [];
+        const tags = Array.isArray(data.tags) ? data.tags.slice(0, 5) : [];
+        const todos = Array.isArray(data.todos) ? data.todos.slice(0, 4) : [];
+
+        const totalHits = notes.length + notebooks.length + tags.length + todos.length;
+        if (totalHits === 0) {
+            dropdown.innerHTML = `<div class="search-drop-empty">Tidak ditemukan catatan, folder, atau tag yang cocok untuk "<strong>${escapeNotifHtml(query)}</strong>".</div>`;
+            dropdown.style.display = 'block';
+            return;
+        }
+
+        let html = '';
+
+        if (notes.length > 0) {
+            html += '<div class="search-drop-group-label">Catatan</div>';
+            notes.forEach(n => {
+                html += `
+                    <a class="search-drop-item" href="/notes/${encodeURIComponent(n.idCatatan)}">
+                        <div class="search-drop-main">
+                            <span class="search-drop-title">${escapeNotifHtml(n.judulCatatan)}</span>
+                            <span class="search-drop-sub">${escapeNotifHtml(n.NamaNotebook || 'Notebook')} • ${escapeNotifHtml(n.cuplikan || '')}</span>
+                        </div>
+                        <span class="search-drop-badge">Catatan</span>
+                    </a>
+                `;
+            });
+        }
+
+        if (notebooks.length > 0) {
+            html += '<div class="search-drop-group-label">Notebook / Dokumen</div>';
+            notebooks.forEach(nb => {
+                html += `
+                    <a class="search-drop-item" href="/notebooks/${encodeURIComponent(nb.slug)}">
+                        <div class="search-drop-main">
+                            <span class="search-drop-title">${escapeNotifHtml(nb.NamaNotebook)}</span>
+                            <span class="search-drop-sub">${nb.totalCatatan} catatan tersimpan</span>
+                        </div>
+                        <span class="search-drop-badge">Folder</span>
+                    </a>
+                `;
+            });
+        }
+
+        if (tags.length > 0) {
+            html += '<div class="search-drop-group-label">Tag & Label</div>';
+            tags.forEach(tg => {
+                html += `
+                    <a class="search-drop-item" href="${escapeNotifHtml(tg.url)}">
+                        <div class="search-drop-main">
+                            <span class="search-drop-title">${escapeNotifHtml(tg.namaTag)}</span>
+                            <span class="search-drop-sub">${tg.totalCatatan} catatan menggunakan tag ini</span>
+                        </div>
+                        <span class="search-drop-badge">Tag</span>
+                    </a>
+                `;
+            });
+        }
+
+        if (todos.length > 0) {
+            html += '<div class="search-drop-group-label">Daftar Tugas (To-Do)</div>';
+            todos.forEach(td => {
+                html += `
+                    <a class="search-drop-item" href="/todo">
+                        <div class="search-drop-main">
+                            <span class="search-drop-title">${escapeNotifHtml(td.title)}</span>
+                            <span class="search-drop-sub">${td.isSelesai ? 'Selesai' : 'Aktif'} • To-Do List</span>
+                        </div>
+                        <span class="search-drop-badge">Tugas</span>
+                    </a>
+                `;
+            });
+        }
+
+        html += `
+            <div class="search-drop-footer">
+                <a href="/notes?q=${encodeURIComponent(query)}">Lihat semua hasil di Catatan &rarr;</a>
+                <span style="font-size:0.72rem;color:var(--color-muted-rose);">Tekan Enter untuk membuka</span>
+            </div>
+        `;
+        dropdown.innerHTML = html;
+        dropdown.style.display = 'block';
+    }
+
+    async function runLiveSearch(q) {
+        if (!q) {
+            closeDropdown();
+            return;
+        }
+        try {
+            const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+            const payload = await res.json();
+            if (!res.ok || !payload.success || !payload.data) return;
+            if (topSearch.value.trim() === q) {
+                renderGlobalResults(q, payload.data);
+            }
+        } catch (err) {
+            // Silent fail on transient typing cancel
+        }
+    }
+
+    topSearch.addEventListener('input', function() {
+        const q = topSearch.value.trim();
+        clearTimeout(searchTimer);
+        if (!q) {
+            closeDropdown();
+            return;
+        }
+        searchTimer = setTimeout(() => runLiveSearch(q), 160);
+    });
+
+    topSearch.addEventListener('focus', function() {
+        const q = topSearch.value.trim();
+        if (q && dropdown) {
+            runLiveSearch(q);
+        }
+    });
+
     topSearch.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeDropdown();
+            return;
+        }
         if (e.key === 'Enter') {
             e.preventDefault();
             const q = topSearch.value.trim();
             if (!q) {
-                showFlowToast('Ketik kata kunci catatan atau tag untuk mencari.');
+                showFlowToast('Ketik kata kunci catatan, notebook, atau tag untuk mencari.');
                 return;
             }
+            closeDropdown();
 
-            // Jika sedang berada di halaman /notes, sinkronkan langsung ke Smart Search lokal
             const smartSearch = document.getElementById('inputSmartSearch');
             if (smartSearch && typeof filterAllNotesClientSide === 'function') {
                 smartSearch.value = q;
@@ -63,8 +195,13 @@ function initGlobalTopbarSearch() {
                 return;
             }
 
-            // Jika di halaman lain, arahkan langsung ke /notes?q=...
             window.location.href = '/notes?q=' + encodeURIComponent(q);
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (wrap && dropdown && !wrap.contains(e.target)) {
+            closeDropdown();
         }
     });
 }

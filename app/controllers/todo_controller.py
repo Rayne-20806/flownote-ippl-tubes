@@ -43,8 +43,8 @@ def _format_due_display(tenggat_str: str, fallback_dt: Optional[datetime]) -> st
     val = str(tenggat_str or "").strip()
     if val:
         try:
-            if "T" in val:
-                dt_p = datetime.strptime(val[:16], "%Y-%m-%dT%H:%M")
+            if "T" in val or (" " in val and len(val) >= 16 and val[4:5] == "-"):
+                dt_p = datetime.strptime(val[:16].replace(" ", "T"), "%Y-%m-%dT%H:%M")
                 return f"{dt_p.day} {MONTHS_SHORT_ID[dt_p.month]} {dt_p.year}, {dt_p.strftime('%H:%M')}"
             dt_p = datetime.strptime(val[:10], "%Y-%m-%d")
             return f"{dt_p.day} {MONTHS_SHORT_ID[dt_p.month]} {dt_p.year}"
@@ -53,6 +53,28 @@ def _format_due_display(tenggat_str: str, fallback_dt: Optional[datetime]) -> st
     if isinstance(fallback_dt, datetime):
         return f"{fallback_dt.day} {MONTHS_SHORT_ID[fallback_dt.month]} {fallback_dt.year}"
     return "-"
+
+
+def _validate_future_deadline_str(tenggat_str: str) -> Optional[str]:
+    """Memvalidasi agar tenggat waktu terstruktur tidak berada di tanggal/jam lampau."""
+    val = str(tenggat_str or "").strip()
+    if not val:
+        return None
+    now_min = datetime.now().replace(second=0, microsecond=0)
+    try:
+        if "T" in val or (" " in val and len(val) >= 16 and val[4:5] == "-"):
+            dt_p = datetime.strptime(val[:16].replace(" ", "T"), "%Y-%m-%dT%H:%M")
+            if dt_p.date() < now_min.date():
+                return "Tenggat waktu tidak dapat diatur pada tanggal yang sudah lewat."
+            if dt_p < now_min:
+                return f"Jam tenggat ({dt_p.strftime('%H:%M')}) sudah melewati waktu sekarang ({now_min.strftime('%H:%M')})."
+        elif len(val) >= 10 and val[4:5] == "-" and val[7:8] == "-":
+            d_p = datetime.strptime(val[:10], "%Y-%m-%d").date()
+            if d_p < now_min.date():
+                return "Tenggat waktu tidak dapat diatur pada tanggal yang sudah lewat."
+    except ValueError:
+        pass
+    return None
 
 
 def _serialize_todo(row: Dict[str, Any]) -> Dict[str, Any]:
@@ -120,6 +142,10 @@ class TodoController:
 
         if len(title_clean) < 2:
             return None, "Deskripsi tugas minimal 2 karakter."
+
+        err_due = _validate_future_deadline_str(tenggat_val)
+        if err_due:
+            return None, err_due
 
         stored_val = encode_todo_payload(
             title=title_clean,
@@ -189,6 +215,10 @@ class TodoController:
                     new_title = cand
 
                 new_tenggat = str(changes["tenggat"]).strip() if "tenggat" in changes else curr["tenggat"]
+                if "tenggat" in changes and new_tenggat:
+                    err_due = _validate_future_deadline_str(new_tenggat)
+                    if err_due:
+                        return False, err_due, None
                 new_pengingat = str(changes["pengingat"]).strip() if "pengingat" in changes else curr["pengingat"]
                 new_catatan = str(changes["catatan"]).strip() if "catatan" in changes else curr["catatan"]
                 new_substeps = changes["substeps"] if "substeps" in changes else curr["substeps"]

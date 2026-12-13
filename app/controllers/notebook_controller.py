@@ -271,9 +271,10 @@ class NotebookController:
                         "cuplikan": (plain[:150] + "...") if len(plain) > 150 else (plain or "Belum ada isi konten."),
                         "tgl": format_tanggal_id(updated_dt),
                         "estimasi": f"{read_mins} min baca",
-                        "tags": display_tags,
+                        "tags": non_sys_tags,
                         "is_bookmarked": is_bookmarked,
                     })
+            notes.sort(key=lambda item: 0 if item["is_bookmarked"] else 1)
             return notes
         except Exception as exc:
             print(f"[NotebookController.getNotesInsideNotebook] Error: {exc}")

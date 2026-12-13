@@ -1118,14 +1118,137 @@
     white-space: nowrap;
 }
 
-.qris-dynamic-box {
+.qris-dynamic-box,
+.payment-detail-panel {
     background-color: #F8F5F0;
     border: 1px dashed var(--color-border);
     border-radius: 8px;
-    padding: 0.75rem 0.95rem;
+    padding: 0.85rem 1rem;
     font-size: 0.8rem;
     color: var(--color-text);
     line-height: 1.45;
+    cursor: default;
+}
+
+.qris-preview-flex {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.qris-svg-frame {
+    background: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.35rem;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qris-preview-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.qris-nmid-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    color: var(--color-burgundy);
+}
+
+.qris-merchant-name {
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: var(--color-text);
+}
+
+.qris-amount-line {
+    font-size: 0.82rem;
+    color: var(--color-text);
+}
+
+.qris-helper-copy {
+    margin: 0.15rem 0 0;
+    font-size: 0.76rem;
+    color: var(--color-muted-rose);
+    line-height: 1.4;
+}
+
+.qris-modal-qr-box {
+    background: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 0.75rem;
+    box-shadow: 0 4px 14px rgba(41, 37, 37, 0.08);
+}
+
+.payment-va-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    background: #FFFFFF;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 0.45rem 0.75rem;
+    margin-bottom: 0.65rem;
+    font-size: 0.78rem;
+}
+
+.payment-va-banner strong {
+    color: var(--color-burgundy);
+    letter-spacing: 0.4px;
+}
+
+.payment-input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 0.65rem;
+}
+
+.payment-field-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--color-muted-rose);
+    margin-bottom: 0.25rem;
+}
+
+.payment-detail-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.7rem;
+    border-radius: 7px;
+    border: 1px solid var(--color-border);
+    background-color: #FFFFFF;
+    color: var(--color-text);
+    font-size: 0.82rem;
+    font-family: inherit;
+    outline: none;
+}
+
+.payment-detail-input:focus {
+    border-color: var(--color-burgundy);
+}
+
+[data-theme="dark"] .payment-detail-panel,
+[data-theme="dark"] .payment-va-banner {
+    background-color: #272224;
+    border-color: #3B3236;
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .payment-detail-input {
+    background-color: #1F1B1D;
+    border-color: #3B3236;
+    color: #F4ECE7;
 }
 
 /* Kartu Info E-Receipt Penerima */

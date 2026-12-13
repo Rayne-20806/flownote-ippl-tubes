@@ -88,7 +88,8 @@
                         <polyline points="17 18 12 13 7 18"></polyline>
                     </svg>
                     <select id="selectSortNotes" class="filter-select-element" onchange="sortNotesClientSide()">
-                        <option value="terbaru" selected>Urutkan: Terbaru</option>
+                        <option value="bookmark" selected>Urutkan: Prioritas Bookmark</option>
+                        <option value="terbaru">Urutkan: Terbaru</option>
                         <option value="terlama">Urutkan: Terlama</option>
                         <option value="judul-asc">Judul: A-Z</option>
                         <option value="judul-desc">Judul: Z-A</option>
@@ -146,13 +147,14 @@
                  data-category="{{ n.kategori_key }}"
                  data-tags="{{ n.tags_filter }}"
                  data-title="{{ n.judul }}"
+                 data-bookmarked="{{ '1' if n.is_bookmarked else '0' }}"
                  data-updated="{{ n.updated_ts }}">
             <!-- Header Kartu: Kategori & Aksi -->
             <div class="note-card-header">
                 <span class="note-category-tag">{{ n.kategori }}</span>
                 <div class="note-card-tools">
                     <!-- Bookmark Button -->
-                    <button type="button" class="btn-note-tool btn-bookmark {% if n.is_bookmarked %}bookmarked{% endif %}" onclick="toggleBookmarkNote(this, '{{ n.id }}')" aria-label="Tandai Catatan">
+                    <button type="button" class="btn-note-tool btn-bookmark {% if n.is_bookmarked %}bookmarked{% endif %}" onclick="toggleBookmarkNote(this, '{{ n.id }}')" title="{% if n.is_bookmarked %}Hapus Bookmark{% else %}Tandai Bookmark{% endif %}" aria-label="Tandai Catatan">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="{% if n.is_bookmarked %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                         </svg>

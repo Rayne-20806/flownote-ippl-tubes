@@ -88,9 +88,9 @@ Seluruh **15 Use Cases (`UC-01` s.d. `UC-15`)** dari dokumen SKPL telah diimplem
 | ID | Use Case | Aktor | Controller Utama | Rincian Implementasi |
 | :--- | :--- | :--- | :--- | :--- |
 | `UC-01` | Mengelola Notebook | Mahasiswa, Dosen | `notebook_controller.py` | CRUD folder notebook tematik, slug URL, penghitungan catatan aktual, serta pembersihan lampiran lokal saat notebook dihapus. |
-| `UC-02` | Mengelola Catatan | Mahasiswa, Dosen | `catatan_controller.py` | Rich-text editor (`H1`–`H6`, Bold, Italic, blok Kutipan, Code, Checklist), kategori kartu catatan kustom, lampiran media lokal, dan ekspor konten. |
-| `UC-03` | Konfigurasi Sistem | Mahasiswa, Dosen | `config_controller.py` | Pengaturan profil pengguna, anti-duplikasi email, preferensi Light/Dark Mode, bahasa, dan auto-save yang disimpan ke tabel `Konfigurasi`. |
-| `UC-04` | Pencarian Catatan | Mahasiswa, Dosen | `search_controller.py`, `catatan_controller.py` | Pencarian global catatan, filter berbasis label/notebook, serta pengurutan (`Terbaru`, `Terlama`, `A-Z`, `Z-A`). |
+| `UC-02` | Mengelola Catatan | Mahasiswa, Dosen | `catatan_controller.py` | Rich-text editor (`H1`–`H6`, Bold, Italic, blok Kutipan, Code, Checklist), kategori kartu catatan kustom, bookmark persisten, lampiran media lokal, dan ekspor PDF catatan/ringkasan. |
+| `UC-03` | Konfigurasi Sistem | Mahasiswa, Dosen | `config_controller.py` | Pengaturan profil pengguna (email institusi terkunci, unggah/hapus foto profil), preferensi Light/Dark Mode, bahasa, dan auto-save yang disimpan ke tabel `Konfigurasi`. |
+| `UC-04` | Pencarian Catatan | Mahasiswa, Dosen | `search_controller.py`, `catatan_controller.py` | Pencarian global *floating dropdown* di topbar (catatan, notebook, tag, tugas), filter berbasis label/notebook, serta pengurutan (`Terbaru`, `Terlama`, `A-Z`, `Z-A`). |
 | `UC-05` | Mengelola Tag & Label | Mahasiswa, Dosen | `tag_controller.py` | Manajemen taksonomi label catatan dengan warna kustom serta sinkronisasi tag aktif pada daftar catatan dan filter notebook. |
 | `UC-06` | Mengelola To-Do List | Mahasiswa, Dosen | `todo_controller.py` | Daftar tugas aktif/selesai, panel detail (*Langkah-Langkah*, *Tenggat Waktu*, *Ingatkan Saya*, *Catatan Tambahan*), dan ekspor JSON. |
 | `UC-07` | Mengelola Kalender Agenda | Mahasiswa, Dosen | `calendar_controller.py` | Penjadwalan agenda perkuliahan, tampilan grid Bulan/Minggu/Hari, ringkasan progres, serta rincian hitungan per kategori. |

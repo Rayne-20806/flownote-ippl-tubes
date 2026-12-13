@@ -60,8 +60,8 @@ function selectTaskDetail(taskId) {
 
     const titleEl = document.getElementById('detailTaskTitle');
     const subEl = document.getElementById('detailTaskSubtitle');
-    const dueEl = document.getElementById('detailMetaDue');
-    const remEl = document.getElementById('detailMetaReminder');
+    const dueEl = document.getElementById('detailMetaDueText') || document.getElementById('detailMetaDue');
+    const remEl = document.getElementById('detailMetaReminderText') || document.getElementById('detailMetaReminder');
     const statusEl = document.getElementById('detailMetaStatus');
     const notesInput = document.getElementById('detailExtraNotesInput');
     const createdEl = document.getElementById('detailCreatedAt');
@@ -69,8 +69,8 @@ function selectTaskDetail(taskId) {
 
     if (titleEl) titleEl.textContent = task.title;
     if (subEl) subEl.textContent = task.subtitle || 'Tugas Akademik Pengguna';
-    if (dueEl) dueEl.textContent = (task.tenggat_waktu || 'Belum diatur') + ' ✎';
-    if (remEl) remEl.textContent = (task.pengingat_display || 'Tidak diatur') + ' ✎';
+    if (dueEl) dueEl.textContent = task.tenggat_waktu || 'Belum diatur';
+    if (remEl) remEl.textContent = task.pengingat_display || 'Tidak diatur';
     if (statusEl) statusEl.textContent = task.isSelesai ? 'Selesai' : 'Aktif';
     if (notesInput) notesInput.value = task.catatan || '';
     if (createdEl) createdEl.textContent = `Dibuat pada ${task.dibuat_pada || '-'}`;
@@ -250,24 +250,37 @@ async function editActiveTaskDueDate() {
     if (!activeSelectedTaskId) return;
     const task = currentTasksData[activeSelectedTaskId];
     if (!task) return;
-    const nextDue = prompt(
-        'Masukkan Tenggat Waktu (misal: 2026-12-15 23:59 atau "Besok, 23:59 WIB", kosongkan untuk menghapus):',
-        task.tenggat || ''
-    );
+    const nextDue = await window.flowDeadlinePrompt({
+        title: 'Atur Tenggat Waktu',
+        message: 'Pilih cepat preset atau tentukan tanggal & jam tenggat tanpa perlu mengetik:',
+        defaultValue: task.tenggat || '',
+        allowClear: true,
+        clearText: 'Hapus Tenggat',
+        confirmText: 'Simpan Tenggat',
+    });
     if (nextDue === null) return;
-    await persistActiveTaskPatch(activeSelectedTaskId, { tenggat: nextDue.trim() }, 'Tenggat waktu diperbarui.');
+    const msg = nextDue.trim() ? 'Tenggat waktu diperbarui.' : 'Tenggat waktu dihapus.';
+    await persistActiveTaskPatch(activeSelectedTaskId, { tenggat: nextDue.trim() }, msg);
 }
 
 async function editActiveTaskReminder() {
     if (!activeSelectedTaskId) return;
     const task = currentTasksData[activeSelectedTaskId];
     if (!task) return;
-    const nextRem = prompt(
-        'Atur Pengingat "Ingatkan Saya" (misal: "Besok Pagi, 08:00 WIB" atau "1 Jam Sebelum Tenggat"):',
-        task.pengingat || 'Pagi, 08:00 WIB'
-    );
+    const nextRem = await window.flowPrompt({
+        title: 'Atur Pengingat Tugas',
+        message: 'Pilih jadwal pengingat "Ingatkan Saya" dengan 1 klik atau ubah sesuai kebutuhan:',
+        label: 'Waktu Pengingat',
+        defaultValue: task.pengingat || 'Pagi, 08:00 WIB',
+        placeholder: 'Contoh: Besok Pagi, 08:00 WIB',
+        suggestions: ['Pagi, 08:00 WIB', '15 Menit Sebelum Tenggat', '1 Jam Sebelum Tenggat', 'Malam, 19:00 WIB'],
+        allowClear: true,
+        clearText: 'Nonaktifkan',
+        confirmText: 'Simpan Pengingat',
+    });
     if (nextRem === null) return;
-    await persistActiveTaskPatch(activeSelectedTaskId, { pengingat: nextRem.trim() }, 'Pengingat tugas diperbarui.');
+    const msg = nextRem.trim() ? 'Pengingat tugas diperbarui.' : 'Pengingat dinonaktifkan.';
+    await persistActiveTaskPatch(activeSelectedTaskId, { pengingat: nextRem.trim() }, msg);
 }
 
 async function saveActiveTaskExtraNotes() {
@@ -285,7 +298,14 @@ async function editTaskPrompt(event, taskId) {
     const task = currentTasksData[taskId];
     if (!task) return;
 
-    const updated = prompt('Ubah judul tugas:', task.title);
+    const updated = await window.flowPrompt({
+        title: 'Ubah Judul Tugas',
+        message: 'Perbarui deskripsi judul item To-Do Anda:',
+        label: 'Judul Tugas',
+        defaultValue: task.title,
+        confirmText: 'Simpan Judul',
+        validate: (v) => (!v || v.trim().length < 2 ? 'Judul tugas minimal 2 karakter.' : null),
+    });
     if (!updated || !updated.trim() || updated.trim() === task.title) return;
 
     await persistActiveTaskPatch(taskId, { isiTugas: updated.trim() }, 'Judul tugas berhasil diperbarui.');
@@ -394,7 +414,13 @@ async function clearCompletedTasks() {
         showToast('Tidak ada tugas selesai yang perlu dihapus.');
         return;
     }
-    if (!confirm('Hapus seluruh riwayat tugas yang telah selesai?')) return;
+    const ok = await window.flowConfirm({
+        title: 'Bersihkan Tugas Selesai',
+        message: 'Hapus seluruh riwayat tugas yang telah ditandai selesai secara permanen?',
+        confirmText: 'Ya, Bersihkan',
+        danger: true,
+    });
+    if (!ok) return;
 
     try {
         const res = await fetch('/api/todos/completed', { method: 'DELETE' });
@@ -427,7 +453,13 @@ async function deleteActiveTask() {
     if (!activeSelectedTaskId) return;
     const task = currentTasksData[activeSelectedTaskId];
     if (!task) return;
-    if (!confirm(`Hapus tugas "${task.title}" secara permanen?`)) return;
+    const ok = await window.flowConfirm({
+        title: 'Hapus Tugas',
+        message: `Hapus tugas "${task.title}" secara permanen dari To-Do List?`,
+        confirmText: 'Ya, Hapus',
+        danger: true,
+    });
+    if (!ok) return;
 
     try {
         const res = await fetch(`/api/todos/${encodeURIComponent(activeSelectedTaskId)}`, {
@@ -461,8 +493,15 @@ function closeTaskDetailPanel() {
     if (panel) panel.style.display = 'none';
 }
 
-function openDatePromptForTask() {
-    const dateStr = prompt('Tenggat waktu untuk tugas baru (contoh: 15 Des 2026, 23:59):', quickAddDraftDue || 'Besok, 23:59 WIB');
+async function openDatePromptForTask() {
+    const dateStr = await window.flowDeadlinePrompt({
+        title: 'Tenggat Waktu Tugas Baru',
+        message: 'Pilih preset waktu cepat atau atur tanggal & jam pengumpulan tugas baru:',
+        defaultValue: quickAddDraftDue || '',
+        allowClear: true,
+        clearText: 'Tanpa Tenggat',
+        confirmText: 'Terapkan',
+    });
     if (dateStr !== null) {
         quickAddDraftDue = dateStr.trim();
         updateQuickDraftBadge();
@@ -471,8 +510,18 @@ function openDatePromptForTask() {
     }
 }
 
-function openReminderPromptForTask() {
-    const remStr = prompt('Atur waktu pengingat "Ingatkan Saya" (contoh: Pagi, 08:00 WIB):', quickAddDraftReminder || 'Pagi, 08:00 WIB');
+async function openReminderPromptForTask() {
+    const remStr = await window.flowPrompt({
+        title: 'Pengingat Tugas Baru',
+        message: 'Pilih pengingat cepat "Ingatkan Saya" untuk tugas yang akan ditambahkan:',
+        label: 'Waktu Pengingat',
+        defaultValue: quickAddDraftReminder || 'Pagi, 08:00 WIB',
+        placeholder: 'Contoh: Pagi, 08:00 WIB',
+        suggestions: ['Pagi, 08:00 WIB', '15 Menit Sebelum Tenggat', '1 Jam Sebelum Tenggat', 'Malam, 19:00 WIB'],
+        allowClear: true,
+        clearText: 'Nonaktifkan',
+        confirmText: 'Terapkan',
+    });
     if (remStr !== null) {
         quickAddDraftReminder = remStr.trim();
         updateQuickDraftBadge();

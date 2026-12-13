@@ -227,7 +227,10 @@
 
 .btn-bookmark.active {
     color: var(--color-burgundy);
-    fill: var(--color-burgundy);
+}
+
+.btn-bookmark.active svg {
+    fill: currentColor;
 }
 
 .note-card-main {

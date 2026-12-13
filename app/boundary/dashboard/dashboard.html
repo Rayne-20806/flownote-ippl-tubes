@@ -127,7 +127,7 @@
                     <span class="panel-badge-pink" id="dashboardTodoBadge" data-pending="{{ pending_count }}" data-done="{{ done_todos }}" data-total="{{ total_todos }}">{{ pending_count }} Belum Selesai</span>
                 </div>
 
-                <div class="todo-item-list">
+                <div class="todo-item-list" id="dashboardTodoList">
                     {% if pending_todos %}
                         {% for todo in pending_todos %}
                         <div class="todo-item">
@@ -141,14 +141,14 @@
                         </div>
                         {% endfor %}
                     {% else %}
-                        <div style="padding: 1rem 0; color: var(--color-text-muted); font-size: 0.88rem;">Belum ada tugas di daftar To-Do Anda.</div>
+                        <div id="dashboardTodoEmpty" style="padding: 1rem 0; color: var(--color-text-muted); font-size: 0.88rem;">Belum ada tugas di daftar To-Do Anda.</div>
                     {% endif %}
                 </div>
             </div>
 
-            <a href="/todo" class="btn-add-todo" style="text-decoration: none;">
+            <button type="button" class="btn-add-todo" id="btnDashboardAddTodo" onclick="openDashboardAddTodoModal()">
                 + Tambah Tugas Baru
-            </a>
+            </button>
         </div>
 
         <!-- Kolom 2: Agenda Terdekat (Timeline) -->
@@ -265,8 +265,241 @@
 </main>
 {% endblock %}
 
+{% block extra_modal %}
+<!-- Modal Quick-Add Tugas dari Beranda (Sinkron dengan To-Do List MySQL) -->
+<div id="modalDashboardAddTodo" class="flownote-modal-overlay" style="display: none;" onclick="if(event.target===this) closeDashboardAddTodoModal();">
+    <div class="flownote-modal-card modal-card-md" role="dialog" aria-modal="true" aria-labelledby="modalDashTodoTitle">
+        <button type="button" class="modal-close-btn" onclick="closeDashboardAddTodoModal()" aria-label="Tutup">&times;</button>
+        <div class="modal-header-block">
+            <h2 id="modalDashTodoTitle" class="modal-title-serif">Tambah Tugas Baru</h2>
+            <p class="modal-subtitle">Tugas baru otomatis tersimpan dan tersinkronisasi dengan modul To-Do List Anda.</p>
+        </div>
+
+        <form id="formDashboardAddTodo" onsubmit="handleDashboardAddTodoSubmit(event)">
+            <div class="modal-form-group">
+                <label for="inputDashTodoTitle" class="modal-form-label">JUDUL TUGAS</label>
+                <input type="text" id="inputDashTodoTitle" class="modal-input-text" placeholder="Contoh: Rangkum Bab 4 Implementasi & Pengujian..." required>
+            </div>
+
+            <div class="modal-form-group">
+                <label class="modal-form-label">TENGGAT WAKTU (OPSIONAL — PILIH CEPAT ATAU ATUR MANUAL)</label>
+                <div class="flow-dialog-chips" style="margin-top: 0; margin-bottom: 0.55rem;">
+                    <button type="button" class="flow-dialog-chip" onclick="setDashTodoDuePreset(0, '23:59')">Hari Ini, 23:59</button>
+                    <button type="button" class="flow-dialog-chip" onclick="setDashTodoDuePreset(1, '09:00')">Besok, 09:00</button>
+                    <button type="button" class="flow-dialog-chip" onclick="setDashTodoDuePreset(1, '23:59')">Besok, 23:59</button>
+                    <button type="button" class="flow-dialog-chip" onclick="setDashTodoDuePreset(3, '23:59')">3 Hari Lagi</button>
+                    <button type="button" class="flow-dialog-chip" onclick="setDashTodoDuePreset(7, '23:59')">1 Minggu Lagi</button>
+                    <button type="button" class="flow-dialog-chip" onclick="setDashTodoDuePreset(null, '')">Tanpa Tenggat</button>
+                </div>
+                <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 0.6rem;">
+                    <input type="date" id="inputDashTodoDue" class="modal-input-text" onchange="syncDashTodoTimeConstraint()">
+                    <input type="time" id="inputDashTodoTime" class="modal-input-text">
+                </div>
+                <small id="dashTodoTimeHint" style="display: none; margin-top: 0.35rem; font-size: 0.75rem; color: var(--color-burgundy); font-weight: 600;"></small>
+            </div>
+
+            <div class="modal-form-group">
+                <label for="inputDashTodoNotes" class="modal-form-label">CATATAN SINGKAT (OPSIONAL)</label>
+                <textarea id="inputDashTodoNotes" class="modal-input-text" rows="2" placeholder="Tambahkan detail ringkas atau referensi tugas..." style="resize: vertical;"></textarea>
+            </div>
+
+            <div class="modal-actions-row" style="justify-content: space-between; align-items: center;">
+                <a href="/todo" style="font-size: 0.82rem; font-weight: 600; color: var(--color-burgundy); text-decoration: none;">Buka To-Do List Lengkap &rarr;</a>
+                <div style="display: flex; gap: 0.6rem;">
+                    <button type="button" class="modal-btn-cancel" onclick="closeDashboardAddTodoModal()">Batal</button>
+                    <button type="submit" class="modal-btn-submit" id="btnSubmitDashTodo">Simpan Tugas</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
 {% block extra_js %}
 <script>
+    function escapeDashHtml(text) {
+        return String(text || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function getDashNowParts() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return {
+            dateKey: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+            hhmm: `${pad(now.getHours())}:${pad(now.getMinutes())}`
+        };
+    }
+
+    function syncDashTodoTimeConstraint() {
+        const dueEl = document.getElementById('inputDashTodoDue');
+        const timeEl = document.getElementById('inputDashTodoTime');
+        const hintEl = document.getElementById('dashTodoTimeHint');
+        const nowInfo = getDashNowParts();
+        if (!dueEl) return;
+        dueEl.min = nowInfo.dateKey;
+        if (timeEl) {
+            if (dueEl.value === nowInfo.dateKey) {
+                timeEl.min = nowInfo.hhmm;
+                if (!timeEl.value || timeEl.value < nowInfo.hhmm) {
+                    timeEl.value = '23:59' >= nowInfo.hhmm ? '23:59' : nowInfo.hhmm;
+                }
+                if (hintEl) {
+                    hintEl.textContent = `Untuk tenggat hari ini, jam minimal pukul ${nowInfo.hhmm} WIB.`;
+                    hintEl.style.display = 'block';
+                }
+            } else {
+                timeEl.removeAttribute('min');
+                if (dueEl.value && !timeEl.value) {
+                    timeEl.value = '23:59';
+                }
+                if (hintEl) hintEl.style.display = 'none';
+            }
+        }
+    }
+
+    function setDashTodoDuePreset(daysOffset, timeStr) {
+        const dueEl = document.getElementById('inputDashTodoDue');
+        const timeEl = document.getElementById('inputDashTodoTime');
+        const hintEl = document.getElementById('dashTodoTimeHint');
+        if (!dueEl || !timeEl) return;
+        if (daysOffset === null) {
+            dueEl.value = '';
+            timeEl.value = '';
+            timeEl.removeAttribute('min');
+            if (hintEl) hintEl.style.display = 'none';
+            return;
+        }
+        const d = new Date();
+        d.setDate(d.getDate() + Number(daysOffset || 0));
+        const pad = (n) => String(n).padStart(2, '0');
+        dueEl.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        timeEl.value = timeStr || '23:59';
+        syncDashTodoTimeConstraint();
+    }
+
+    function openDashboardAddTodoModal() {
+        const modal = document.getElementById('modalDashboardAddTodo');
+        const input = document.getElementById('inputDashTodoTitle');
+        syncDashTodoTimeConstraint();
+        if (modal) modal.style.display = 'flex';
+        if (input) setTimeout(() => input.focus(), 30);
+    }
+
+    function closeDashboardAddTodoModal() {
+        const modal = document.getElementById('modalDashboardAddTodo');
+        const form = document.getElementById('formDashboardAddTodo');
+        const hintEl = document.getElementById('dashTodoTimeHint');
+        if (modal) modal.style.display = 'none';
+        if (form) form.reset();
+        if (hintEl) hintEl.style.display = 'none';
+    }
+
+    function applyDashboardTodoStats(s) {
+        if (!s) return;
+        const badge = document.getElementById('dashboardTodoBadge');
+        const pctEl = document.getElementById('dashDonutPct');
+        const subEl = document.getElementById('dashGoalSubtitle');
+        const barEl = document.getElementById('dashProgressBar');
+        const circleEl = document.getElementById('dashDonutCircle');
+        if (badge) badge.textContent = `${s.pending} Belum Selesai`;
+        if (pctEl) pctEl.textContent = `${s.pct}%`;
+        if (subEl) subEl.textContent = `${s.done} dari ${s.total} target selesai`;
+        if (barEl) barEl.style.width = `${s.pct}%`;
+        if (circleEl) circleEl.setAttribute('stroke-dashoffset', String((251.32 * (1 - s.pct / 100)).toFixed(2)));
+    }
+
+    async function handleDashboardAddTodoSubmit(event) {
+        event.preventDefault();
+        const titleEl = document.getElementById('inputDashTodoTitle');
+        const dueEl = document.getElementById('inputDashTodoDue');
+        const timeEl = document.getElementById('inputDashTodoTime');
+        const notesEl = document.getElementById('inputDashTodoNotes');
+        const submitBtn = document.getElementById('btnSubmitDashTodo');
+
+        const title = titleEl ? titleEl.value.trim() : '';
+        const dueDate = dueEl ? dueEl.value.trim() : '';
+        const dueTime = timeEl ? timeEl.value.trim() : '';
+        const catatan = notesEl ? notesEl.value.trim() : '';
+
+        if (title.length < 2) {
+            if (typeof showFlowToast === 'function') showFlowToast('Judul tugas minimal 2 karakter.');
+            return;
+        }
+
+        const nowInfo = getDashNowParts();
+        if (dueDate) {
+            if (dueDate < nowInfo.dateKey) {
+                if (typeof showFlowToast === 'function') showFlowToast('Tanggal tenggat tidak boleh di masa lalu.');
+                if (dueEl) dueEl.focus();
+                return;
+            }
+            if (dueDate === nowInfo.dateKey && dueTime && dueTime < nowInfo.hhmm) {
+                if (typeof showFlowToast === 'function') showFlowToast(`Jam tenggat hari ini harus setelah pukul ${nowInfo.hhmm} WIB.`);
+                if (timeEl) timeEl.focus();
+                return;
+            }
+        }
+        const tenggat = dueDate ? (dueTime ? `${dueDate}T${dueTime}` : dueDate) : '';
+
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+            const res = await fetch('/api/todos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    isiTugas: title,
+                    tenggat: tenggat,
+                    catatan: catatan
+                })
+            });
+            const payload = await res.json();
+            if (!res.ok || !payload.success || !payload.data || !payload.data.task) {
+                if (typeof showFlowToast === 'function') showFlowToast(payload.message || 'Gagal menambah tugas.');
+                return;
+            }
+
+            const task = payload.data.task;
+            const listEl = document.getElementById('dashboardTodoList');
+            const emptyEl = document.getElementById('dashboardTodoEmpty');
+            if (emptyEl) emptyEl.remove();
+
+            if (listEl) {
+                const dateDisplay = task.tenggat ? (task.tenggat_waktu || task.due_date) : 'Baru saja';
+                const row = document.createElement('div');
+                row.className = 'todo-item';
+                row.innerHTML = `
+                    <input type="checkbox" id="dash_todo_${escapeDashHtml(task.idTugasTodo)}" onchange="toggleDashboardTodo(this, '${escapeDashHtml(task.idTugasTodo)}')">
+                    <div class="todo-content">
+                        <label for="dash_todo_${escapeDashHtml(task.idTugasTodo)}" class="todo-title">${escapeDashHtml(task.title)}</label>
+                        <div class="todo-meta">
+                            <span>📅 ${escapeDashHtml(dateDisplay)}</span>
+                        </div>
+                    </div>
+                `;
+                listEl.prepend(row);
+            }
+
+            applyDashboardTodoStats(payload.data.stats);
+            closeDashboardAddTodoModal();
+            if (typeof showFlowToast === 'function') showFlowToast('Tugas baru tersimpan dan sinkron ke To-Do List!');
+        } catch (err) {
+            if (typeof showFlowToast === 'function') showFlowToast('Gagal terhubung ke server.');
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeDashboardAddTodoModal();
+        }
+    });
+
     async function toggleDashboardBookmark(btn, noteId) {
         if (!noteId) return;
         try {
@@ -305,17 +538,7 @@
             });
             const payload = await res.json();
             if (res.ok && payload.success && payload.data && payload.data.stats) {
-                const s = payload.data.stats;
-                const badge = document.getElementById('dashboardTodoBadge');
-                const pctEl = document.getElementById('dashDonutPct');
-                const subEl = document.getElementById('dashGoalSubtitle');
-                const barEl = document.getElementById('dashProgressBar');
-                const circleEl = document.getElementById('dashDonutCircle');
-                if (badge) badge.textContent = `${s.pending} Belum Selesai`;
-                if (pctEl) pctEl.textContent = `${s.pct}%`;
-                if (subEl) subEl.textContent = `${s.done} dari ${s.total} target selesai`;
-                if (barEl) barEl.style.width = `${s.pct}%`;
-                if (circleEl) circleEl.setAttribute('stroke-dashoffset', String((251.32 * (1 - s.pct / 100)).toFixed(2)));
+                applyDashboardTodoStats(payload.data.stats);
             } else {
                 cb.checked = !cb.checked;
             }

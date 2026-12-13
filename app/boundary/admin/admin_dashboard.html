@@ -173,7 +173,7 @@
                             <line x1="12" y1="5" x2="12" y2="19"></line>
                             <line x1="5" y1="12" x2="19" y2="12"></line>
                         </svg>
-                        <span>+ Tambah Produk Baru</span>
+                        <span>Tambah Produk Baru</span>
                     </button>
                 </div>
             </div>
@@ -501,7 +501,7 @@
                         <label for="adminProdFile" class="admin-form-label">
                             Unggah Berkas Template <span class="required-star" id="fileRequiredStar">*</span>
                         </label>
-                        <input type="file" id="adminProdFile" class="admin-form-input">
+                        <input type="file" id="adminProdFile" class="admin-form-input" accept=".pdf,.fnote,.notion,.markdown,.docx,.latex,.md,.txt">
                         <span id="errProdFile" class="form-error-msg" role="alert"></span>
                         <span class="form-hint" id="fileUploadHintText">Format: .pdf, .fnote, .notion, .markdown, .docx, .latex (Maks. 50 MB)</span>
                     </div>
@@ -519,6 +519,7 @@
     <script>
         window.FLOWNOTE_ADMIN_PRODUCTS = {{ products|tojson|safe }};
     </script>
+    <script src="/static/js/main.js"></script>
     <script src="/static/js/admin_store.js"></script>
 </body>
 </html>

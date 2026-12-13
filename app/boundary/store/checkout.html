@@ -26,7 +26,7 @@
         <!-- Timer Sesi Berakhir (Countdown Sesi PoS) -->
         <div class="checkout-timer-badge" id="checkoutTimerBadge" title="Klik untuk menguji simulasi Sesi Kadaluarsa (00:00) / Reset">
             <span class="timer-dot"></span>
-            <span>SESI BERAKHIR: <span id="checkoutTimerText">01:00</span></span>
+            <span>SESI BERAKHIR: <span id="checkoutTimerText">10:00</span></span>
         </div>
     </div>
 
@@ -71,9 +71,17 @@
                             </div>
                             <span class="payment-badge-tag">Instan &amp; Bebas Biaya Admin</span>
                         </div>
-                        <!-- Kotak Dinamis QRIS -->
-                        <div class="qris-dynamic-box" style="display: block;">
-                            ⓘ Kode QR dinamis nasional akan digenerasi otomatis saat Anda menekan tombol <strong>Bayar Sekarang</strong>. Kompatibel dengan seluruh aplikasi perbankan digital Indonesia.
+                        <!-- Kotak Dinamis Kode QRIS Langsung -->
+                        <div class="qris-dynamic-box payment-detail-panel" id="qrisDetailPanel" style="display: block;" onclick="event.stopPropagation()">
+                            <div class="qris-preview-flex">
+                                <div class="qris-svg-frame" id="qrisInlineSvg" aria-label="Kode QRIS Pembayaran FlowNote"></div>
+                                <div class="qris-preview-info">
+                                    <div class="qris-nmid-badge">QRIS • NMID: ID102026000512</div>
+                                    <div class="qris-merchant-name">FlowNote Digital Academic Store</div>
+                                    <div class="qris-amount-line">Nominal Tagihan: <strong id="qrisInlineAmount">{{ cart.subtotalFormatted }}</strong></div>
+                                    <p class="qris-helper-copy">Kode QRIS siap dipindai dengan aplikasi GoPay, OVO, DANA, ShopeePay, LinkAja, maupun Mobile Banking. Klik <strong>Bayar Sekarang</strong> untuk memperbesar QR &amp; konfirmasi pembayaran.</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -101,6 +109,32 @@
                             </div>
                             <span class="payment-badge-tag">24 Jam</span>
                         </div>
+                        <div class="payment-detail-panel" id="bankDetailPanel" style="display: none;" onclick="event.stopPropagation()">
+                            <div class="payment-va-banner">
+                                <span>Nomor Virtual Account Tujuan:</span>
+                                <strong id="bankVaPreview">8808 • 0051 • 2026 • 01</strong>
+                            </div>
+                            <div class="payment-input-grid">
+                                <div>
+                                    <label for="bankProviderSelect" class="payment-field-label">PILIH BANK</label>
+                                    <select id="bankProviderSelect" class="payment-detail-input">
+                                        <option value="BCA">BCA Virtual Account</option>
+                                        <option value="Mandiri">Bank Mandiri (VA)</option>
+                                        <option value="BNI">BNI Virtual Account</option>
+                                        <option value="BRI">BRI BRIVA</option>
+                                        <option value="Permata">Permata Bank VA</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="bankAccountNumber" class="payment-field-label">NO. REKENING PENGIRIM</label>
+                                    <input type="text" id="bankAccountNumber" class="payment-detail-input" inputmode="numeric" maxlength="20" placeholder="Contoh: 1310012345678">
+                                </div>
+                            </div>
+                            <div style="margin-top: 0.55rem;">
+                                <label for="bankAccountName" class="payment-field-label">NAMA PEMILIK REKENING</label>
+                                <input type="text" id="bankAccountName" class="payment-detail-input" placeholder="Masukkan nama pengirim sesuai rekening bank">
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Opsi 3: Direct E-Wallet & PayLater -->
@@ -116,8 +150,30 @@
                                 </div>
                                 <div class="payment-name-wrap">
                                     <h4>Direct E-Wallet &amp; PayLater</h4>
-                                    <span>ShopeePay Direct Link / GoPay Pin</span>
+                                    <span>GoPay, OVO, DANA, ShopeePay, LinkAja</span>
                                 </div>
+                            </div>
+                        </div>
+                        <div class="payment-detail-panel" id="ewalletDetailPanel" style="display: none;" onclick="event.stopPropagation()">
+                            <div class="payment-input-grid">
+                                <div>
+                                    <label for="ewalletProviderSelect" class="payment-field-label">PENYEDIA E-WALLET</label>
+                                    <select id="ewalletProviderSelect" class="payment-detail-input">
+                                        <option value="GoPay">GoPay</option>
+                                        <option value="OVO">OVO</option>
+                                        <option value="DANA">DANA</option>
+                                        <option value="ShopeePay">ShopeePay</option>
+                                        <option value="LinkAja">LinkAja</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="ewalletPhoneInput" class="payment-field-label">NOMOR HP TERDAFTAR</label>
+                                    <input type="tel" id="ewalletPhoneInput" class="payment-detail-input" inputmode="numeric" maxlength="16" placeholder="Contoh: 081234567890">
+                                </div>
+                            </div>
+                            <div style="margin-top: 0.55rem;">
+                                <label for="ewalletAccountName" class="payment-field-label">NAMA AKUN E-WALLET (OPSIONAL)</label>
+                                <input type="text" id="ewalletAccountName" class="payment-detail-input" placeholder="Contoh: Ryan Muhamad Saputra">
                             </div>
                         </div>
                     </div>
@@ -263,6 +319,28 @@
 {% endblock %}
 
 {% block extra_modal %}
+<!-- Modal Scan Kode QRIS Dinamis -->
+<div class="store-modal-backdrop" id="qrisScanModal" role="dialog" aria-modal="true" aria-labelledby="qrisModalTitle">
+    <div class="store-modal-content" style="max-width: 440px; text-align: center;">
+        <div class="modal-body" style="padding: 2rem 1.75rem 1.35rem; align-items: center; gap: 0.9rem;">
+            <span class="payment-badge-tag">QRIS STANDAR NASIONAL</span>
+            <h3 id="qrisModalTitle" style="font-size: 1.25rem; font-weight: 800; color: var(--color-text); margin: 0;">Pindai Kode QRIS</h3>
+            <p style="font-size: 0.84rem; color: var(--color-muted-rose); margin: 0; line-height: 1.45;">
+                FlowNote Digital Store • NMID: <strong>ID102026000512</strong>
+            </p>
+            <div class="qris-modal-qr-box" id="qrisModalSvg"></div>
+            <div style="width: 100%; background: var(--color-bg-secondary, #FAF5ED); border: 1px dashed var(--color-border); border-radius: 10px; padding: 0.75rem 1rem; display: flex; justify-content: space-between; font-size: 0.88rem;">
+                <span style="color: var(--color-muted-rose);">Total Pembayaran</span>
+                <strong id="qrisModalAmount" style="color: var(--color-burgundy); font-size: 1rem;">Rp 0</strong>
+            </div>
+        </div>
+        <div class="modal-footer" style="justify-content: center; gap: 0.75rem;">
+            <button type="button" class="btn-download-template" id="btnCancelQrisScan">Batal</button>
+            <button type="button" class="btn-add-cart" id="btnConfirmQrisPaid">Konfirmasi Sudah Bayar</button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Pembayaran Berhasil (Lunas) -->
 <div class="store-modal-backdrop" id="successPaymentModal" role="dialog" aria-modal="true">
     <div class="store-modal-content" style="max-width: 520px; text-align: center;">

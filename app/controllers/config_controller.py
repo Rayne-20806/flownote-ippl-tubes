@@ -3,10 +3,12 @@
 # Preferensi Akun, Penggantian Tema (Light/Dark), & Pengaturan Sistem (Full-Stack)
 # ==============================================================================
 
+import os
 import re
 import pymysql
 from typing import Dict, Any, Optional
-from flask import Blueprint, render_template, request, session, redirect, url_for
+from flask import Blueprint, render_template, request, session, redirect, url_for, current_app
+from werkzeug.utils import secure_filename
 from database.connection import get_db_connection, db_transaction
 from app.utils.helpers import (
     api_response,
@@ -18,6 +20,8 @@ from app.utils.db_services import (
     get_user_owned_product_ids,
     compute_initials,
     get_user_notifications,
+    get_user_avatar_url,
+    delete_user_avatar_files,
 )
 from app.entities.konfigurasi import Konfigurasi
 
@@ -88,6 +92,7 @@ class ConfigController:
                     "nim": user["idPengguna"],
                     "departemen_fakultas": user.get("prodi") or ("Administrator Sistem" if user["tipeAkun"] == "Admin" else "Informatika"),
                     "initials": compute_initials(user["namaLengkap"]),
+                    "avatar_url": get_user_avatar_url(user["idPengguna"]),
                     "role_badge": user["tipeAkun"],
                     "is_verified": True,
                 },
@@ -191,29 +196,31 @@ class ConfigController:
     def updateProfil(
         self, idPengguna: str, namaLengkap: str, email: str, prodi: str
     ) -> tuple[bool, str]:
-        """Memperbarui nama lengkap, email institusi, dan prodi pengguna secara atomik."""
+        """Memperbarui nama lengkap dan prodi pengguna; email institusi dikunci sesuai SKPL."""
         nama_clean = str(namaLengkap or "").strip()
         email_clean = str(email or "").strip().lower()
         prodi_clean = str(prodi or "").strip()
 
         if len(nama_clean) < 2:
             return False, "Nama lengkap minimal 2 karakter."
-        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email_clean):
-            return False, "Format email tidak valid."
 
         try:
             with db_transaction() as conn:
                 with conn.cursor() as cursor:
                     cursor.execute(
-                        "SELECT idPengguna FROM Pengguna WHERE LOWER(email) = %s AND idPengguna <> %s LIMIT 1;",
-                        (email_clean, idPengguna),
+                        "SELECT email FROM Pengguna WHERE idPengguna = %s LIMIT 1;",
+                        (idPengguna,),
                     )
-                    if cursor.fetchone():
-                        return False, "Email tersebut sudah digunakan oleh akun lain."
+                    cur_row = cursor.fetchone()
+                    if not cur_row:
+                        return False, "Akun pengguna tidak ditemukan."
+                    locked_email = str(cur_row["email"] or "").strip().lower()
+                    if email_clean and email_clean != locked_email:
+                        return False, "Email institusi dikunci dan tidak dapat diubah."
 
                     cursor.execute(
-                        "UPDATE Pengguna SET namaLengkap = %s, email = %s WHERE idPengguna = %s;",
-                        (nama_clean[:100], email_clean[:100], idPengguna),
+                        "UPDATE Pengguna SET namaLengkap = %s WHERE idPengguna = %s;",
+                        (nama_clean[:100], idPengguna),
                     )
 
                     cursor.execute(
@@ -277,7 +284,7 @@ def api_get_settings():
 
 @config_bp.route("/api/settings/profile", methods=["PUT", "POST"])
 def api_update_profile():
-    """Menyimpan perubahan profil pengguna ke Pengguna & MahasiswaDosen."""
+    """Menyimpan perubahan nama & prodi pengguna; menolak upaya penggantian email terkunci."""
     user = get_current_user()
     payload = request.get_json(silent=True) or {}
     nama = payload.get("namaLengkap") or payload.get("nama_lengkap") or ""
@@ -286,17 +293,86 @@ def api_update_profile():
 
     ok, msg = config_controller.updateProfil(user["idPengguna"], nama, email, prodi)
     if not ok:
-        return api_response(False, msg, status_code=400)
+        status = 403 if "dikunci" in msg.lower() else 400
+        return api_response(False, msg, status_code=status)
 
-    # Sinkronkan data sesi Flask dengan perubahan terbaru di MySQL
+    # Sinkronkan data sesi Flask (email tetap dipertahankan dari database/sesi)
     updated_user = dict(user)
     updated_user["namaLengkap"] = str(nama).strip()[:100]
-    updated_user["email"] = str(email).strip()[:100]
     updated_user["prodi"] = str(prodi).strip()[:50] or updated_user.get("prodi", "")
     session["user"] = updated_user
 
     data = config_controller.getPengaturan(user["idPengguna"])
     return api_response(True, msg, data)
+
+
+def _is_valid_raster_image(raw_head: bytes, ext: str) -> bool:
+    """Memvalidasi magic bytes header gambar agar berkas bukan skrip/eksekutabel tersamar."""
+    if ext == ".png":
+        return raw_head.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext in (".jpg", ".jpeg"):
+        return raw_head.startswith(b"\xff\xd8\xff")
+    if ext == ".webp":
+        return len(raw_head) >= 12 and raw_head[:4] == b"RIFF" and raw_head[8:12] == b"WEBP"
+    return False
+
+
+@config_bp.route("/api/settings/avatar", methods=["POST"])
+def api_upload_avatar():
+    """Mengunggah & memvalidasi foto profil pengguna ke static/uploads/avatars/."""
+    user_id = get_current_user_id()
+    if "avatar" not in request.files or not request.files["avatar"].filename:
+        return api_response(False, "Pilih berkas gambar foto profil terlebih dahulu.", status_code=400)
+
+    f = request.files["avatar"]
+    fname = secure_filename(f.filename)
+    _, ext = os.path.splitext(fname.lower())
+    if ext not in (".png", ".jpg", ".jpeg", ".webp"):
+        return api_response(
+            False,
+            "Format foto tidak didukung. Gunakan gambar .png, .jpg, .jpeg, atau .webp.",
+            status_code=400,
+        )
+
+    raw_bytes = f.read(2 * 1024 * 1024 + 1)
+    if not raw_bytes:
+        return api_response(False, "Berkas foto profil kosong.", status_code=400)
+    if len(raw_bytes) > 2 * 1024 * 1024:
+        return api_response(False, "Ukuran foto profil maksimal 2 MB.", status_code=400)
+    if not _is_valid_raster_image(raw_bytes[:16], ext):
+        return api_response(
+            False,
+            "Berkas bukan file gambar yang valid (header PNG/JPG/WEBP tidak cocok).",
+            status_code=400,
+        )
+
+    safe_uid = re.sub(r"[^A-Za-z0-9_\-]", "", str(user_id))
+    root_dir = os.path.abspath(os.path.join(current_app.root_path, ".."))
+    avatar_dir = os.path.join(root_dir, "static", "uploads", "avatars")
+    os.makedirs(avatar_dir, exist_ok=True)
+    delete_user_avatar_files(safe_uid, root_dir=root_dir)
+
+    dest_path = os.path.join(avatar_dir, f"{safe_uid}{ext}")
+    with open(dest_path, "wb") as out_f:
+        out_f.write(raw_bytes)
+
+    avatar_url = get_user_avatar_url(safe_uid, root_dir=root_dir)
+    return api_response(True, "Foto profil berhasil diperbarui!", {"avatar_url": avatar_url}, status_code=200)
+
+
+@config_bp.route("/api/settings/avatar", methods=["DELETE"])
+def api_delete_avatar():
+    """Menghapus foto profil khusus dan mengembalikan tampilan ke inisial nama."""
+    user = get_current_user() or {}
+    user_id = get_current_user_id()
+    root_dir = os.path.abspath(os.path.join(current_app.root_path, ".."))
+    delete_user_avatar_files(user_id, root_dir=root_dir)
+    initials = compute_initials(user.get("namaLengkap") or "FN")
+    return api_response(
+        True,
+        "Foto profil dihapus; tampilan kembali ke inisial akun.",
+        {"avatar_url": None, "initials": initials},
+    )
 
 
 @config_bp.route("/api/settings/theme", methods=["PUT", "POST"])

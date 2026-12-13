@@ -7,7 +7,7 @@ from typing import List, Dict, Any
 from flask import Blueprint, request
 from database.connection import get_db_connection
 from app.utils.helpers import api_response, get_current_user, get_current_user_id, slugify_text
-from app.utils.db_services import format_relative_id, strip_html
+from app.utils.db_services import format_relative_id, strip_html, parse_todo_payload
 
 search_bp = Blueprint("search", __name__)
 
@@ -112,12 +112,112 @@ class SearchController:
                 conn.close()
 
 
+    def cariGlobal(self, idPengguna: str, kataKunci: str) -> Dict[str, Any]:
+        """Pencarian lintas entitas (Catatan, Notebook, Tag, Tugas To-Do) untuk topbar floating search."""
+        q = str(kataKunci or "").strip()
+        notes_full = self.cariCatatan(idPengguna, q)
+        if not q:
+            return {"notes_full": notes_full, "notebooks": [], "tags": [], "todos": []}
+
+        like_pat = f"%{q}%"
+        like_tag = f"%{q.lstrip('#')}%"
+        conn = None
+        notebooks: List[Dict[str, Any]] = []
+        tags: List[Dict[str, Any]] = []
+        todos: List[Dict[str, Any]] = []
+        try:
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT n.idNotebook, n.NamaNotebook, COUNT(c.idCatatan) AS total_catatan
+                    FROM Notebook n
+                    LEFT JOIN Catatan c ON n.idNotebook = c.idNotebook
+                    WHERE n.idPengguna = %s AND n.NamaNotebook LIKE %s
+                    GROUP BY n.idNotebook, n.NamaNotebook
+                    ORDER BY n.NamaNotebook ASC
+                    LIMIT 5;
+                    """,
+                    (idPengguna, like_pat),
+                )
+                for r in cursor.fetchall():
+                    slug = slugify_text(r["NamaNotebook"])
+                    notebooks.append({
+                        "idNotebook": r["idNotebook"],
+                        "NamaNotebook": r["NamaNotebook"],
+                        "slug": slug,
+                        "totalCatatan": int(r.get("total_catatan") or 0),
+                        "url": f"/notebooks/{slug}",
+                    })
+
+                cursor.execute(
+                    """
+                    SELECT t.namaTag, t.warnaLabel, COUNT(DISTINCT t.idCatatan) AS total_catatan
+                    FROM Tag t
+                    JOIN Catatan c ON t.idCatatan = c.idCatatan
+                    WHERE c.idPengguna = %s
+                      AND LOWER(REPLACE(t.namaTag, '#', '')) NOT IN ('bookmark', 'pinned')
+                      AND LOWER(REPLACE(t.namaTag, '#', '')) LIKE LOWER(%s)
+                    GROUP BY t.namaTag, t.warnaLabel
+                    ORDER BY total_catatan DESC, t.namaTag ASC
+                    LIMIT 6;
+                    """,
+                    (idPengguna, like_tag),
+                )
+                for r in cursor.fetchall():
+                    tag_raw = str(r["namaTag"] or "")
+                    tag_clean = tag_raw.lstrip("#")
+                    display_tag = tag_raw if tag_raw.startswith("#") else f"#{tag_raw}"
+                    tags.append({
+                        "namaTag": display_tag,
+                        "cleanTag": tag_clean,
+                        "warnaLabel": r.get("warnaLabel") or "#7B3F4B",
+                        "totalCatatan": int(r.get("total_catatan") or 0),
+                        "url": f"/notes?tag={tag_clean}",
+                    })
+
+                cursor.execute(
+                    """
+                    SELECT idTugasTodo, isiTugas, isSelesai
+                    FROM TugasTodo
+                    WHERE idPengguna = %s
+                    ORDER BY tglDibuat DESC
+                    LIMIT 30;
+                    """,
+                    (idPengguna,),
+                )
+                q_low = q.lower()
+                for r in cursor.fetchall():
+                    parsed = parse_todo_payload(r.get("isiTugas"))
+                    if q_low in parsed["title"].lower() or q_low in parsed["catatan"].lower():
+                        todos.append({
+                            "idTugasTodo": r["idTugasTodo"],
+                            "title": parsed["title"],
+                            "isSelesai": bool(r.get("isSelesai")),
+                            "url": "/todo",
+                        })
+                        if len(todos) >= 4:
+                            break
+        except Exception as exc:
+            print(f"[SearchController.cariGlobal] Error: {exc}")
+        finally:
+            if conn:
+                conn.close()
+
+        return {
+            "notes_full": notes_full,
+            "notebooks": notebooks,
+            "tags": tags,
+            "todos": todos,
+        }
+
+
 search_controller = SearchController()
 
 
 @search_bp.route("/api/search", methods=["GET"])
 def api_search_notes():
-    """Endpoint pencarian global catatan & tag milik pengguna login."""
+    """Endpoint pencarian global catatan, notebook, tag, & tugas milik pengguna login."""
     if not get_current_user():
         return api_response(False, "Sesi login diperlukan.", status_code=401)
 
@@ -127,7 +227,22 @@ def api_search_notes():
 
     if tag:
         items = search_controller.filterByTag(user_id, tag)
-    else:
-        items = search_controller.cariCatatan(user_id, q)
+        return api_response(
+            True,
+            f"Ditemukan {len(items)} catatan.",
+            {"notes": items, "notebooks": [], "tags": [], "todos": [], "total": len(items)},
+        )
 
-    return api_response(True, f"Ditemukan {len(items)} catatan.", {"notes": items, "total": len(items)})
+    res = search_controller.cariGlobal(user_id, q)
+    items = res["notes_full"]
+    return api_response(
+        True,
+        f"Ditemukan {len(items)} catatan.",
+        {
+            "notes": items,
+            "notebooks": res["notebooks"],
+            "tags": res["tags"],
+            "todos": res["todos"],
+            "total": len(items),
+        },
+    )

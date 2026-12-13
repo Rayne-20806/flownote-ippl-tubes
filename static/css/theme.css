@@ -371,3 +371,303 @@
     border-color: #7F3940;
     color: #FCA5A5;
 }
+
+/* Topbar Floating Search Dropdown di Mode Gelap */
+[data-theme="dark"] .topbar-search-dropdown {
+    background-color: #1F1B1D;
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+[data-theme="dark"] .search-drop-item:hover {
+    background-color: #2A2427;
+}
+
+[data-theme="dark"] .search-drop-badge {
+    background-color: #35292E;
+    color: #F4D2DA;
+}
+
+/* ==============================================================================
+   GLOBAL FLOWNOTE MODAL DIALOG SYSTEM (Pengganti prompt / confirm / alert)
+   ============================================================================== */
+.flow-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(41, 37, 37, 0.52);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 12000;
+    padding: 1.25rem;
+}
+
+.flow-dialog-backdrop.show {
+    display: flex;
+}
+
+.flow-dialog-card {
+    background-color: var(--color-card, #FFFCF8);
+    color: var(--color-text, #292525);
+    border: 1px solid var(--color-border, #EAE0D5);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 450px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-lg, 0 12px 28px rgba(41, 37, 37, 0.16));
+    animation: flowDialogPop 0.18s ease-out;
+}
+
+@keyframes flowDialogPop {
+    from { opacity: 0; transform: scale(0.96) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.flow-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.flow-dialog-title {
+    font-family: var(--font-family-serif, 'Newsreader', serif);
+    font-size: 1.32rem;
+    font-weight: 700;
+    color: var(--color-text, #292525);
+    margin: 0;
+    line-height: 1.25;
+}
+
+.flow-dialog-close {
+    background: transparent;
+    border: none;
+    font-size: 1.35rem;
+    line-height: 1;
+    color: var(--color-muted-rose, #B98C94);
+    cursor: pointer;
+    padding: 0.15rem 0.35rem;
+    border-radius: 6px;
+}
+
+.flow-dialog-close:hover {
+    background-color: var(--color-badge-beige, #F1E9DF);
+    color: var(--color-text, #292525);
+}
+
+.flow-dialog-message {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--color-text, #292525);
+    opacity: 0.88;
+    margin: 0 0 1rem;
+    white-space: pre-line;
+}
+
+.flow-dialog-input-wrap {
+    margin-bottom: 1rem;
+}
+
+.flow-dialog-label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--color-muted-rose, #B98C94);
+    margin-bottom: 0.4rem;
+}
+
+.flow-dialog-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.68rem 0.9rem;
+    font-size: 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--color-border, #EAE0D5);
+    background-color: #FFFFFF;
+    color: var(--color-text, #292525);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.flow-dialog-input:focus {
+    border-color: var(--color-burgundy, #7B3F4B);
+    box-shadow: 0 0 0 3px rgba(123, 63, 75, 0.14);
+}
+
+.flow-dialog-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+}
+
+.flow-dialog-chip {
+    background-color: var(--color-badge-beige, #F1E9DF);
+    color: var(--color-text, #292525);
+    border: 1px solid var(--color-border, #EAE0D5);
+    border-radius: 999px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.flow-dialog-chip:hover,
+.flow-dialog-chip.active {
+    background-color: var(--color-burgundy, #7B3F4B);
+    border-color: var(--color-burgundy, #7B3F4B);
+    color: #FFFFFF;
+}
+
+.flow-dialog-deadline-wrap {
+    margin-bottom: 1rem;
+}
+
+.flow-picker-presets {
+    margin-top: 0;
+    margin-bottom: 0.85rem;
+}
+
+.flow-picker-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 0.65rem;
+}
+
+.flow-picker-hint {
+    margin-top: 0.45rem;
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--color-burgundy, #7B3F4B);
+}
+
+.flow-picker-manual-toggle-row {
+    margin-top: 0.65rem;
+}
+
+.flow-picker-manual-toggle {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--color-muted-rose, #B98C94);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.flow-picker-manual-toggle:hover {
+    color: var(--color-burgundy, #7B3F4B);
+}
+
+.flow-dialog-btn-clear {
+    margin-right: auto;
+    background: transparent;
+    color: #C53030;
+    border: 1px solid rgba(197, 48, 48, 0.35);
+    border-radius: 9px;
+    padding: 0.54rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.flow-dialog-btn-clear:hover {
+    background-color: #FEF2F2;
+    border-color: #C53030;
+}
+
+.flow-dialog-error {
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    color: #C53030;
+    display: none;
+}
+
+.flow-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    margin-top: 0.5rem;
+}
+
+.flow-dialog-btn-cancel {
+    background-color: var(--color-badge-beige, #F1E9DF);
+    color: var(--color-text, #292525);
+    border: 1px solid var(--color-border, #EAE0D5);
+    border-radius: 9px;
+    padding: 0.58rem 1.05rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.flow-dialog-btn-cancel:hover {
+    opacity: 0.9;
+}
+
+.flow-dialog-btn-confirm {
+    background-color: var(--color-burgundy, #7B3F4B);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 9px;
+    padding: 0.58rem 1.2rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.flow-dialog-btn-confirm:hover {
+    background-color: var(--color-burgundy-hover, #63323c);
+}
+
+.flow-dialog-btn-confirm.danger {
+    background-color: #C53030;
+}
+
+.flow-dialog-btn-confirm.danger:hover {
+    background-color: #9B2C2C;
+}
+
+[data-theme="dark"] .flow-dialog-card {
+    background-color: #1F1B1D;
+    border-color: #352D30;
+}
+
+[data-theme="dark"] .flow-dialog-chip {
+    background-color: #2A2427;
+    border-color: #3D3337;
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .flow-dialog-btn-cancel {
+    background-color: #2A2427;
+    border-color: #3D3337;
+    color: #F4ECE7;
+}
+
+[data-theme="dark"] .flow-dialog-btn-clear {
+    color: #FCA5A5;
+    border-color: rgba(252, 165, 165, 0.4);
+}
+
+[data-theme="dark"] .flow-dialog-btn-clear:hover {
+    background-color: #3E2226;
+    border-color: #FCA5A5;
+}
+
+[data-theme="dark"] .flow-picker-hint,
+[data-theme="dark"] .flow-picker-manual-toggle:hover {
+    color: #F4A3B3;
+}

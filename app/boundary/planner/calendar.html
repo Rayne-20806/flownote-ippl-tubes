@@ -108,7 +108,7 @@
             </div>
 
             <!-- Tombol + Tambah Jadwal -->
-            <button type="button" class="btn-add-schedule" onclick="openModalAddSchedule()">
+            <button type="button" id="btnAddScheduleRight" class="btn-add-schedule" onclick="openModalAddSchedule()">
                 <span>+</span>
                 <span>Tambah Jadwal</span>
             </button>
@@ -227,7 +227,7 @@
             <div class="modal-form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                 <div>
                     <label for="inputScheduleDate" class="modal-form-label">TANGGAL</label>
-                    <input type="date" id="inputScheduleDate" class="modal-input-text" value="{{ calendar_bootstrap.todayKey }}" required>
+                    <input type="date" id="inputScheduleDate" class="modal-input-text" value="{{ calendar_bootstrap.todayKey }}" min="{{ calendar_bootstrap.todayKey }}" onchange="syncScheduleTimeConstraint()" required>
                 </div>
                 <div>
                     <label for="selectScheduleCategory" class="modal-form-label">KATEGORI</label>
@@ -246,13 +246,14 @@
             <div class="modal-form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                 <div>
                     <label for="inputScheduleStartTime" class="modal-form-label">JAM MULAI</label>
-                    <input type="time" id="inputScheduleStartTime" class="modal-input-text" value="09:00" required>
+                    <input type="time" id="inputScheduleStartTime" class="modal-input-text" value="09:00" onchange="syncScheduleTimeConstraint()" required>
                 </div>
                 <div>
                     <label for="inputScheduleEndTime" class="modal-form-label">JAM SELESAI</label>
                     <input type="time" id="inputScheduleEndTime" class="modal-input-text" value="11:30" required>
                 </div>
             </div>
+            <p id="scheduleTimeHint" class="schedule-time-hint" style="display: none;"></p>
 
             <div class="modal-form-group">
                 <label for="inputScheduleDesc" class="modal-form-label">LOKASI / KETERANGAN</label>

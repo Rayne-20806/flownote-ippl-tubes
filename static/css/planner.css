@@ -1296,8 +1296,42 @@
     transition: background-color 0.15s;
 }
 
-.btn-add-schedule:hover {
+.btn-add-schedule:hover:not(:disabled) {
     background-color: var(--color-burgundy-hover);
+}
+
+.btn-add-schedule:disabled,
+.btn-add-schedule.is-disabled {
+    background-color: #DCD2C8;
+    color: #6B5E5E;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.day-slot-past-label {
+    font-size: 0.74rem;
+    color: var(--color-muted-rose);
+    opacity: 0.52;
+    font-style: italic;
+    padding: 0.25rem 0.45rem;
+}
+
+.day-past-lock-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background-color: var(--color-badge-beige);
+    color: var(--color-muted-rose);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.schedule-time-hint {
+    margin: -0.45rem 0 0.85rem;
+    font-size: 0.76rem;
+    color: var(--color-burgundy);
+    font-weight: 600;
 }
 
 .agenda-items-list {

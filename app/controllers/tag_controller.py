@@ -240,6 +240,7 @@ class TagController:
                     JOIN Catatan c ON t.idCatatan = c.idCatatan
                     LEFT JOIN Notebook n ON c.idNotebook = n.idNotebook
                     WHERE c.idPengguna = %s
+                      AND LOWER(REPLACE(t.namaTag, '#', '')) NOT IN ('bookmark', 'pinned')
                     GROUP BY t.namaTag
                     ORDER BY usage_count DESC, t.namaTag ASC;
                     """,

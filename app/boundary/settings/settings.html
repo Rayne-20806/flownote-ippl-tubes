@@ -45,10 +45,20 @@
             <div class="profile-content-layout">
                 <!-- Kolom Foto Profil -->
                 <div class="profile-avatar-column">
-                    <div class="profile-avatar-large" id="profileAvatarDisplay">{{ profile.initials }}</div>
+                    <div class="profile-avatar-large" id="profileAvatarDisplay" data-initials="{{ profile.initials }}">
+                        {% if profile.avatar_url %}
+                        <img src="{{ profile.avatar_url }}" alt="Foto Profil {{ profile.nama_lengkap }}" class="profile-avatar-photo">
+                        {% else %}
+                        <span>{{ profile.initials }}</span>
+                        {% endif %}
+                    </div>
+                    <input type="file" id="inputAvatarFile" accept="image/png,image/jpeg,image/webp" style="display: none;" onchange="handleAvatarFileSelected(event)">
                     <button type="button" class="btn-change-avatar" onclick="promptChangePhoto()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                         <span>Ubah Foto</span>
+                    </button>
+                    <button type="button" class="btn-remove-avatar" id="btnRemoveAvatar" onclick="handleRemoveAvatar()" {% if not profile.avatar_url %}style="display: none;"{% endif %}>
+                        Hapus Foto
                     </button>
                 </div>
 
@@ -60,8 +70,11 @@
                     </div>
 
                     <div class="form-field-group">
-                        <label for="inputProfileEmail" class="form-field-label">Email Institusi</label>
-                        <input type="email" id="inputProfileEmail" class="form-field-input" value="{{ profile.email_institusi }}" required>
+                        <div class="form-field-label">
+                            <span>Email Institusi</span>
+                            <span class="field-locked-pill">Terkunci Institusi</span>
+                        </div>
+                        <input type="email" id="inputProfileEmail" class="form-field-input" value="{{ profile.email_institusi }}" readonly aria-readonly="true" title="Email institusi dikunci dan tidak dapat diubah">
                     </div>
 
                     <div class="form-field-group">

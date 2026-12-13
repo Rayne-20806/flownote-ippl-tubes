@@ -118,6 +118,35 @@ function formatHourSlot(timeStr) {
     return `${pad2(parseInt(match[1], 10))}:${pad2(parseInt(match[2], 10))}`;
 }
 
+function getNowMinutesInfo() {
+    const now = new Date();
+    const dateKey = toDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    return {
+        dateKey,
+        minutes,
+        hhmm: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+    };
+}
+
+function isDateKeyPast(dateKey) {
+    if (!dateKey) return false;
+    return dateKey < getNowMinutesInfo().dateKey;
+}
+
+function isTimePastOnDate(dateKey, timeStr) {
+    const nowInfo = getNowMinutesInfo();
+    if (!dateKey || dateKey < nowInfo.dateKey) return true;
+    if (dateKey > nowInfo.dateKey) return false;
+    return parseStartMinutes(timeStr) < nowInfo.minutes;
+}
+
+function suggestNextFutureTimeStr(minMinutesAhead) {
+    const nowInfo = getNowMinutesInfo();
+    const nextMins = Math.min(23 * 60 + 59, nowInfo.minutes + (minMinutesAhead || 5));
+    return `${pad2(Math.floor(nextMins / 60))}:${pad2(nextMins % 60)}`;
+}
+
 function sortAgendaItems(items) {
     return [...items].sort((a, b) => parseStartMinutes(a.time) - parseStartMinutes(b.time));
 }
@@ -393,6 +422,7 @@ function renderDayView() {
 
     const timelineRowsHtml = sortedSlotKeys.map(hourKey => {
         const slotEvents = slotMap[hourKey];
+        const slotPast = isTimePastOnDate(activeKey, hourKey);
         const contentHtml = slotEvents.length > 0
             ? slotEvents.map(ev => `
                 <div class="day-timeline-event" style="border-left-color: ${ev.dotColor};">
@@ -408,7 +438,9 @@ function renderDayView() {
                     </div>
                 </div>
             `).join('')
-            : `<button type="button" class="day-slot-empty-btn" onclick="openModalAddSchedule('${hourKey}')">+ Tambah jadwal pukul ${hourKey}</button>`;
+            : (slotPast
+                ? `<span class="day-slot-past-label">Waktu sudah lewat (${hourKey})</span>`
+                : `<button type="button" class="day-slot-empty-btn" onclick="openModalAddSchedule('${hourKey}')">+ Tambah jadwal pukul ${hourKey}</button>`);
 
         return `
             <div class="day-slot-row">
@@ -430,7 +462,9 @@ function renderDayView() {
                     <span class="day-banner-sub">${countLabel}</span>
                 </div>
             </div>
-            <button type="button" class="btn-day-quick-add" onclick="openModalAddSchedule()">+ Tambah di Tanggal Ini</button>
+            ${isDateKeyPast(activeKey)
+                ? '<span class="day-past-lock-pill">Tanggal Sudah Lewat</span>'
+                : '<button type="button" class="btn-day-quick-add" onclick="openModalAddSchedule()">+ Tambah di Tanggal Ini</button>'}
         </div>
         <div class="day-timeline-list">
             ${timelineRowsHtml}
@@ -448,10 +482,22 @@ function renderDayView() {
 function renderAgendaForDate(dateKey) {
     const container = document.getElementById('agendaItemsList');
     const badgeEl = document.getElementById('selectedAgendaDateBadge');
+    const addBtnRight = document.getElementById('btnAddScheduleRight');
     const dateObj = parseDateKey(dateKey) || selectedDateObj;
+    const dateIsPast = isDateKeyPast(dateKey);
 
     if (badgeEl) {
         badgeEl.textContent = formatShortDate(dateObj);
+    }
+    if (addBtnRight) {
+        addBtnRight.disabled = dateIsPast;
+        addBtnRight.classList.toggle('is-disabled', dateIsPast);
+        addBtnRight.title = dateIsPast
+            ? 'Tidak dapat menambah jadwal baru pada tanggal yang sudah lewat.'
+            : 'Tambahkan jadwal baru pada tanggal terpilih.';
+        addBtnRight.innerHTML = dateIsPast
+            ? '<span>Tanggal Sudah Lewat</span>'
+            : '<span>+</span><span>Tambah Jadwal</span>';
     }
     if (!container) return;
 
@@ -459,11 +505,14 @@ function renderAgendaForDate(dateKey) {
     container.innerHTML = '';
 
     if (items.length === 0) {
+        const emptyActionHtml = dateIsPast
+            ? '<span class="day-past-lock-pill">Tidak dapat menambah jadwal pada tanggal lampau</span>'
+            : '<button type="button" class="btn-day-quick-add" onclick="openModalAddSchedule()">+ Tambah Jadwal</button>';
         container.innerHTML = `
             <div class="agenda-empty-state">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 <p>Belum ada agenda terjadwal pada <strong>${formatShortDate(dateObj)}</strong>.</p>
-                <button type="button" class="btn-day-quick-add" onclick="openModalAddSchedule()">+ Tambah Jadwal</button>
+                ${emptyActionHtml}
             </div>
         `;
         return;
@@ -658,13 +707,68 @@ function resetCalendarToToday() {
 // MODAL TAMBAH JADWAL AGENDA
 // ==============================================================================
 
+function syncScheduleTimeConstraint(forceAutoAdjust) {
+    const nowInfo = getNowMinutesInfo();
+    const inputDate = document.getElementById('inputScheduleDate');
+    const inputStart = document.getElementById('inputScheduleStartTime');
+    const inputEnd = document.getElementById('inputScheduleEndTime');
+    const hintEl = document.getElementById('scheduleTimeHint');
+    if (!inputDate || !inputStart) return;
+
+    inputDate.min = nowInfo.dateKey;
+    const targetKey = inputDate.value || nowInfo.dateKey;
+    const isTodaySelected = targetKey === nowInfo.dateKey;
+
+    if (isTodaySelected) {
+        inputStart.min = nowInfo.hhmm;
+        if (forceAutoAdjust || isTimePastOnDate(targetKey, inputStart.value)) {
+            const suggestedStart = suggestNextFutureTimeStr(5);
+            if (!inputStart.value || isTimePastOnDate(targetKey, inputStart.value)) {
+                inputStart.value = suggestedStart;
+                if (inputEnd) {
+                    const endMins = Math.min(23 * 60 + 59, parseStartMinutes(suggestedStart) + 60);
+                    inputEnd.value = `${pad2(Math.floor(endMins / 60))}:${pad2(endMins % 60)}`;
+                }
+            }
+        }
+        if (hintEl) {
+            hintEl.textContent = `Agenda hari ini hanya dapat dijadwalkan mulai pukul ${nowInfo.hhmm} WIB ke atas.`;
+            hintEl.style.display = 'block';
+        }
+    } else {
+        inputStart.removeAttribute('min');
+        if (hintEl) {
+            hintEl.style.display = 'none';
+            hintEl.textContent = '';
+        }
+    }
+}
+
 function openModalAddSchedule(prefillStartTime) {
+    const activeKey = dateToKey(selectedDateObj);
+    const nowInfo = getNowMinutesInfo();
+
+    if (isDateKeyPast(activeKey)) {
+        if (typeof showToast === 'function') {
+            showToast('Tidak dapat menambahkan jadwal pada tanggal yang sudah lewat.');
+        }
+        return;
+    }
+
+    if (prefillStartTime && isTimePastOnDate(activeKey, prefillStartTime)) {
+        if (typeof showToast === 'function') {
+            showToast(`Pukul ${prefillStartTime} sudah lewat untuk hari ini (sekarang ${nowInfo.hhmm}).`);
+        }
+        return;
+    }
+
     const modal = document.getElementById('modalAddSchedule');
     if (modal) modal.style.display = 'flex';
 
     const inputDate = document.getElementById('inputScheduleDate');
     if (inputDate) {
-        inputDate.value = dateToKey(selectedDateObj);
+        inputDate.min = nowInfo.dateKey;
+        inputDate.value = activeKey;
     }
 
     const inputStart = document.getElementById('inputScheduleStartTime');
@@ -676,7 +780,16 @@ function openModalAddSchedule(prefillStartTime) {
             const endMins = Math.min(23 * 60 + 59, mins + 120);
             inputEnd.value = `${pad2(Math.floor(endMins / 60))}:${pad2(endMins % 60)}`;
         }
+    } else if (inputStart) {
+        const defaultStart = activeKey === nowInfo.dateKey ? suggestNextFutureTimeStr(5) : '09:00';
+        inputStart.value = defaultStart;
+        if (inputEnd) {
+            const endMins = Math.min(23 * 60 + 59, parseStartMinutes(defaultStart) + 60);
+            inputEnd.value = `${pad2(Math.floor(endMins / 60))}:${pad2(endMins % 60)}`;
+        }
     }
+
+    syncScheduleTimeConstraint(!prefillStartTime);
 
     const inputTitle = document.getElementById('inputScheduleTitle');
     if (inputTitle) {
@@ -713,6 +826,22 @@ async function handleAddScheduleSubmit(event) {
     const title = inputTitle.value.trim();
     const startVal = (inputStart && inputStart.value) ? inputStart.value : '09:00';
     const desc = inputDesc ? inputDesc.value.trim() : '';
+
+    const nowInfo = getNowMinutesInfo();
+    if (isDateKeyPast(targetDateKey)) {
+        if (typeof showToast === 'function') {
+            showToast('Tidak dapat menambahkan jadwal pada tanggal yang sudah lewat.');
+        }
+        if (inputDate) inputDate.focus();
+        return;
+    }
+    if (isTimePastOnDate(targetDateKey, startVal)) {
+        if (typeof showToast === 'function') {
+            showToast(`Jam mulai (${startVal}) sudah melewati waktu sekarang (${nowInfo.hhmm}). Pilih jam setelah pukul sekarang.`);
+        }
+        if (inputStart) inputStart.focus();
+        return;
+    }
 
     try {
         const res = await fetch('/api/calendar', {

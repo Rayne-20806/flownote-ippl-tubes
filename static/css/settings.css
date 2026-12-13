@@ -144,6 +144,14 @@
     font-weight: 800;
     font-family: var(--font-family-serif, 'Newsreader', serif);
     border: 2px solid var(--color-border);
+    overflow: hidden;
+}
+
+.profile-avatar-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .btn-change-avatar {
@@ -164,6 +172,21 @@
 
 .btn-change-avatar:hover {
     background-color: var(--color-badge-beige);
+}
+
+.btn-remove-avatar {
+    background: transparent;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #C53030;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 0.2rem 0.4rem;
+}
+
+.btn-remove-avatar:hover {
+    text-decoration: underline;
 }
 
 .profile-form-grid {

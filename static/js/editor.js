@@ -295,12 +295,17 @@ function filterAllNotesClientSide() {
 
 function sortAllNotesClientSide() {
     const select = document.getElementById('selectSortAllNotes');
-    const sortVal = select ? select.value : 'terbaru';
+    const sortVal = select ? select.value : 'bookmark';
     const container = document.getElementById('allNotesGridContainer');
     if (!container) return;
 
     const cards = Array.from(container.querySelectorAll('.all-note-card'));
     cards.sort((a, b) => {
+        if (sortVal === 'bookmark') {
+            const bmDiff = Number(b.getAttribute('data-bookmarked') || 0) - Number(a.getAttribute('data-bookmarked') || 0);
+            if (bmDiff !== 0) return bmDiff;
+            return (b.getAttribute('data-updated') || '').localeCompare(a.getAttribute('data-updated') || '');
+        }
         if (sortVal === 'judul-asc') {
             return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '', 'id', { sensitivity: 'base' });
         } else if (sortVal === 'judul-desc') {
@@ -325,7 +330,18 @@ async function togglePinNote(button, noteId) {
             showToast(payload.message || 'Gagal memperbarui status.');
             return;
         }
-        button.classList.toggle('starred', Boolean(payload.data && payload.data.bookmarked));
+        const isBookmarked = Boolean(payload.data && payload.data.bookmarked);
+        button.classList.toggle('bookmarked', isBookmarked);
+        button.classList.remove('starred', 'pinned');
+        button.title = isBookmarked ? 'Hapus Bookmark' : 'Tandai Bookmark';
+        const svg = button.querySelector('svg');
+        if (svg) svg.setAttribute('fill', isBookmarked ? 'currentColor' : 'none');
+        const card = button.closest('.all-note-card');
+        if (card) card.setAttribute('data-bookmarked', isBookmarked ? '1' : '0');
+        const sortSelect = document.getElementById('selectSortAllNotes');
+        if (!sortSelect || sortSelect.value === 'bookmark') {
+            sortAllNotesClientSide();
+        }
         showToast(payload.message);
     } catch (err) {
         showToast('Gagal menyimpan status catatan.');
@@ -342,7 +358,13 @@ function toggleAllNoteMenu(event, noteId) {
 }
 
 async function deleteAllNoteCard(noteId) {
-    if (!confirm('Apakah Anda yakin ingin menghapus catatan ini?')) return;
+    const ok = await window.flowConfirm({
+        title: 'Hapus Catatan',
+        message: 'Apakah Anda yakin ingin menghapus catatan ini secara permanen?',
+        confirmText: 'Ya, Hapus',
+        danger: true,
+    });
+    if (!ok) return;
     try {
         const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
         const payload = await res.json();
@@ -763,12 +785,20 @@ function insertCodeSnippet() {
     insertHtmlBlockAtSelection(codeHtml);
 }
 
-function insertLinkDialog() {
+async function insertLinkDialog() {
     if (isEditorReadOnly()) return;
-    const url = prompt('Masukkan tautan URL tujuan:', 'https://');
-    if (url && url !== 'https://') {
+    const url = await window.flowPrompt({
+        title: 'Sisipkan Tautan URL',
+        message: 'Masukkan alamat web atau referensi eksternal untuk teks yang dipilih:',
+        label: 'Alamat URL',
+        defaultValue: 'https://',
+        placeholder: 'https://telkomuniversity.ac.id',
+        confirmText: 'Sisipkan Tautan',
+        validate: (v) => (!v || v.trim() === 'https://' ? 'Masukkan URL tujuan yang valid.' : null),
+    });
+    if (url && url.trim() && url.trim() !== 'https://') {
         restoreEditorSelection();
-        document.execCommand('createLink', false, url);
+        document.execCommand('createLink', false, url.trim());
         saveEditorSelection();
         handleEditorContentChange();
     }
@@ -778,10 +808,15 @@ async function handleUpdateNoteCategoryPrompt(btn) {
     const noteId = getActiveNoteId();
     if (!noteId || isEditorReadOnly()) return;
     const curr = (btn && btn.getAttribute('data-current-category')) || 'Catatan';
-    const nextKat = prompt(
-        'Masukkan label kategori judul kartu (contoh: Catatan, Tugas Besar, Rangkuman, Riset):',
-        curr
-    );
+    const nextKat = await window.flowPrompt({
+        title: 'Ubah Kategori Kartu Catatan',
+        message: 'Pilih kategori cepat di bawah atau masukkan label kategori baru:',
+        label: 'Kategori Catatan',
+        defaultValue: curr,
+        placeholder: 'Misal: Catatan, Tugas Besar, Rangkuman, Riset',
+        suggestions: ['Catatan', 'Tugas Besar', 'Rangkuman', 'Riset', 'Materi Kuliah'],
+        confirmText: 'Simpan Kategori',
+    });
     if (nextKat === null) return;
     const cleaned = nextKat.trim().replace(/^#+/, '');
 
@@ -935,7 +970,13 @@ function handlePrintNote() {
 async function handleDeleteCurrentNote() {
     const noteId = getActiveNoteId();
     if (!noteId) return;
-    if (!confirm('Apakah Anda yakin ingin menghapus lembar catatan ini?')) return;
+    const ok = await window.flowConfirm({
+        title: 'Hapus Lembar Catatan',
+        message: 'Apakah Anda yakin ingin menghapus lembar catatan ini secara permanen? Lampiran lokal yang tersimpan juga ikut dibersihkan.',
+        confirmText: 'Ya, Hapus Catatan',
+        danger: true,
+    });
+    if (!ok) return;
 
     try {
         const res = await fetch(`/api/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });

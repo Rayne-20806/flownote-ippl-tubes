@@ -573,7 +573,7 @@ def dashboard():
                        n.NamaNotebook,
                        EXISTS(
                            SELECT 1 FROM Tag t
-                           WHERE t.idCatatan = c.idCatatan AND LOWER(t.namaTag) = 'bookmark'
+                           WHERE t.idCatatan = c.idCatatan AND LOWER(REPLACE(t.namaTag, '#', '')) = 'bookmark'
                        ) AS is_bookmarked
                 FROM Catatan c
                 LEFT JOIN Notebook n ON c.idNotebook = n.idNotebook
@@ -637,30 +637,18 @@ def dashboard():
                     'date_label': date_label,
                 })
 
-            # 3. Agenda Terdekat (JadwalKalender)
+            # 3. Agenda Terdekat (JadwalKalender — hanya agenda mendatang / hari ini yang belum lewat)
             cursor.execute(
                 """
                 SELECT idJadwal, judulKegiatan, tanggalJadwal, pengingatAktif
                 FROM JadwalKalender
-                WHERE idPengguna = %s AND tanggalJadwal >= DATE_SUB(NOW(), INTERVAL 1 DAY)
+                WHERE idPengguna = %s AND tanggalJadwal >= NOW()
                 ORDER BY tanggalJadwal ASC
                 LIMIT 4;
                 """,
                 (user_id,),
             )
             sched_rows = cursor.fetchall()
-            if not sched_rows:
-                cursor.execute(
-                    """
-                    SELECT idJadwal, judulKegiatan, tanggalJadwal, pengingatAktif
-                    FROM JadwalKalender
-                    WHERE idPengguna = %s
-                    ORDER BY tanggalJadwal DESC
-                    LIMIT 3;
-                    """,
-                    (user_id,),
-                )
-                sched_rows = cursor.fetchall()
 
             has_today_schedule = False
             today_date = datetime.now().date()

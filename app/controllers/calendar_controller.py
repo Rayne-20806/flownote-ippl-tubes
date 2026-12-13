@@ -85,6 +85,19 @@ def _build_month_grid(year: int, month: int, agenda_by_date: Dict[str, List[Dict
     return days_out
 
 
+def _validate_future_schedule_dt(tgl: date, dt_val: datetime) -> Optional[str]:
+    """Memastikan jadwal kalender baru/edit tidak berada di tanggal atau jam yang sudah lewat."""
+    now_min = datetime.now().replace(second=0, microsecond=0)
+    if tgl < now_min.date():
+        return "Tidak dapat menambahkan jadwal pada tanggal yang sudah lewat."
+    if dt_val < now_min:
+        return (
+            f"Jam jadwal ({dt_val.strftime('%H:%M')}) sudah melewati waktu sekarang "
+            f"({now_min.strftime('%H:%M')}). Pilih jam setelah pukul sekarang."
+        )
+    return None
+
+
 class CalendarController:
     """
     Controller untuk menangani use case UC-07: Sinkronisasi Kalender & Agenda Perkuliahan.
@@ -114,6 +127,9 @@ class CalendarController:
         if jam is None:
             jam = time(9, 0)
         dt_val = datetime.combine(tgl, jam)
+        err_dt = _validate_future_schedule_dt(tgl, dt_val)
+        if err_dt:
+            return None, err_dt
 
         conn = None
         try:
@@ -163,6 +179,9 @@ class CalendarController:
             return False, "Judul agenda minimal 2 karakter."
         combined = f"{title_clean} • {deskripsi.strip()}" if deskripsi and deskripsi.strip() else title_clean
         dt_val = datetime.combine(tgl, jam or time(9, 0))
+        err_dt = _validate_future_schedule_dt(tgl, dt_val)
+        if err_dt:
+            return False, err_dt
 
         conn = None
         try:

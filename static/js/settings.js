@@ -112,9 +112,7 @@ async function handleSaveProfile(event) {
 
         updateAvatarInitials(newName);
         const topName = document.querySelector('.profile-pop-name');
-        const topEmail = document.querySelector('.profile-pop-email');
         if (topName) topName.textContent = newName;
-        if (topEmail) topEmail.textContent = newEmail;
 
         showToast(payload.message || 'Profil akun akademisi berhasil disimpan ke database!');
     } catch (err) {
@@ -124,20 +122,121 @@ async function handleSaveProfile(event) {
 
 function updateAvatarInitials(name) {
     const avatarEl = document.getElementById('profileAvatarDisplay');
-    if (!avatarEl) return;
-
-    const parts = name.trim().split(' ').filter(Boolean);
+    const parts = (name || '').trim().split(' ').filter(Boolean);
     let initials = 'FN';
     if (parts.length >= 2) {
         initials = (parts[0][0] + parts[1][0]).toUpperCase();
     } else if (parts.length === 1) {
         initials = parts[0].substring(0, 2).toUpperCase();
     }
-    avatarEl.textContent = initials;
+    if (avatarEl) {
+        avatarEl.setAttribute('data-initials', initials);
+        if (!avatarEl.querySelector('img')) {
+            avatarEl.innerHTML = `<span>${initials}</span>`;
+        }
+    }
+    const topBtn = document.getElementById('btnToggleProfile');
+    if (topBtn && !topBtn.querySelector('img')) {
+        topBtn.innerHTML = `<span class="topbar-avatar-initials">${initials}</span>`;
+    }
+}
+
+function applyAvatarToUI(avatarUrl, fallbackInitials) {
+    const avatarEl = document.getElementById('profileAvatarDisplay');
+    const removeBtn = document.getElementById('btnRemoveAvatar');
+    const topBtn = document.getElementById('btnToggleProfile');
+    const initials = fallbackInitials || (avatarEl && avatarEl.getAttribute('data-initials')) || 'FN';
+
+    if (avatarUrl) {
+        if (avatarEl) {
+            avatarEl.innerHTML = `<img src="${avatarUrl}" alt="Foto Profil" class="profile-avatar-photo">`;
+        }
+        if (removeBtn) removeBtn.style.display = 'inline-block';
+        if (topBtn) {
+            topBtn.classList.add('has-photo');
+            topBtn.innerHTML = `<img src="${avatarUrl}" alt="Foto Profil" class="topbar-avatar-img">`;
+        }
+    } else {
+        if (avatarEl) {
+            avatarEl.innerHTML = `<span>${initials}</span>`;
+        }
+        if (removeBtn) removeBtn.style.display = 'none';
+        if (topBtn) {
+            topBtn.classList.remove('has-photo');
+            topBtn.innerHTML = `<span class="topbar-avatar-initials">${initials}</span>`;
+        }
+    }
 }
 
 function promptChangePhoto() {
-    showToast('Avatar profil mengikuti inisial akun institusi yang tersimpan.');
+    const fileInput = document.getElementById('inputAvatarFile');
+    if (fileInput) {
+        fileInput.value = '';
+        fileInput.click();
+    }
+}
+
+async function handleAvatarFileSelected(event) {
+    const input = event && event.target;
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+
+    const allowedExt = ['.png', '.jpg', '.jpeg', '.webp'];
+    const lowerName = (file.name || '').toLowerCase();
+    if (!allowedExt.some(ext => lowerName.endsWith(ext))) {
+        showToast('Format foto harus .png, .jpg, .jpeg, atau .webp.');
+        input.value = '';
+        return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        showToast('Ukuran foto profil maksimal 2 MB.');
+        input.value = '';
+        return;
+    }
+
+    const fd = new FormData();
+    fd.append('avatar', file);
+    try {
+        const res = await fetch('/api/settings/avatar', { method: 'POST', body: fd });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal mengunggah foto profil.');
+            return;
+        }
+        const url = payload.data && payload.data.avatar_url;
+        applyAvatarToUI(url);
+        showToast(payload.message || 'Foto profil berhasil diperbarui!');
+    } catch (err) {
+        showToast('Gagal mengunggah foto profil ke server.');
+    } finally {
+        input.value = '';
+    }
+}
+
+async function handleRemoveAvatar() {
+    const ok = typeof window.flowConfirm === 'function'
+        ? await window.flowConfirm({
+            title: 'Hapus Foto Profil',
+            message: 'Kembalikan avatar akun ke tampilan inisial nama?',
+            confirmText: 'Ya, Hapus Foto',
+            danger: true
+        })
+        : true;
+    if (!ok) return;
+
+    try {
+        const res = await fetch('/api/settings/avatar', { method: 'DELETE' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            showToast(payload.message || 'Gagal menghapus foto profil.');
+            return;
+        }
+        const initials = payload.data && payload.data.initials;
+        applyAvatarToUI(null, initials);
+        showToast(payload.message || 'Foto profil dihapus.');
+    } catch (err) {
+        showToast('Gagal menghapus foto profil.');
+    }
 }
 
 /**

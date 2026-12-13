@@ -25,7 +25,7 @@ from app.utils.db_services import (
     extract_upload_paths_from_html,
     delete_local_upload_files,
 )
-from app.utils.pdf_generator import generate_note_pdf
+from app.utils.pdf_generator import generate_note_pdf, generate_notes_summary_pdf
 from app.entities.catatan import Catatan
 from app.entities.editor_teks import EditorTeks
 
@@ -367,6 +367,7 @@ class CatatanController:
             read_mins = max(1, (words + 179) // 180)
             tag_strings = [t["namaTag"] if t["namaTag"].startswith("#") else f"#{t['namaTag']}" for t in tags]
             non_sys_tags = [t for t in tag_strings if t.lstrip("#").lower() not in ("bookmark", "pinned")]
+            non_sys_tag_rows = [t for t in tags if str(t.get("namaTag") or "").lstrip("#").lower() not in ("bookmark", "pinned")]
             kategori_raw = non_sys_tags[0].lstrip("#") if non_sys_tags else "Catatan"
 
             return {
@@ -382,8 +383,8 @@ class CatatanController:
                 "judul": row["judulCatatan"],
                 "judulCatatan": row["judulCatatan"],
                 "isiKonten": row.get("isiKonten") or "",
-                "tags": tag_strings,
-                "tag_rows": tags,
+                "tags": non_sys_tags,
+                "tag_rows": non_sys_tag_rows,
                 "media": media_list,
                 "editor": editor_cfg,
                 "penulis": row.get("author_name") or "Pengguna FlowNote",
@@ -449,7 +450,9 @@ class CatatanController:
 
                 for row in rows:
                     cursor.execute("SELECT namaTag FROM Tag WHERE idCatatan = %s ORDER BY idTag ASC;", (row["idCatatan"],))
-                    tag_list = [r["namaTag"] if r["namaTag"].startswith("#") else f"#{r['namaTag']}" for r in cursor.fetchall()]
+                    raw_tags = [r["namaTag"] if r["namaTag"].startswith("#") else f"#{r['namaTag']}" for r in cursor.fetchall()]
+                    is_bookmarked = any(t.lstrip("#").lower() == "bookmark" for t in raw_tags)
+                    tag_list = [t for t in raw_tags if t.lstrip("#").lower() not in ("bookmark", "pinned")]
                     for tg in tag_list:
                         all_tags_set.add(tg)
 
@@ -475,8 +478,6 @@ class CatatanController:
                             continue
 
                     words = len(plain.split()) if plain else 0
-                    is_pinned = any(t.lstrip("#").lower() == "pinned" for t in tag_list)
-                    is_starred = any(t.lstrip("#").lower() == "bookmark" for t in tag_list)
                     updated_dt = row.get("tglDiubah") or row.get("tglDibuat")
                     updated_ts = updated_dt.strftime("%Y-%m-%dT%H:%M:%S") if updated_dt else ""
                     notes.append({
@@ -485,8 +486,9 @@ class CatatanController:
                         "slug": row["idCatatan"],
                         "folder": nb_name,
                         "folder_slug": nb_slug,
-                        "is_pinned": is_pinned,
-                        "is_starred": is_starred,
+                        "is_bookmarked": is_bookmarked,
+                        "is_pinned": False,
+                        "is_starred": is_bookmarked,
                         "judul": row["judulCatatan"],
                         "cuplikan": (plain[:150] + "...") if len(plain) > 150 else (plain or "Belum ada konten."),
                         "tags": tag_list,
@@ -496,6 +498,7 @@ class CatatanController:
                         "kata": f"{words} kata",
                         "char_count": len(plain),
                     })
+            notes.sort(key=lambda item: 0 if item["is_bookmarked"] else 1)
             return notes, folders, sorted(all_tags_set)
         except Exception as exc:
             print(f"[CatatanController.getAllCatatanByUser] Error: {exc}")
@@ -691,14 +694,23 @@ def all_notes():
 
 @catatan_bp.route("/notes/export-summary", methods=["GET"])
 def export_notes_summary():
-    """Mengunduh ringkasan seluruh catatan user dalam format JSON."""
+    """Mengunduh ringkasan seluruh catatan user dalam format PDF (atau JSON bila ?format=json)."""
+    user = get_current_user() or {}
     user_id = get_current_user_id()
     notes, _, _ = catatan_controller.getAllCatatanByUser(user_id)
-    payload = json.dumps({"total": len(notes), "notes": notes}, indent=2, ensure_ascii=False)
+    fmt = request.args.get("format", "pdf").strip().lower()
+    if fmt == "json":
+        payload = json.dumps({"total": len(notes), "notes": notes}, indent=2, ensure_ascii=False)
+        return Response(
+            payload,
+            mimetype="application/json",
+            headers={"Content-Disposition": 'attachment; filename="flownote-notes-summary.json"'},
+        )
+    pdf_bytes = generate_notes_summary_pdf(notes, user_name=user.get("namaLengkap") or "Pengguna FlowNote")
     return Response(
-        payload,
-        mimetype="application/json",
-        headers={"Content-Disposition": 'attachment; filename="flownote-notes-summary.json"'},
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="flownote-ringkasan-catatan.pdf"'},
     )
 
 

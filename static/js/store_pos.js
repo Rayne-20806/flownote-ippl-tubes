@@ -354,7 +354,7 @@ function initCheckoutPage() {
 
     let sessionExpired = false;
     const SESSION_KEY = 'flownote_pos_session_end';
-    const DURATION_SECONDS = 60;
+    const DURATION_SECONDS = 600;
     let savedEnd = parseInt(sessionStorage.getItem(SESSION_KEY) || '0', 10);
     if (!savedEnd || savedEnd <= Date.now()) {
         savedEnd = Date.now() + DURATION_SECONDS * 1000;
@@ -378,6 +378,71 @@ function initCheckoutPage() {
     const orderItemsContainer = document.getElementById('checkoutOrderItemsList');
     const badgeFileCountEl = document.getElementById('badgeFileCount');
 
+    function buildQrisSvgHtml(seedStr, sizePx) {
+        const dim = 21;
+        let hash = 2166136261;
+        for (let i = 0; i < seedStr.length; i++) {
+            hash ^= seedStr.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+        const isFinder = (r, c) =>
+            (r < 7 && c < 7) || (r < 7 && c >= dim - 7) || (r >= dim - 7 && c < 7);
+        const finderBit = (r, c) => {
+            const lr = r >= dim - 7 ? r - (dim - 7) : r;
+            const lc = c >= dim - 7 ? c - (dim - 7) : c;
+            if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return 1;
+            if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return 1;
+            return 0;
+        };
+        let rects = '';
+        for (let r = 0; r < dim; r++) {
+            for (let c = 0; c < dim; c++) {
+                let dark = false;
+                if (isFinder(r, c)) {
+                    dark = finderBit(r, c) === 1;
+                } else if (r === 6 || c === 6) {
+                    dark = (r + c) % 2 === 0;
+                } else {
+                    hash ^= (r * 31 + c * 17);
+                    hash = Math.imul(hash, 16777619);
+                    dark = ((hash >>> 0) % 10) < 5;
+                }
+                if (dark) {
+                    rects += `<rect x="${c + 2}" y="${r + 2}" width="1" height="1" fill="#292525"/>`;
+                }
+            }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${dim + 4} ${dim + 4}" shape-rendering="crispEdges"><rect width="${dim + 4}" height="${dim + 4}" rx="2" fill="#FFFFFF"/>${rects}</svg>`;
+    }
+
+    function syncPaymentPanelsAndQris(totalAmount) {
+        const seed = `QRIS-FLOWNOTE-${Math.round(Number(totalAmount || 0))}`;
+        const fmt = formatRupiah(totalAmount || 0);
+        const inlineSvgEl = document.getElementById('qrisInlineSvg');
+        const inlineAmtEl = document.getElementById('qrisInlineAmount');
+        const modalSvgEl = document.getElementById('qrisModalSvg');
+        const modalAmtEl = document.getElementById('qrisModalAmount');
+        if (inlineSvgEl) inlineSvgEl.innerHTML = buildQrisSvgHtml(seed, 92);
+        if (inlineAmtEl) inlineAmtEl.textContent = fmt;
+        if (modalSvgEl) modalSvgEl.innerHTML = buildQrisSvgHtml(seed, 196);
+        if (modalAmtEl) modalAmtEl.textContent = fmt;
+    }
+
+    const VA_PREFIX_MAP = {
+        BCA: '8808 • 0051 • 2026 • 01',
+        Mandiri: '8901 • 0051 • 2026 • 02',
+        BNI: '8810 • 0051 • 2026 • 03',
+        BRI: '8881 • 0051 • 2026 • 04',
+        Permata: '8985 • 0051 • 2026 • 05',
+    };
+    const bankProvSel = document.getElementById('bankProviderSelect');
+    const bankVaPreviewEl = document.getElementById('bankVaPreview');
+    if (bankProvSel && bankVaPreviewEl) {
+        bankProvSel.addEventListener('change', () => {
+            bankVaPreviewEl.textContent = VA_PREFIX_MAP[bankProvSel.value] || VA_PREFIX_MAP.BCA;
+        });
+    }
+
     function updateTotalsUI() {
         const cart = window.FLOWNOTE_ACTIVE_CART || { items: [], subtotalHarga: 0 };
         const sub = Number(cart.subtotalHarga || 0);
@@ -388,6 +453,14 @@ function initCheckoutPage() {
         if (discountRow) discountRow.style.display = disc > 0 ? 'flex' : 'none';
         if (discountValEl) discountValEl.textContent = `-${formatRupiah(disc)}`;
         if (totalTagihanEl) totalTagihanEl.textContent = formatRupiah(total);
+        syncPaymentPanelsAndQris(total);
+
+        const btnUp = document.getElementById('btnUpgradeMembership');
+        if (btnUp) {
+            const hasPremium = (cart.items || []).some(it => it.idProduk === 'PRD005');
+            btnUp.disabled = hasPremium;
+            btnUp.textContent = hasPremium ? '✓ Sudah di Keranjang' : 'Tambah ke Keranjang';
+        }
     }
 
     function renderCheckoutCart(cart) {
@@ -462,29 +535,28 @@ function initCheckoutPage() {
     paymentMethods.forEach(card => {
         card.addEventListener('click', () => {
             const method = card.dataset.method;
+            if (checkoutErrorBox) checkoutErrorBox.style.display = 'none';
             if (selectedPaymentMethod === method) {
                 selectedPaymentMethod = null;
                 card.classList.remove('selected');
                 const r = card.querySelector('input[type="radio"]');
                 if (r) r.checked = false;
-                const d = card.querySelector('.qris-dynamic-box');
+                const d = card.querySelector('.payment-detail-panel');
                 if (d) d.style.display = 'none';
             } else {
                 paymentMethods.forEach(c => {
                     c.classList.remove('selected');
                     const r = c.querySelector('input[type="radio"]');
                     if (r) r.checked = false;
-                    const d = c.querySelector('.qris-dynamic-box');
+                    const d = c.querySelector('.payment-detail-panel');
                     if (d) d.style.display = 'none';
                 });
                 selectedPaymentMethod = method;
                 card.classList.add('selected');
                 const r = card.querySelector('input[type="radio"]');
                 if (r) r.checked = true;
-                if (method === 'qris') {
-                    const d = card.querySelector('.qris-dynamic-box');
-                    if (d) d.style.display = 'block';
-                }
+                const activePanel = card.querySelector('.payment-detail-panel');
+                if (activePanel) activePanel.style.display = 'block';
             }
         });
     });
@@ -565,6 +637,119 @@ function initCheckoutPage() {
         showStoreNotification(msg, 'error');
     }
 
+    function validateAndCollectPaymentDetails() {
+        if (selectedPaymentMethod === 'qris') {
+            return { ok: true, details: { channel: 'QRIS', nmid: 'ID102026000512' } };
+        }
+        if (selectedPaymentMethod === 'bank') {
+            const provider = (document.getElementById('bankProviderSelect')?.value || '').trim();
+            const acctEl = document.getElementById('bankAccountNumber');
+            const nameEl = document.getElementById('bankAccountName');
+            const digits = (acctEl ? acctEl.value : '').replace(/\D/g, '');
+            const ownerName = (nameEl ? nameEl.value : '').trim();
+            if (!provider) {
+                return { ok: false, msg: 'Pilih bank Virtual Account terlebih dahulu.', focusEl: document.getElementById('bankProviderSelect') };
+            }
+            if (digits.length < 6) {
+                return { ok: false, msg: 'Masukkan nomor rekening pengirim minimal 6 digit angka.', focusEl: acctEl };
+            }
+            if (ownerName.length < 2) {
+                return { ok: false, msg: 'Masukkan nama pemilik rekening pengirim.', focusEl: nameEl };
+            }
+            return { ok: true, details: { provider, accountNumber: digits, accountName: ownerName } };
+        }
+        if (selectedPaymentMethod === 'ewallet') {
+            const provider = (document.getElementById('ewalletProviderSelect')?.value || '').trim();
+            const phoneEl = document.getElementById('ewalletPhoneInput');
+            const nameEl = document.getElementById('ewalletAccountName');
+            const phoneDigits = (phoneEl ? phoneEl.value : '').replace(/\D/g, '');
+            const ownerName = (nameEl ? nameEl.value : '').trim();
+            if (!provider) {
+                return { ok: false, msg: 'Pilih penyedia E-Wallet terlebih dahulu.', focusEl: document.getElementById('ewalletProviderSelect') };
+            }
+            if (phoneDigits.length < 9 || phoneDigits.length > 15) {
+                return { ok: false, msg: 'Masukkan nomor HP E-Wallet yang valid (9–15 digit angka).', focusEl: phoneEl };
+            }
+            return { ok: true, details: { provider, phoneNumber: phoneDigits, accountName: ownerName } };
+        }
+        return { ok: false, msg: 'Metode pembayaran tidak valid.' };
+    }
+
+    async function executeCheckoutRequest(paymentDetails) {
+        if (isSubmittingCheckout) return;
+        isSubmittingCheckout = true;
+        if (btnPayNow) btnPayNow.disabled = true;
+        const origText = btnPayNow ? btnPayNow.innerHTML : '';
+        if (btnPayNow) btnPayNow.textContent = 'Memproses Transaksi...';
+
+        try {
+            const res = await fetch('/api/store/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    metodePembayaran: selectedPaymentMethod,
+                    kodeVoucher: appliedVoucherCode,
+                    paymentDetails: paymentDetails || {}
+                })
+            });
+            const payload = await res.json();
+            if (!res.ok || !payload.success || !payload.data || !payload.data.receipt) {
+                showCheckoutError(payload.message || 'Checkout gagal diproses.');
+                return;
+            }
+
+            const rec = payload.data.receipt;
+            lastReceiptId = rec.idTransaksi;
+            sessionStorage.removeItem(SESSION_KEY);
+            window.FLOWNOTE_ACTIVE_CART = { items: [], totalItem: 0, subtotalHarga: 0 };
+
+            const idEl = document.getElementById('receiptInvoiceId');
+            const paidEl = document.getElementById('receiptTotalPaid');
+            const methodEl = document.getElementById('receiptPaymentMethod');
+            const pdfBtn = document.getElementById('modalDownloadPdfBtn');
+            const goBtn = document.getElementById('modalGoReceiptBtn');
+
+            if (idEl) idEl.textContent = rec.idTransaksi;
+            if (paidEl) paidEl.textContent = rec.totalFormatted;
+            if (methodEl) methodEl.textContent = rec.metodePembayaran;
+            if (pdfBtn) pdfBtn.onclick = () => handleDownloadInvoicePDF(rec.idTransaksi);
+            if (goBtn) goBtn.onclick = () => { window.location.href = `/store/receipt/${encodeURIComponent(rec.idTransaksi)}`; };
+
+            const modal = document.getElementById('successPaymentModal');
+            if (modal) {
+                modal.classList.add('show');
+            } else {
+                window.location.href = `/store/receipt/${encodeURIComponent(rec.idTransaksi)}`;
+            }
+        } catch (err) {
+            showCheckoutError('Koneksi ke server terputus saat memproses pembayaran.');
+        } finally {
+            isSubmittingCheckout = false;
+            if (btnPayNow) {
+                btnPayNow.disabled = false;
+                btnPayNow.innerHTML = origText;
+            }
+        }
+    }
+
+    const qrisModalEl = document.getElementById('qrisScanModal');
+    const btnCancelQris = document.getElementById('btnCancelQrisScan');
+    const btnConfirmQris = document.getElementById('btnConfirmQrisPaid');
+    if (btnCancelQris && qrisModalEl) {
+        btnCancelQris.addEventListener('click', () => qrisModalEl.classList.remove('show'));
+    }
+    if (qrisModalEl) {
+        qrisModalEl.addEventListener('click', (e) => {
+            if (e.target === qrisModalEl) qrisModalEl.classList.remove('show');
+        });
+    }
+    if (btnConfirmQris && qrisModalEl) {
+        btnConfirmQris.addEventListener('click', async () => {
+            qrisModalEl.classList.remove('show');
+            await executeCheckoutRequest({ channel: 'QRIS', nmid: 'ID102026000512' });
+        });
+    }
+
     if (btnPayNow) {
         btnPayNow.addEventListener('click', async () => {
             if (isSubmittingCheckout) return;
@@ -584,56 +769,20 @@ function initCheckoutPage() {
                 return;
             }
 
-            isSubmittingCheckout = true;
-            btnPayNow.disabled = true;
-            const origText = btnPayNow.innerHTML;
-            btnPayNow.textContent = 'Memproses Transaksi...';
-
-            try {
-                const res = await fetch('/api/store/checkout', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        metodePembayaran: selectedPaymentMethod,
-                        kodeVoucher: appliedVoucherCode
-                    })
-                });
-                const payload = await res.json();
-                if (!res.ok || !payload.success || !payload.data || !payload.data.receipt) {
-                    showCheckoutError(payload.message || 'Checkout gagal diproses.');
-                    return;
-                }
-
-                const rec = payload.data.receipt;
-                lastReceiptId = rec.idTransaksi;
-                sessionStorage.removeItem(SESSION_KEY);
-                window.FLOWNOTE_ACTIVE_CART = { items: [], totalItem: 0, subtotalHarga: 0 };
-
-                const idEl = document.getElementById('receiptInvoiceId');
-                const paidEl = document.getElementById('receiptTotalPaid');
-                const methodEl = document.getElementById('receiptPaymentMethod');
-                const pdfBtn = document.getElementById('modalDownloadPdfBtn');
-                const goBtn = document.getElementById('modalGoReceiptBtn');
-
-                if (idEl) idEl.textContent = rec.idTransaksi;
-                if (paidEl) paidEl.textContent = rec.totalFormatted;
-                if (methodEl) methodEl.textContent = rec.metodePembayaran;
-                if (pdfBtn) pdfBtn.onclick = () => handleDownloadInvoicePDF(rec.idTransaksi);
-                if (goBtn) goBtn.onclick = () => { window.location.href = `/store/receipt/${encodeURIComponent(rec.idTransaksi)}`; };
-
-                const modal = document.getElementById('successPaymentModal');
-                if (modal) {
-                    modal.classList.add('show');
-                } else {
-                    window.location.href = `/store/receipt/${encodeURIComponent(rec.idTransaksi)}`;
-                }
-            } catch (err) {
-                showCheckoutError('Koneksi ke server terputus saat memproses pembayaran.');
-            } finally {
-                isSubmittingCheckout = false;
-                btnPayNow.disabled = false;
-                btnPayNow.innerHTML = origText;
+            const collected = validateAndCollectPaymentDetails();
+            if (!collected.ok) {
+                showCheckoutError(collected.msg);
+                if (collected.focusEl) collected.focusEl.focus();
+                return;
             }
+
+            if (selectedPaymentMethod === 'qris' && qrisModalEl) {
+                updateTotalsUI();
+                qrisModalEl.classList.add('show');
+                return;
+            }
+
+            await executeCheckoutRequest(collected.details);
         });
     }
 
