@@ -138,6 +138,30 @@
                     </div>
                 </div>
 
+                <!-- Field: Peran Akademik (Mahasiswa / Dosen sesuai SKPL Bab 2.3) -->
+                {% set selected_role = tipeAkun|default('Mahasiswa') %}
+                <div class="form-group">
+                    <div class="form-label-row">
+                        <span class="form-label">Peran Akademik</span>
+                    </div>
+                    <div class="role-selector-grid" role="radiogroup" aria-label="Pilih Peran Akademik">
+                        <label class="role-option-card">
+                            <input type="radio" name="tipeAkun" value="Mahasiswa" {% if selected_role != 'Dosen' %}checked{% endif %}>
+                            <span class="role-option-body">
+                                <span class="role-option-title">Mahasiswa</span>
+                                <span class="role-option-sub">Menggunakan NIM kampus</span>
+                            </span>
+                        </label>
+                        <label class="role-option-card">
+                            <input type="radio" name="tipeAkun" value="Dosen" {% if selected_role == 'Dosen' %}checked{% endif %}>
+                            <span class="role-option-body">
+                                <span class="role-option-title">Dosen</span>
+                                <span class="role-option-sub">Menggunakan NIP / NIDN</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
                 <!-- Field: NIM / NIP -->
                 <div class="form-group">
                     <div class="form-label-row">

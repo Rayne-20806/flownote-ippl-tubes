@@ -9,7 +9,12 @@ from typing import List, Dict, Any, Optional, Tuple
 from flask import Blueprint, render_template, request, redirect, url_for
 from database.connection import get_db_connection
 from app.utils.helpers import api_response, generate_id, get_current_user, get_current_user_id
-from app.utils.db_services import MONTHS_ID, MONTHS_SHORT_ID
+from app.utils.db_services import (
+    MONTHS_ID,
+    MONTHS_SHORT_ID,
+    parse_schedule_title,
+    encode_schedule_title,
+)
 from app.entities.jadwal_kalender import JadwalKalender
 
 calendar_bp = Blueprint("calendar", __name__)
@@ -36,27 +41,33 @@ def _infer_category(judul: str) -> str:
 
 def _serialize_schedule(row: Dict[str, Any], now_dt: datetime) -> Dict[str, Any]:
     dt: datetime = row["tanggalJadwal"]
-    raw_title = str(row.get("judulKegiatan") or "")
-    if " • " in raw_title:
-        title, desc = raw_title.split(" • ", 1)
-    else:
-        title, desc = raw_title, ("Pengingat aktif 1 jam sebelum acara" if row.get("pengingatAktif") else "Tanpa pengingat")
+    parsed = parse_schedule_title(row.get("judulKegiatan") or "")
+    title = parsed["title"]
+    desc_raw = parsed["desc"]
+    desc = desc_raw if desc_raw else ("Pengingat aktif 1 jam sebelum acara" if row.get("pengingatAktif") else "Tanpa pengingat")
+    end_time_str = parsed["end_time"]
 
-    cat = _infer_category(raw_title)
+    cat = parsed["category"] or _infer_category(f"{title} {desc_raw}")
+    if cat not in CATEGORY_STYLE:
+        cat = "regular"
     style = CATEGORY_STYLE[cat]
     is_past = isinstance(dt, datetime) and dt < now_dt
     badge_label = "Selesai" if is_past else style["label"]
     badge_cls = "badge-done" if is_past else style["badge_cls"]
 
     date_key = dt.strftime("%Y-%m-%d") if isinstance(dt, datetime) else ""
-    time_str = dt.strftime("%H:%M") if isinstance(dt, datetime) else "09:00"
+    start_str = dt.strftime("%H:%M") if isinstance(dt, datetime) else "09:00"
+    time_range = f"{start_str} - {end_time_str}" if end_time_str else start_str
     return {
         "id": row["idJadwal"],
         "idJadwal": row["idJadwal"],
         "dateKey": date_key,
-        "time": time_str,
+        "time": time_range,
+        "startTime": start_str,
+        "endTime": end_time_str,
         "title": title,
         "desc": desc,
+        "descRaw": desc_raw,
         "badge": badge_label,
         "status_badge": badge_label,
         "badgeClass": badge_cls,
@@ -65,6 +76,7 @@ def _serialize_schedule(row: Dict[str, Any], now_dt: datetime) -> Dict[str, Any]
         "dotColor": style["dot"],
         "category_dot": style["dot"],
         "pengingatAktif": bool(row.get("pengingatAktif", True)),
+        "isPast": is_past,
     }
 
 
@@ -114,15 +126,13 @@ class CalendarController:
         jam: Optional[time] = None,
         deskripsi: str = "",
         pengingatAktif: bool = True,
+        jamSelesai: str = "",
+        kategori: str = "",
     ) -> Tuple[Optional[Dict[str, Any]], str]:
         """Menambahkan jadwal acara/agenda baru ke JadwalKalender."""
         title_clean = str(judul or "").strip()
         if len(title_clean) < 2:
             return None, "Judul agenda minimal 2 karakter."
-
-        desc_clean = str(deskripsi or "").strip()
-        combined = f"{title_clean} • {desc_clean}" if desc_clean else title_clean
-        combined = combined[:150]
 
         if jam is None:
             jam = time(9, 0)
@@ -130,6 +140,23 @@ class CalendarController:
         err_dt = _validate_future_schedule_dt(tgl, dt_val)
         if err_dt:
             return None, err_dt
+
+        end_clean = str(jamSelesai or "").strip()[:5]
+        if end_clean:
+            try:
+                parsed_end = datetime.strptime(end_clean, "%H:%M").time()
+                if parsed_end <= jam:
+                    return None, f"Jam selesai ({end_clean}) harus lebih lambat daripada jam mulai ({jam.strftime('%H:%M')})."
+            except ValueError:
+                return None, "Format jam selesai tidak valid (gunakan HH:MM)."
+
+        combined = encode_schedule_title(
+            title=title_clean,
+            end_time=end_clean,
+            category=kategori,
+            desc=deskripsi,
+            max_len=150,
+        )
 
         conn = None
         try:
@@ -172,35 +199,63 @@ class CalendarController:
         jam: Optional[time],
         deskripsi: str = "",
         pengingatAktif: bool = True,
-    ) -> Tuple[bool, str]:
-        """Memperbarui informasi agenda kalender milik idPengguna."""
+        jamSelesai: str = "",
+        kategori: str = "",
+    ) -> Tuple[Optional[Dict[str, Any]], str]:
+        """Memperbarui informasi agenda kalender milik idPengguna dan mengembalikan event terbaru."""
         title_clean = str(judul or "").strip()
         if len(title_clean) < 2:
-            return False, "Judul agenda minimal 2 karakter."
-        combined = f"{title_clean} • {deskripsi.strip()}" if deskripsi and deskripsi.strip() else title_clean
-        dt_val = datetime.combine(tgl, jam or time(9, 0))
+            return None, "Judul agenda minimal 2 karakter."
+        start_time = jam or time(9, 0)
+        dt_val = datetime.combine(tgl, start_time)
         err_dt = _validate_future_schedule_dt(tgl, dt_val)
         if err_dt:
-            return False, err_dt
+            return None, err_dt
+
+        end_clean = str(jamSelesai or "").strip()[:5]
+        if end_clean:
+            try:
+                parsed_end = datetime.strptime(end_clean, "%H:%M").time()
+                if parsed_end <= start_time:
+                    return None, f"Jam selesai ({end_clean}) harus lebih lambat daripada jam mulai ({start_time.strftime('%H:%M')})."
+            except ValueError:
+                return None, "Format jam selesai tidak valid (gunakan HH:MM)."
+
+        combined = encode_schedule_title(
+            title=title_clean,
+            end_time=end_clean,
+            category=kategori,
+            desc=deskripsi,
+            max_len=150,
+        )
 
         conn = None
         try:
             conn = get_db_connection()
             with conn.cursor() as cursor:
                 cursor.execute(
+                    "SELECT idJadwal FROM JadwalKalender WHERE idJadwal = %s AND idPengguna = %s LIMIT 1;",
+                    (idKalender, idPengguna),
+                )
+                if not cursor.fetchone():
+                    return None, "Jadwal tidak ditemukan atau bukan milik Anda."
+                cursor.execute(
                     """
                     UPDATE JadwalKalender
                     SET judulKegiatan = %s, tanggalJadwal = %s, pengingatAktif = %s
                     WHERE idJadwal = %s AND idPengguna = %s;
                     """,
-                    (combined[:150], dt_val, bool(pengingatAktif), idKalender, idPengguna),
+                    (combined, dt_val, bool(pengingatAktif), idKalender, idPengguna),
                 )
-                if cursor.rowcount == 0:
-                    return False, "Jadwal tidak ditemukan atau bukan milik Anda."
-            return True, "Jadwal berhasil diperbarui."
+                cursor.execute(
+                    "SELECT idJadwal, idPengguna, judulKegiatan, tanggalJadwal, pengingatAktif FROM JadwalKalender WHERE idJadwal = %s;",
+                    (idKalender,),
+                )
+                updated_row = cursor.fetchone()
+            return _serialize_schedule(updated_row, datetime.now()), "Jadwal berhasil diperbarui."
         except Exception as exc:
             print(f"[CalendarController.ubahJadwal] Error: {exc}")
-            return False, "Gagal mengubah jadwal."
+            return None, "Gagal mengubah jadwal."
         finally:
             if conn:
                 conn.close()
@@ -397,6 +452,8 @@ def api_create_schedule():
     judul = payload.get("judulKegiatan") or payload.get("title") or ""
     tgl_str = str(payload.get("date") or payload.get("tanggal") or "").strip()
     jam_str = str(payload.get("startTime") or payload.get("jam") or "09:00").strip()
+    end_str = str(payload.get("endTime") or payload.get("jamSelesai") or "").strip()
+    kategori = str(payload.get("category") or payload.get("kategori") or "").strip()
     desc = payload.get("desc") or payload.get("deskripsi") or ""
     remind = bool(payload.get("pengingatAktif", True))
 
@@ -410,7 +467,9 @@ def api_create_schedule():
     except ValueError:
         parsed_time = time(9, 0)
 
-    created, msg = calendar_controller.tambahJadwal(user_id, judul, parsed_date, parsed_time, desc, remind)
+    created, msg = calendar_controller.tambahJadwal(
+        user_id, judul, parsed_date, parsed_time, desc, remind, jamSelesai=end_str, kategori=kategori
+    )
     if not created:
         return api_response(False, msg, status_code=400)
     return api_response(True, msg, {"event": created}, status_code=201)
@@ -424,6 +483,8 @@ def api_update_schedule(idJadwal: str):
     judul = payload.get("judulKegiatan") or payload.get("title") or ""
     tgl_str = str(payload.get("date") or "").strip()
     jam_str = str(payload.get("startTime") or "09:00").strip()
+    end_str = str(payload.get("endTime") or payload.get("jamSelesai") or "").strip()
+    kategori = str(payload.get("category") or payload.get("kategori") or "").strip()
     desc = payload.get("desc") or ""
     remind = bool(payload.get("pengingatAktif", True))
 
@@ -433,10 +494,12 @@ def api_update_schedule(idJadwal: str):
     except ValueError:
         return api_response(False, "Format tanggal atau jam tidak valid.", status_code=400)
 
-    ok, msg = calendar_controller.ubahJadwal(idJadwal, user_id, judul, parsed_date, parsed_time, desc, remind)
-    if not ok:
+    updated, msg = calendar_controller.ubahJadwal(
+        idJadwal, user_id, judul, parsed_date, parsed_time, desc, remind, jamSelesai=end_str, kategori=kategori
+    )
+    if not updated:
         return api_response(False, msg, status_code=400)
-    return api_response(True, msg)
+    return api_response(True, msg, {"event": updated})
 
 
 @calendar_bp.route("/api/calendar/<idJadwal>", methods=["DELETE"])

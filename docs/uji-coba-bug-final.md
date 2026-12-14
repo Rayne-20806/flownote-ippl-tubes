@@ -1,10 +1,10 @@
 # Laporan Uji Coba Bug Final & Kesiapan SKPL — FlowNote v2.0
 
-* **Tanggal Audit & Uji Live Browser Terbaru**: Minggu, 13 Desember 2026 (Audit Lengkap Mahasiswa `USR001`, Admin `ADM001`, & PoS Pembayaran Interaktif)
+* **Tanggal Audit & Uji Live Browser Final**: Senin, 14 Desember 2026 (Finalisasi Lengkap — Registrasi `Mahasiswa`/`Dosen`, Status Online/Offline Real-Time Komunitas, 10 Modul User `USR001`, & 2 Modul Admin `ADM001`)
 * **Lingkungan Uji**:
-  1. **Live Interactive Browser E2E** via Chrome DevTools pada `http://127.0.0.1:5000` menggunakan akun bawaan **Mahasiswa (`USR001` — `Ryan Muhamad Saputra`)** untuk seluruh alur pengguna & sidebar (10 modul), serta verifikasi sebelumnya untuk **Administrator (`ADM001` — `admin@flownote.ac.id`)** pada 2 modul panel admin
-  2. **Backend Integration Suite (`app.test_client()`)** terhadap MySQL live `flownote_db` (18 tabel relasional)
-  3. **Validasi Statis & Rute** (`compileall` seluruh berkas Python di `app/`, `database/`, & `run.py`, `node --check` seluruh berkas JS di `static/js/*.js`, audit zero native `prompt`/`confirm`/`alert` & rute Flask)
+  1. **Live Interactive Browser E2E** via Chrome DevTools pada `http://127.0.0.1:5000` (10/10 skenario **PASS**, **0 console errors**, **0 failed network requests**) mencakup Registrasi `Mahasiswa`/`Dosen`, seluruh 10 modul User (`USR001` — `Ryan Muhamad Saputra`), & 2 modul Panel Admin (`ADM001` — `admin@flownote.ac.id`)
+  2. **Backend Integration Suite (`verify_revisions.py` 7/7 PASS & `verify_fullstack.py` 8/8 PASS)** terhadap MySQL live `flownote_db` (18 tabel relasional)
+  3. **Validasi Statis & Rute (`scan_repo.py` + `node --check`)**: 44 berkas Python (`0` syntax error), 25 template Jinja2 (`0` parse error), 13 berkas JS (`0` syntax error), 80 rute Flask, `0` panggilan native `prompt`/`confirm`/`alert`, & `0` broken endpoint/static file
 * **Arsitektur**: **Full-Stack Web Dinamis BCE** — Boundary (`HTML` Jinja2, `CSS`, `JavaScript`), Controller (`Python` + `Flask`), Entity (`app/entities/` + `MySQL` `flownote_db`)
 * **Referensi Kebutuhan**: Dokumen `SKPL_Kelompok-5_PerancanganSoftware.docx (FINAL RESULT).pdf` (`FR-001` s.d. `FR-027`, `NFR-001` s.d. `NFR-003`, `UC-01` s.d. `UC-15`)
 
@@ -16,23 +16,23 @@
 
 | No | Modul & Rute Uji | Status | Skenario & Verifikasi Full-Stack MySQL yang Dijalankan |
 | :---: | :--- | :---: | :--- |
-| **1** | **Autentikasi & RBAC** (`/login`, `/register`, `/forgot-password`, `/logout`) | **PASS** | Label form bersih tanpa `*`; checkbox *"Ingat sesi di perangkat ini"* tidak tercentang default; password salah mengembalikan `POST /login [401]` (`"Username atau Password salah"`); sesuai SKPL (`Pengguna.email` & `Pengguna.namaLengkap`), login via **Nama Lengkap (`Ryan Muhamad Saputra`)** maupun **Email (`ryan@telkomuniversity.ac.id`)** redirect ke `/dashboard`, sedangkan prefix email (`ryan`) & ID/NIM (`USR001`) ditolak (`401` — `BF-14`); akses `/admin/database` sebagai Mahasiswa diblokir redirect `302`. |
-| **2** | **Beranda & Global Search** (`/dashboard`) | **PASS** | Nol console error; ketik `#topbarGlobalSearch` menampilkan jendela floating hasil lintas entitas tanpa pindah halaman (`BF-15`); `Agenda Terdekat` murni menampilkan jadwal mendatang (`tanggalJadwal >= NOW()`, bebas agenda lampau `27 Okt 2026`, `BF-21`); `+ Tambah Tugas Baru` membuka `#modalDashboardAddTodo` berpreset cepat + Tanggal/Jam anti-waktu-lewat (`BF-18`, `BF-22`, `BF-23`). |
-| **3** | **Notebook** (`/notebooks`, `/notebooks/<slug>`) | **PASS** | Modal `Ganti Nama`, `Hapus`, dan `Ubah Kategori` memakai dialog UI FlowNote (`#flowGlobalDialogBackdrop.show`, `BF-17`); kotak sort dapat diklik penuh (`BF-19`); `#Bookmark` tidak ditampilkan sebagai tag/chip label di kartu maupun filter label, ikon ribbon bookmark persisten saat reload, dan catatan ter-bookmark otomatis diurutkan di awal sebelum catatan non-bookmark (`BF-16`, `BF-24`). |
-| **4** | **Catatan & Editor** (`/notes`, `/notes/<id>`) | **PASS** | Kotak sort/filter `#selectSortAllNotes` dapat diklik penuh (`BF-19`); `Ekspor Ringkasan` mengunduh PDF (`BF-19`); ikon kartu diseragamkan menjadi ribbon Bookmark (tidak memakai bintang), opsi urutan `Prioritas Bookmark` menempatkan catatan ter-bookmark di awal, `#Bookmark` tersembunyi di kartu & Editor, serta Editor (`H1`–`H6`, Quote, Code) tersimpan otomatis (`BF-16`, `BF-24`). |
-| **5** | **To-Do List** (`/todo`) | **PASS** | Sinkron dengan Beranda (`BF-18`); `activeSelectedTaskId` sinkron SSR (`BF-10`); tombol `+ Tambah langkah` bebas duplikasi `+` & ikon pensil SVG konsisten; dialog `Atur Tenggat Waktu` (`window.flowDeadlinePrompt`) menyediakan chip 1-klik + Tanggal/Jam visual real-time + tombol hapus tenggat + opsi manual opsional, sedangkan `Ingatkan Saya` mendukung pilih cepat + nonaktifkan (`BF-17`, `BF-22`, `BF-23`). |
-| **6** | **Kalender** (`/calendar`) | **PASS** | Mode **Bulan / Minggu / Hari** bekerja; tooltip & toast `"Hari Ini"` dinamis; jadwal historis (`27 Okt 2026`) tetap dapat dilihat sebagai `Selesai`, sementara tombol `+ Tambah Jadwal`, slot waktu hari ini yang sudah lewat, & input modal mengunci tanggal/jam lampau selaras backend `400` (`BF-11`, `BF-22`). |
-| **7** | **Tag & Label** (`/tags`) | **PASS** | Tag sistem `#Bookmark` & `#Pinned` tidak muncul mengotori daftar tag (`BF-16`); dialog ubah nama/hapus tag memakai modal FlowNote (`BF-17`); filter tab & pencarian berjalan tanpa error konsol. |
-| **8** | **Digital Store & PoS** (`/store`, `/store/cart`, `/store/checkout`, `/store/receipt`) | **PASS** | Modal detail produk (`#productDetailModal`) & modal sukses checkout (`#successPaymentModal`) tampil penuh (`BF-09`); voucher aktif/kadaluarsa tervalidasi; **QRIS** menampilkan SVG QRIS inline (`#qrisInlineSvg`) & modal scan (`#qrisScanModal`), **Transfer Bank VA** mewajibkan bank + no. rekening (`>= 6` digit) + nama pengirim, **Direct E-Wallet** mewajibkan penyedia + no. HP (`9–15` digit) — teruji live hingga `E-Receipt` (`TRX8A9CB97E` QRIS & `TRX740A3D02` BCA, lalu dibersihkan kembali ke baseline) (`BF-25`). |
-| **9** | **Komunitas** (`/community`) | **PASS** | Daftar teman & *Catatan Dibagikan Ke Saya* (`NOT003`) tampil dari MySQL; membuka `/notes/NOT003` otomatis masuk **Mode Baca (Read-Only)**; dialog konfirmasi hapus teman memakai modal FlowNote (`BF-17`). |
-| **10** | **Pengaturan & Logout** (`/settings`, `/logout`) | **PASS** | Field email berlabel `Terkunci Institusi` (`readonly`) dan server menolak pengubahan email (`403`, `BF-20`); unggah foto profil PNG memperbarui `#profileAvatarDisplay` dan avatar topbar secara instan serta bertahan saat reload, dan `Hapus Foto` (via konfirmasi modal FlowNote) mengembalikan inisial `RM` bersih (`BF-20`); toggle Mode Gelap/Terang persisten; Logout menuju `/login`. |
+| **1** | **Autentikasi, Registrasi Peran, & RBAC** (`/login`, `/register`, `/forgot-password`, `/logout`) | **PASS** | `/register` menyediakan pemilih **Peran Akademik (`Mahasiswa` default / `Dosen`)** sejajar rapi (`BF-33`) dan memblokir self-register `Admin`; checkbox *"Ingat sesi di perangkat ini"* tidak tercentang default; login menerima **Email** maupun **Nama Lengkap** persis sesuai SKPL (`BF-14`); akses `/admin/*` sebagai non-Admin diblokir `302`/`403`. |
+| **2** | **Beranda, Modal Catatan, & Global Search** (`/dashboard`) | **PASS** | 0 console error; `#topbarGlobalSearch` memunculkan jendela hasil mengambang lintas entitas (`BF-15`); `Tugas Tertunda` memakai ikon SVG kalender monokrom (bebas `📅`), dibatasi **maks 5 item**, & menampilkan tautan **`Lihat Selengkapnya ... → /todo`** (`BF-28`); modal `+ Tambah Catatan` memakai ikon SVG folder monokrom tanpa emoji kuning `📁` (`BF-27`); `Agenda Terdekat` menampilkan jadwal mendatang + rentang jam `HH:MM - HH:MM WIB` (`BF-21`, `BF-30`). |
+| **3** | **Notebook** (`/notebooks`, `/notebooks/<slug>`) | **PASS** | Dropdown `#selectSortFolder` memiliki `Terbaru`, `Terlama`, `Nama (A-Z)`, & `Jumlah Catatan`; pengurutan `Terbaru`/`Terlama` akurat hingga menit/detik berdasarkan `GREATEST(tanggalDibuat, MAX(tglDiubah))` (`BF-26`); seluruh aksi memakai dialog resmi FlowNote (`BF-17`); `#Bookmark` tidak muncul sebagai label & catatan ter-bookmark diprioritaskan di awal (`BF-24`). |
+| **4** | **Catatan & Editor** (`/notes`, `/notes/<id>`) | **PASS** | Dropdown filter/sort dapat diklik penuh (`BF-19`); `Ekspor Ringkasan` mengunduh PDF (`BF-19`); ikon ribbon Bookmark konsisten tanpa bintang (`BF-24`); switcher folder Editor bebas `📁` (`BF-27`); badge penulis Editor menampilkan foto profil real-time penulis (`USR001.jpg`, `BF-31`); Editor `H1`–`H6`, Quote, Code, & Auto-Save berjalan normal (`BF-05`). |
+| **5** | **To-Do List** (`/todo`) | **PASS** | Dropdown **`#selectSortTodo`** menyediakan 5 pilihan jelas (`Terbaru Dibuat`, `Terlama Dibuat`, `Judul (A–Z)`, `Judul (Z–A)`, `Tenggat Terdekat`) dengan toast konfirmasi (`BF-29`); panel detail sinkron SSR (`BF-10`), tombol `+ Tambah langkah` & ikon pensil SVG rapi, serta dialog `Atur Tenggat Waktu` berpreset 1-klik + anti-waktu-lewat (`BF-22`, `BF-23`). |
+| **6** | **Kalender** (`/calendar`) | **PASS** | Mode **Bulan / Minggu / Hari** & navigasi dinamis berjalan mulus; jadwal menampilkan rentang **Jam Mulai – Jam Selesai** (`19:00 - 20:30`) serta dilengkapi tombol **Edit (ikon pensil)** + **Hapus (ikon sampah)** (`BF-30`); pengujian live tambah `"QA Final Edit Jam"` (`19:00-20:30`) → edit menjadi `"QA Final Updated"` (`19:00-21:00`) → hapus berjalan 100% sinkron ke MySQL dan mengunci tanggal/jam lampau (`BF-22`, `BF-30`). |
+| **7** | **Tag & Label** (`/tags`) | **PASS** | Tag sistem `#Bookmark` & `#Pinned` tersaring bersih (`BF-16`); seluruh dialog edit/gabung/hapus memakai modal FlowNote (`BF-17`); 0 console error. |
+| **8** | **Digital Store & PoS** (`/store`, `/store/cart`, `/store/checkout`, `/store/receipt`) | **PASS** | Modal detail produk & modal sukses checkout tampil penuh (`BF-09`); voucher aktif/kadaluarsa tervalidasi; **QRIS** menampilkan SVG QRIS inline + modal scan, **Transfer Bank VA** & **Direct E-Wallet** memvalidasi input rekening/HP di frontend & backend hingga `E-Receipt` + unduh Invoice PDF (`BF-25`). |
+| **9** | **Komunitas** (`/community`) | **PASS** | Daftar teman menampilkan **foto profil real-time** lintas user (`BF-31`) & **status Online (titik hijau) vs Offline (titik abu-abu)** real-time berbasis aktivitas sesi & logout (`BF-34`) beserta counter tab `Online (N)`; tombol **`Cari Teman`** membuka modal live search (`/api/users/search`) seluruh pengguna terdaftar dengan filter instan & badge status relasi (`BF-32`); catatan dibagikan terbuka dalam **Mode Baca (Read-Only)**. |
+| **10** | **Pengaturan & Logout** (`/settings`, `/logout`) | **PASS** | Email terkunci `readonly` + proteksi server `403` (`BF-20`); foto profil (`USR001.jpg`) tampil konsisten di Topbar, Pengaturan, Editor, & Komunitas (`BF-20`, `BF-31`); Mode Gelap/Terang persisten; `/logout` langsung mengubah status presence menjadi `Offline` (`BF-34`) dan mengarahkan ke `/login`. |
 
 ### B. Skenario Panel Administrator (`ADM001` — `admin@flownote.ac.id`)
 
 | No | Modul & Rute Uji | Status | Skenario & Verifikasi Full-Stack MySQL yang Dijalankan |
 | :---: | :--- | :---: | :--- |
 | **A1** | **Manajemen Database MySQL** (`/admin/database`) | **PASS** | Statistik 18 tabel & tabel log backup tampil tanpa error konsol; `Generate Backup (.sql)` (`POST /api/admin/database/backup [201]`), `Optimalkan 18 Tabel` (`POST /api/admin/database/optimize [200]`), pencarian log, endpoint unduh `.sql` (`200`), dan hapus log/file backup QA (`DELETE`) berjalan bersih. |
-| **A2** | **Kelola Katalog Produk Store** (`/admin/store`) | **PASS** | Tautan `"Unduh Laporan"` memicu file download `flownote-store-catalog-report.json` (`200 OK`, perbaikan `BF-13`); CRUD tambah produk (`multipart/form-data` + upload `.fnote`), ubah harga/judul (`PUT`), dan hapus produk (`DELETE`) berjalan normal serta otomatis menghapus berkas template di `static/uploads/store_templates/` (`BF-13`); logout kembali ke `/login`. |
+| **A2** | **Kelola Katalog Produk Store** (`/admin/store`) | **PASS** | Tautan `"Unduh Laporan (PDF)"` mengunduh laporan PDF resmi `flownote-laporan-katalog-store.pdf` (`application/pdf`, `200 OK`, berisi ringkasan pengguna/catatan/transaksi PoS/pendapatan & tabel katalog, `BF-35`); CRUD tambah produk (`multipart/form-data` + upload `.fnote`), ubah harga/judul (`PUT`), dan hapus produk (`DELETE`) berjalan normal serta otomatis menghapus berkas template di `static/uploads/store_templates/` (`BF-13`); logout kembali ke `/login`. |
 
 ---
 
@@ -65,6 +65,16 @@
 | **BF-23** | **UI Konsisten To-Do + Pemilih Tenggat & Pengingat Tanpa Ketik**<br>`main.js`, `theme.css`, `todo.js`, `todo.html`, `admin_dashboard.html` | 1) Tombol `+ Tambah langkah` & `+ Tambah Produk Baru` tampil ganda `+ +` dan ikon edit memakai simbol Unicode `✎`.<br>2) Modal `Atur Tenggat Waktu` memaksa pengguna mengetik string format tanggal/jam. | Teks tombol sudah diawali `+` di dalam flex child kedua, ikon masih karakter `✎`, dan `flowPrompt()` hanya merender `<input type="text">`. | Menghapus tanda `+` ganda dan mengganti `✎` dengan SVG pensil seragam; membangun `window.flowDeadlinePrompt()` dengan chip cepat 1-klik (`Hari Ini, 23:59`, `Besok, 09:00`, `Besok, 23:59`, `3 Hari Lagi`, `1 Minggu Lagi`), pemilih Tanggal & Jam visual real-time, tombol `Hapus Tenggat`/`Nonaktifkan`, serta opsi tulis manual terlipat. | **FIXED** |
 | **BF-24** | **Konsistensi Ikon Bookmark, Penyembunyian Label `#Bookmark`, & Pengurutan Prioritas Bookmark**<br>`notebook_controller.py`, `catatan_controller.py`, `notebook_detail.html`, `all_notes.html`, `notebooks.js`, `editor.js`, `editor.css` | 1) Di `/notebooks/<slug>` dan Editor, `#Bookmark` masih tampil sebagai chip tag pada kartu.<br>2) Halaman `/notes` memakai ikon bintang (`★`), berbeda dari ikon ribbon Bookmark di Beranda & Notebook.<br>3) Catatan yang di-bookmark belum otomatis ditempatkan di posisi awal daftar. | `getNotesInsideNotebook()` mengembalikan `display_tags` alih-alih `non_sys_tags` dan `getCatatanDetail()` masih mengirim `tag_rows` mentah; `all_notes.html`/`editor.js` masih memakai SVG bintang; query & sort client-side belum mendahulukan `is_bookmarked`. | Mengembalikan `non_sys_tags` & menyaring tag sistem di Editor sehingga `#Bookmark` tidak pernah tampil sebagai label; menyeragamkan tombol & CSS `/notes` ke ikon SVG ribbon Bookmark; menyetel urutan default `Prioritas Bookmark` di backend + client JS (`sortNotesClientSide`, `sortAllNotesClientSide`) sehingga catatan ter-bookmark tampil di awal baik saat dimuat maupun langsung setelah diklik. | **FIXED** |
 | **BF-25** | **Pembayaran Interaktif Digital Store PoS (QRIS, Transfer Bank, E-Wallet) & Polish Minor UI**<br>`checkout.html`, `store_pos.js`, `store.css`, `transaction_pos_controller.py`, `layout.css`, `admin_dashboard.html` | 1) Opsi QRIS di `/store/checkout` hanya teks keterangan tanpa tampilan kode QRIS; opsi Transfer Bank & E-Wallet tidak meminta input rekening/nomor akun user.<br>2) Popover notifikasi menampilkan scrollbar horizontal pada tab filter; timer checkout terlalu singkat (`01:00`); tombol upsell `PRD005` tetap aktif saat sudah di keranjang; `#adminProdFile` belum memakai atribut `accept`. | Belum ada generator SVG QRIS maupun panel form tervalidasi untuk `bank` & `ewallet`; `.notif-tabs-bar` belum menyembunyikan scrollbar; `DURATION_SECONDS = 60` dan `updateTotalsUI()` belum menonaktifkan tombol upsell saat item di keranjang. | Menambahkan SVG QRIS dinamis inline + modal scan `#qrisScanModal`, form tervalidasi Transfer Bank (Bank, VA preview, No. Rekening, Nama Pengirim) & E-Wallet (Provider, No. HP, Nama Akun) di frontend + validasi `paymentDetails` di `TransactionPoSController.checkoutPesanan()`; menyembunyikan scrollbar tab notifikasi; memperpanjang sesi checkout `10:00` (`600` detik); menonaktifkan tombol upsell bila `PRD005` di keranjang; serta menambah filter `accept` pada `#adminProdFile`. | **FIXED** |
+| **BF-26** | **Urutan `Terbaru` Notebook Tidak Mengikuti Menit Update Terakhir**<br>`notebook_controller.py`, `notebooks.html`, `notebooks.js` | Folder yang catatannya baru diubah (`2 menit lalu`) muncul di urutan terakhir di bawah folder `4 menit lalu`/`1 jam lalu`, dan memilih `Terbaru` di dropdown tidak mengurutkan ulang. | Query `getDaftarNotebook()` memakai `ORDER BY n.tanggalDibuat DESC` (mengabaikan `MAX(c.tglDiubah)`), `.folder-card` belum punya `data-updated`, dan `sortFoldersClientSide()` mengembalikan `0` untuk `terbaru`. | Mengubah SQL memakai `GREATEST(n.tanggalDibuat, COALESCE(MAX(c.tglDiubah), n.tanggalDibuat)) DESC`, menyertakan `data-updated` ISO pada kartu + opsi `Terlama`, dan mengurutkan berdasarkan `data-updated` di `sortFoldersClientSide()`. | **FIXED** |
+| **BF-27** | **Emoji Kuning `📁` pada Dropdown Lokasi Notebook**<br>`modal_create_note.html`, `editor.html`, `notebooks.js`, `layout.css` | Dropdown `LOKASI NOTEBOOK` di Modal Buat Catatan Baru dan switcher notebook Editor menampilkan emoji sistem kuning `📁` yang tidak selaras tema FlowNote. | Teks `<option>` menyisipkan karakter emoji `📁` secara langsung. | Menghapus seluruh emoji `📁` di `<option>` & JS, serta menambahkan ikon SVG folder monokrom burgundy `.select-leading-icon` di sisi kiri dropdown modal. | **FIXED** |
+| **BF-28** | **Beranda `Tugas Tertunda`: Emoji `📅` & Pembatasan Maksimal 5 Tugas**<br>`dashboard.html`, `dashboard.css`, `auth_controller.py` | 1) Tanggal tugas di Beranda masih memakai emoji berwarna `📅`.<br>2) Penambahan tugas dari modal Beranda terus menumpuk tanpa batas sehingga kartu bisa membengkak jika To-Do > 20. | Markup SSR & JS template memakai emoji `📅` dan `listEl.prepend(row)` tidak membatasi jumlah elemen DOM maupun menyediakan tautan ke `/todo`. | Mengganti `📅` dengan ikon SVG kalender monokrom, membatasi tampilan `Tugas Tertunda` **maksimal 5 item** (SSR & dinamis), serta menambah tautan **`Lihat Selengkapnya (...) →`** ke `/todo`. | **FIXED** |
+| **BF-29** | **Tombol `Urutkan` To-Do List Tidak Jelas Kriterianya**<br>`todo.html`, `todo_controller.py`, `todo.js`, `planner.css` | Klik tombol `Urutkan` di `/todo` hanya membalik urutan DOM (`cards.reverse()`) tanpa pilihan kriteria jelas (A–Z atau tanggal buat). | Tombol statis memanggil `cards.reverse()` dan kartu belum memiliki atribut `data-title`/`data-created`/`data-due`. | Mengganti tombol dengan dropdown **`#selectSortTodo`** (Terbaru Dibuat, Terlama Dibuat, Judul A–Z, Judul Z–A, Tenggat Terdekat) + atribut `data-*` dari `TodoController`. | **FIXED** |
+| **BF-30** | **Kalender: Tampilan Jam Mulai–Selesai & Fitur Edit Jadwal**<br>`calendar_controller.py`, `db_services.py`, `auth_controller.py`, `calendar.html`, `calendar.js`, `planner.css` | Jadwal kalender hanya menampilkan jam mulai (`19:20`) tanpa jam selesai (`19:20 - 20:20`) dan jadwal yang sudah dibuat tidak bisa diedit dari panel agenda. | `calendar.js` tidak mengirim `#inputScheduleEndTime`, `calendar_controller.py` belum menyimpan jam selesai/kategori, dan kartu agenda hanya punya tombol hapus. | Menyimpan & mem-parsing metadata `[HH:MM|category]` secara aman di `JadwalKalender.judulKegiatan` (tanpa mengubah DDL 18 tabel), menampilkan `HH:MM - HH:MM` di Kalender, Notifikasi, & Beranda, serta menambah tombol **Edit (ikon pensil)** + validasi `jam selesai > jam mulai` via `PUT /api/calendar/<id>`. | **FIXED** |
+| **BF-31** | **Sinkronisasi Foto Profil Real-Time Lintas Pengguna**<br>`friend_controller.py`, `share_notes_controller.py`, `catatan_controller.py`, `db_services.py`, `friends.html`, `editor.html`, `popover_notifications.html`, `community_share.js` | Setelah pengguna mengganti foto profil di `/settings`, foto hanya terlihat oleh dirinya sendiri, sedangkan teman di Komunitas, Modal Share, Notifikasi, dan Editor masih melihat huruf inisial. | Controller relasi teman, berbagi catatan, notifikasi, & detail catatan belum menyertakan `get_user_avatar_url(idPengguna)`. | Menyuntikkan `avatar_url` (dengan `?v=<mtime>`) pada `FriendController`, `ShareNotesController`, `CatatanController`, & `get_user_notifications()` serta merender `<img>` avatar seragam di semua tampilan terkait. | **FIXED** |
+| **BF-32** | **Komunitas: Ganti `+ Tambah Teman` Menjadi Modal Live Search `Cari Teman`**<br>`friend_controller.py`, `friends.html`, `community_share.js`, `community.css` | Modal `+ Tambah Teman` sebelumnya mewajibkan mengetik email/username manual tanpa daftar kandidat sehingga menyulitkan pengguna menemukan akun terdaftar. | Modal hanya berisi input teks bebas tanpa memanggil live search `/api/users/search`. | Mengubah tombol menjadi **`Cari Teman`** yang membuka modal pencarian langsung pengguna terdaftar FlowNote (`#findFriendResultsList`), terfilter real-time saat mengetik lengkap dengan foto profil, peran/prodi, status relasi (`Sudah Berteman`/`Menunggu`), dan tombol 1-klik `+ Tambah`/`Terima`. | **FIXED** |
+| **BF-33** | **Pilihan Peran `Mahasiswa` / `Dosen` pada Registrasi & Perbaikan `helpers.py`**<br>`register.html`, `auth.css`, `auth_controller.py`, `helpers.py` | 1) Form `/register` mengunci `tipeAkun="Mahasiswa"` sehingga akun `Dosen` tidak bisa mendaftar mandiri.<br>2) `helpers.py` merujuk `url_for("auth.login_page")` yang tidak ada. | `register.html` & `POST /register` belum menyediakan field `tipeAkun`; typo nama endpoint di `helpers.py`. | Menambahkan pemilih **Peran Akademik (`Mahasiswa` default / `Dosen`)** di `/register` dengan whitelist backend (memblokir self-register `Admin`) dan membetulkan `auth.login_page` -> `auth.login` di `helpers.py`. | **FIXED** |
+| **BF-34** | **Status Online (Titik Hijau) vs Offline (Titik Abu-Abu) Real-Time di Komunitas**<br>`db_services.py`, `app/__init__.py`, `auth_controller.py`, `friend_controller.py`, `friends.html`, `community_share.js`, `community.css` | Semua teman di `/community` sebelumnya selalu berstatus titik hijau karena `"is_online": True` ditulis statis. | Belum ada mekanisme pencatatan kehadiran sesi aktif (*presence heartbeat*) lintas pengguna. | Menambahkan pelacak kehadiran ringan (`mark_user_online` pada login/request aktif dengan TTL 5 menit & `mark_user_offline` langsung saat `/logout` di `instance/online_presence.json`) yang memicu titik hijau (`Online`) vs titik abu-abu (`Offline`) serta counter tab `Online (N)` secara real-time. | **FIXED** |
+| **BF-35** | **Unduh Laporan Admin Store ke Format PDF & Pembersihan Emoji `⏳`**<br>`pdf_generator.py`, `admin_controller.py`, `admin_dashboard.html`, `backup_recovery.html` | Tombol `Unduh Laporan` di `/admin/store` masih mengunduh berkas mentah `.json` dan kartu draf masih memuat emoji berwarna `⏳`. | `/api/admin/store/report` hanya mengembalikan `json.dumps` tanpa generator PDF resmi. | Menambahkan `generate_admin_store_report_pdf()` untuk menghasilkan PDF resmi `flownote-laporan-katalog-store.pdf` (ringkasan pengguna, catatan, transaksi PoS, pendapatan, & tabel produk; `?format=json` tetap didukung opsional) dan mengganti emoji `⏳` dengan ikon SVG jam monokrom. | **FIXED** |
 
 ---
 
@@ -78,99 +88,126 @@
 
 ---
 
-## 4. Bukti Verifikasi Terakhir Setelah Perbaikan Final
+## 4. Bukti Verifikasi Terakhir Setelah Finalisasi (`BF-01` – `BF-34`)
 
-- **Kompilasi Python (`compileall`)**: Seluruh berkas Python (`app/` & `database/`) + `run.py` — **LULUS (0 galat)**.
-- **Validasi Sintaks JS (`node --check`)**: Seluruh berkas di `static/js/*.js` — **LULUS (0 galat)**.
-- **Audit UI & Dialog**: 0 panggilan `prompt()`/`confirm()`/`alert()` native tersisa di JS/HTML; 0 kemunculan `20 Okt` dan 0 kebocoran teks `MySQL` pada UI pengguna; seluruh rute Flask aktif & terverifikasi.
-- **Suite Integrasi Full-Stack (`verify_fullstack.py`)**: **8/8 kelompok skenario LULUS 100%** setelah perbaikan terakhir `BF-01` s.d. `BF-25` (termasuk validasi `paymentDetails` Transfer Bank & E-Wallet `400`/`201`, rendering SVG QRIS inline & modal scan, Beranda `USR001` bebas agenda lampau `27 Okt 2026`, penolakan `400` tanggal/jam lewat Kalender & To-Do, penguncian email `403`, avatar tervalidasi, ikon ribbon Bookmark tanpa bintang, nol `#Bookmark` label, prioritas urutan bookmark di awal, & ekspor PDF); seluruh 18 tabel MySQL bersih kembali ke baseline.
-- **Live Interactive Browser E2E (`USR001` & `ADM001` pada `http://127.0.0.1:5000`, Chrome DevTools — 13 Desember 2026)**:
-  - **12/12 langkah Mahasiswa (`USR001`) LULUS 100%** (Login, Topbar Search & Notifikasi, `/dashboard`, `/notebooks`, `/notes` & Editor, `/todo`, `/calendar`, `/tags`, `/store` -> `/store/checkout` QRIS/Bank/E-Wallet -> `/store/receipt`, `/community`, `/settings`, Logout) serta **4/4 langkah Panel Admin (`ADM001`: `/admin/database` & `/admin/store`) PASS** sebelum pemolesan minor terakhir (`BF-25` timer `10:00`, scrollbar tab notifikasi, tombol upsell & `accept` input file Admin Store yang sudah divalidasi kembali lewat `compileall` + `node --check` + `verify_fullstack.py`).
-  - Data sementara QA (`TRX8A9CB97E`, `TRX740A3D02`, log backup QA, catatan/todo/jadwal/produk sementara) sudah dibersihkan kembali ke baseline (`Pengguna: 6`, `Notebook: 5`, `Catatan: 6`, `Tag: 6`, `TugasTodo: 5`, `JadwalKalender: 5`, `Pertemanan: 5`, `Keranjang: 5`, `TransaksiPoS: 5`, `ProdukDigital: 5`, `LogBackup: 5`; `backups/` hanya `.gitkeep`, `static/uploads/` hanya `.gitkeep` & folder kosong `avatars/`).
+- **Audit Statis Menyeluruh (`scan_repo.py` + `node --check`)**:
+  - 44 berkas Python (`0` error sintaks), 25 template Jinja2 (`0` error parse), 13 berkas JS (`0` error `node --check`), 80 rute Flask (`0` broken endpoint/template/static), `0` dialog native (`alert`/`confirm`/`prompt`), `0` emoji `📁`/`📅` di UI.
+- **Suite Verifikasi Revisi & Multi-User (`verify_revisions.py`)**: **7/7 PASS** (Register `Mahasiswa`/`Dosen` + blokir self-register `Admin`, urutan Notebook `Terbaru` akurat sampai detik, bebas emoji `📁`/`📅`, Dashboard maks 5 tugas + `Lihat Selengkapnya`, To-Do dropdown `Urutkan`, Kalender tambah + edit + rentang `20:00 - 21:30`, avatar real-time lintas user termasuk `USR001.jpg`, Modal `Cari Teman`, & status Online titik hijau → Offline titik abu-abu saat logout).
+- **Suite Integrasi Full-Stack (`verify_fullstack.py`)**: **8/8 kelompok skenario LULUS 100%** (Boot & Guard 18 tabel MySQL, Isolasi Auth/Tema, RBAC Admin, Notebook/Catatan/Media/PDF, To-Do/Kalender/Dashboard, Komunitas/Share Read-Only, Digital Store PoS Atomik + Invoice PDF, & Admin DB Maintenance/Store CRUD).
+- **Live Interactive Browser E2E (`http://127.0.0.1:5000`, Chrome DevTools — 14 Desember 2026)**:
+  - **10/10 skenario LULUS 100%** dengan **0 console errors**, **0 failed network requests**, dan **0 bug tersisa** (termasuk uji tambah → edit → hapus jadwal Kalender `19:00 - 20:30` → `19:00 - 21:00`, uji modal `Cari Teman` live filter `"Dwi"`, uji status Online/Offline, uji foto profil `USR001.jpg` di Topbar/Editor/Pengaturan, serta pengecekan `/admin/database` & `/admin/store`).
+  - Seluruh akun & item uji sementara QA telah dibersihkan otomatis; data asli & berkas foto profil `static/uploads/avatars/USR001.jpg` tetap aman.
 
 ---
 
-## 5. Panduan User Manual Test Mandiri (Lengkap Sesuai Sidebar & Admin)
+## 5. Panduan User Manual Test Mandiri (Lengkap — Registrasi, Semua Sidebar User, Uji 2 Akun Real-Time, & Admin)
 
-Gunakan daftar langkah ini saat menguji ulang aplikasi secara langsung di `http://127.0.0.1:5000`.
+Gunakan panduan langkah demi langkah ini untuk menguji seluruh fungsi FlowNote v2.0 secara mandiri di `http://127.0.0.1:5000` (jalankan `python run.py` terlebih dahulu).
 
-### Akun Uji Bawaan (`01_seed_data.sql`)
+### Kredensial & Kode Uji Bawaan (`01_seed_data.sql`)
 - **Mahasiswa (`USR001`)**: Nama Lengkap `Ryan Muhamad Saputra` | Email `ryan@telkomuniversity.ac.id` | Password `password123`
+- **Mahasiswa Rekan (`USR002`)**: Nama Lengkap `Dwi Rahayu Putra` | Email `dwi@telkomuniversity.ac.id` | Password `password123`
 - **Administrator (`ADM001`)**: Email `admin@flownote.ac.id` | Password `password123`
-- **Voucher Uji**: `FLOWMAHASISWA10` *(Aktif, diskon 10%)* | `TELKOMHEMAT20` *(Kadaluarsa)* | `FLASHDEAL50` *(Nonaktif)*
+- **Voucher Uji Store**: `FLOWMAHASISWA10` *(Aktif, diskon 10%)* | `TELKOMHEMAT20` *(Kadaluarsa)* | `FLASHDEAL50` *(Nonaktif)*
 
 ---
 
-### Bagian A — Pengujian Pengguna Mahasiswa (`USR001`)
+### Bagian A — Registrasi Akun Baru & Autentikasi (`/register`, `/login`, `/forgot-password`)
 
-1. **Autentikasi (`/login`, `/forgot-password`, `/logout`)**
-   - **Uji Negatif SKPL**: Buka `/login`, masukkan `ryan` atau `USR001` + `password123` -> harus **ditolak** (`"Username atau Password salah"`).
-   - **Uji Positif**: Masukkan **Nama Lengkap (`Ryan Muhamad Saputra`)** atau **Email (`ryan@telkomuniversity.ac.id`)** + `password123` (biarkan *"Ingat sesi di perangkat ini"* tercentang/kosong sesuai kebutuhan) -> klik Masuk -> berhasil masuk ke `/dashboard`.
+1. **Daftar Akun Baru (`/register`)**
+   - Buka `/register`, amati pilihan **Peran Akademik**: `Mahasiswa` terpilih default, klik `Dosen` lalu `Mahasiswa` untuk memastikan pergantian berjalan halus.
+   - **Uji Validasi**: Coba daftar dengan email non-kampus (mis. `@gmail.com`), NIM < 7 digit, atau password < 8 karakter -> sistem menolak dengan pesan validasi jelas.
+   - **Uji Positif**: Daftar 1 akun baru (pilih peran `Mahasiswa` atau `Dosen`, NIM/NIP 7–20 digit angka, email `.ac.id`/`.edu`, password kombinasi huruf+angka ≥ 8 karakter) -> berhasil dan diarahkan ke `/login`.
+   - Login dengan akun baru tersebut -> pastikan langsung memiliki 1 Notebook awal (`Kuliah`) dan data terisolasi (kosong, tidak tercampur data `USR001`).
 
-2. **Topbar Global Search & Notifikasi (Semua Halaman User)**
-   - **Global Search**: Ketik `"Analisis SKPL"` di kotak cari topbar tanpa menekan Enter -> pastikan jendela hasil mengambang muncul langsung di bawah kotak pencarian (Catatan, Notebook, Tag, To-Do) dan klik salah satu item langsung membuka halaman terkait.
-   - **Notifikasi**: Klik ikon lonceng di kanan atas -> pastikan tab filter (`Semua`, `Belum Dibaca`, `Pertemanan`, `Jadwal`) tampil rapi tanpa *scrollbar* horizontal.
-
-3. **Beranda (`/dashboard`)**
-   - **Agenda Terdekat**: Pastikan tidak ada agenda lampau (mis. `27 Okt 2026`) tampil di kartu `Agenda Terdekat`; jika belum ada jadwal mendatang, badge bertuliskan `Kosong`.
-   - **Tambah Tugas Cepat**: Klik `+ Tambah Tugas Baru` -> pilih salah satu preset cepat (mis. `Besok, 23:59`) + isi judul tugas -> klik `Simpan Tugas` -> tugas langsung tampil pada Beranda dan jumlah `Belum Selesai` bertambah.
-   - **Bookmark**: Klik ikon ribbon Bookmark pada salah satu kartu `Catatan Terakhir` lalu refresh halaman (`F5`) -> status ikon tetap terisi warna burgundy.
-
-4. **Notebook (`/notebooks` & `/notebooks/<slug>`)**
-   - Di `/notebooks`: Klik titik tiga pada kartu folder -> pilih `Ganti Nama` -> pastikan muncul dialog resmi FlowNote (bukan dialog hitam browser) -> uji ubah/batal.
-   - Buka folder `Kuliah IPPL Semester 5` (`/notebooks/kuliah-ippl-semester-5`):
-     - Klik ikon ribbon Bookmark pada catatan yang belum ter-bookmark -> pastikan label `#Bookmark` **tidak** muncul di chip tag bawah kartu maupun di dropdown `Semua Label`, dan kartu tersebut langsung naik ke urutan pertama (`Urutkan: Prioritas Bookmark`).
-     - Uji menu titik tiga -> `Ubah Kategori...`, klik penuh kotak dropdown `Semua Label` & `Urutkan`.
-
-5. **Catatan & Editor (`/notes` & `/notes/<id>`)**
-   - Di `/notes`: Pastikan tombol kanan atas kartu menggunakan ikon **Bookmark** (bukan bintang `★`), urutan default `Prioritas Bookmark`, dan kotak filter/sort dapat diklik di seluruh area kotak.
-   - Klik `Ekspor Ringkasan` -> berkas PDF (`flownote-ringkasan-catatan.pdf`) terunduh otomatis.
-   - Buka salah satu catatan di Editor (`/notes/<id>`): pastikan `#Bookmark` tidak muncul di daftar tag Editor, lalu uji format `Heading 1`–`Heading 6`, blok Kutipan/Kode, dan tombol `Ubah Kategori`.
-
-6. **To-Do List (`/todo`)**
-   - Pastikan tugas yang tadi dibuat dari Beranda sudah muncul di daftar To-Do.
-   - Klik `+ Tambah langkah` -> tambah minimal 1 sub-langkah -> centang selesai untuk memastikan progres % terbarui.
-   - Klik `Tenggat Waktu` -> pastikan dialog `Atur Tenggat Waktu` muncul dengan tombol **chip 1-klik**, pemilih **Tanggal & Jam visual** (jam hari ini sebelum pukul sekarang tidak bisa dipilih), tombol `Hapus Tenggat`, serta link opsional **"Atau tulis format manual..."**.
-   - Klik `Ingatkan Saya` -> pilih preset atau klik `Nonaktifkan`.
-   - Uji hapus tugas uji dengan ikon tempat sampah (konfirmasi memakai dialog FlowNote).
-
-7. **Kalender (`/calendar`)**
-   - Pindah tab tampilan **Bulan -> Minggu -> Hari** -> pastikan tata letak dan navigasi panah `<` `>` / `Hari Ini` menyesuaikan mode aktif.
-   - Klik tanggal yang sudah lewat (mis. kemarin atau `27 Okt 2026`): agenda historis tetap terbaca sebagai `Selesai`, tetapi tombol `+ Tambah Jadwal` di panel kanan terkunci (`Tanggal Sudah Lewat`).
-   - Pada tanggal **Hari Ini** dalam mode **Hari**: pastikan jam yang sudah lewat tidak bisa diklik (`Waktu sudah lewat`), sedangkan jam setelah pukul sekarang bisa diklik.
-   - Pilih tanggal besok / +2 hari -> tambah jadwal baru -> cek muncul di daftar kanan & counter kategori bawah bertambah -> hapus jadwal uji lewat ikon tempat sampah.
-
-8. **Tag (`/tags`)**
-   - Pastikan `#Bookmark` dan `#Pinned` **tidak** tampil di daftar Tag.
-   - Uji `Edit Tag` / `Gabungkan` / `Hapus` -> pastikan semua dialog menggunakan modal FlowNote.
-
-9. **Digital Store, Keranjang, Checkout PoS, & E-Receipt (`/store`, `/store/cart`, `/store/checkout`, `/store/receipt`)**
-   - Di `/store`: Klik kartu produk berbayar yang belum dimiliki (mis. `PRD003` atau `PRD004`) -> modal detail tampil penuh -> klik `+ Tambah ke Keranjang` -> buka `/store/cart` -> klik `Lanjut ke Pembayaran`.
-   - Di `/store/checkout`:
-     - **Voucher**: Uji `TELKOMHEMAT20` (ditolak kadaluarsa), lalu masukkan `FLOWMAHASISWA10` -> total tagihan berkurang 10%.
-     - **Metode QRIS**: Pastikan kotak QRIS langsung menampilkan **kode QRIS SVG** + `NMID` + nominal tagihan terbaru; klik `Bayar Sekarang →` -> modal scan `#qrisScanModal` muncul besar -> klik `Batal` (untuk menguji 2 metode lain dulu).
-     - **Metode Transfer Bank (VA)**: Pilih `Transfer Bank (Virtual Account)` -> isi `Pilih Bank`, kosongkan `No. Rekening` lalu klik `Bayar Sekarang →` -> harus ditolak dengan pesan validasi; isi no. rekening (`>= 6` digit) & nama pengirim -> lanjutkan uji atau lanjut ke E-Wallet.
-     - **Metode Direct E-Wallet**: Pilih `Direct E-Wallet & PayLater` -> masukkan no. HP pendek (`081`) lalu klik `Bayar Sekarang →` -> harus ditolak dengan pesan validasi; isi nomor HP valid (`081234567890`).
-     - **Pembayaran Lunas & E-Receipt**: Pilih salah satu metode valid -> klik `Bayar Sekarang →` (konfirmasi QRIS jika QRIS) -> modal `Pembayaran Berhasil!` tampil bersama ID `TRX...` -> klik `Lihat E-Receipt Lengkap` -> uji `Unduh Invoice PDF`.
-
-10. **Komunitas (`/community`)**
-    - Pastikan daftar teman dan catatan dibagikan (`Normalisasi Relasi Basis Data`) muncul; buka catatan tersebut dan pastikan berstatus **Mode Baca (Read-Only)**.
-    - Klik ikon hapus teman -> pastikan konfirmasi memakai modal FlowNote (pilih `Batal` agar data demo tetap utuh).
-
-11. **Pengaturan (`/settings`) & Logout**
-    - Pastikan kolom Email berstatus `Terkunci Institusi` (`readonly`) dan tidak bisa diubah.
-    - Uji ubah Nama/Prodi, coba unggah foto profil PNG/JPG lalu hapus foto (kembali ke inisial `RM`), dan uji sakelar **Mode Gelap / Terang** lalu reload halaman.
-    - Klik `Keluar` (`/logout`) -> pastikan sesi berakhir ke `/login`.
+2. **Login & Lupa Password (`/login`, `/forgot-password`)**
+   - **Uji Negatif SKPL**: Masukkan potongan nama/prefix email (`ryan`) atau ID (`USR001`) + `password123` -> harus **ditolak** (`"Username atau Password salah"`).
+   - **Uji Positif**: Masuk memakai **Email (`ryan@telkomuniversity.ac.id`)** atau **Nama Lengkap (`Ryan Muhamad Saputra`)** + `password123` -> masuk ke `/dashboard`.
+   - **Ingat Sesi**: Jika *"Ingat sesi di perangkat ini"* dicentang, sesi bertahan 7 hari; jika tidak dicentang, sesi non-permanen (idle maksimal 30 menit).
+   - **Lupa Password**: Buka `/forgot-password`, masukkan email/nama lengkap terdaftar + password baru & konfirmasi -> password ter-hash Bcrypt di MySQL.
 
 ---
 
-### Bagian B — Pengujian Panel Administrator (`ADM001`)
+### Bagian B — Pengujian Lengkap Seluruh Sidebar Pengguna (`USR001`)
 
-1. **Login Admin (`/login`)**: Masuk dengan `admin@flownote.ac.id` / `password123` -> otomatis masuk ke `/admin/database`.
+3. **Topbar Global Search & Notifikasi (Tersedia di Semua Halaman User)**
+   - **Smart Global Search**: Ketik `"Analisis SKPL"` di kotak pencarian topbar **tanpa menekan Enter** -> jendela hasil mengambang muncul otomatis di bawah kolom cari (Catatan, Notebook, Tag, To-Do) dan klik item langsung membuka halamannya.
+   - **Popover Notifikasi**: Klik ikon lonceng di kanan atas -> pastikan 4 tab (`Semua`, `Belum Dibaca`, `Pertemanan`, `Jadwal`) rapi tanpa scrollbar horizontal, dan tombol `Tandai semua dibaca` berfungsi.
+   - **Modal `+ Tambah Catatan` (Sidebar Kiri Atas)**: Klik `+ Tambah Catatan` -> pastikan dropdown `LOKASI NOTEBOOK` menampilkan ikon folder SVG FlowNote monokrom (**tanpa emoji kuning `📁`**), tersedia pilihan Kategori & Template yang dimiliki.
+
+4. **Beranda (`/dashboard`)**
+   - **Tugas Tertunda**:
+     - Pastikan ikon tanggal memakai SVG kalender FlowNote monokrom (**tanpa emoji `📅`**).
+     - Klik `+ Tambah Tugas Baru` -> pilih preset cepat (mis. `Besok, 23:59`) -> simpan -> tugas langsung muncul di Beranda & sinkron ke `/todo`.
+     - Jika jumlah tugas > 5, pastikan Beranda tetap menampilkan **maksimal 5 tugas** dan muncul tautan **`Lihat Selengkapnya (X tugas lainnya) →`** yang mengarah ke `/todo`.
+   - **Agenda Terdekat**: Pastikan hanya menampilkan jadwal mendatang (`tanggalJadwal >= NOW()`) lengkap dengan rentang jam `HH:MM - HH:MM WIB` (bukan jadwal lampau seperti `27 Okt 2026`).
+   - **Bookmark**: Klik ikon ribbon Bookmark di `Catatan Terakhir` lalu refresh (`F5`) -> warna burgundy tetap bertahan.
+
+5. **Notebook (`/notebooks` & `/notebooks/<slug>`)**
+   - Di `/notebooks`:
+     - Uji dropdown `#selectSortFolder`: ganti antara **`Terbaru`**, **`Terlama`**, **`Nama (A-Z)`**, dan **`Jumlah Catatan`**. Edit salah satu catatan di sebuah folder, kembali ke `/notebooks` -> folder tersebut otomatis naik ke posisi paling pertama saat mode `Terbaru`.
+     - Uji menu titik tiga kartu -> `Ganti Nama` & `Hapus` -> pastikan semua menggunakan dialog modal FlowNote (bukan popup bawaan browser).
+   - Di dalam folder (`/notebooks/kuliah-ippl-semester-5`):
+     - Klik ribbon Bookmark -> label `#Bookmark` **tidak** tampil sebagai tag di kartu maupun filter label, dan catatan ter-bookmark langsung naik ke urutan pertama (`Prioritas Bookmark`).
+     - Uji dropdown `Semua Label` & `Urutkan` (seluruh area kotak dapat diklik).
+
+6. **Catatan & Rich Text Editor (`/notes` & `/notes/<id>`)**
+   - Di `/notes`: Pastikan tombol kartu menggunakan ikon **ribbon Bookmark** (bukan bintang `★`), klik `Ekspor Ringkasan` -> file `flownote-ringkasan-catatan.pdf` terunduh.
+   - Di Editor (`/notes/<id>`):
+     - Pastikan dropdown pindah folder di header **tidak** menampilkan emoji kuning `📁`.
+     - Pastikan badge penulis menampilkan **foto profil** (jika sudah diunggah) atau inisial.
+     - Uji format `Heading 1`–`Heading 6`, **Bold**, *Italic*, Underline, Checklist, blok **Kutipan** & **Kode** (bisa diedit penuh), tambah/hapus Tag, `Ubah Kategori`, unggah gambar, dan `Ekspor ke PDF` — tunggu 2 detik hingga status `Tersimpan otomatis`.
+
+7. **To-Do List (`/todo`)**
+   - **Urutkan (`#selectSortTodo`)**: Ubah dropdown ke **Terbaru Dibuat**, **Terlama Dibuat**, **Judul (A–Z)**, **Judul (Z–A)**, dan **Tenggat Terdekat** -> daftar tugas aktif langsung tersusun ulang sesuai pilihan + muncul toast info.
+   - **Panel Detail Kanan**: Klik tugas -> klik `+ Tambah langkah` (tambah & centang sub-langkah), klik `Tenggat Waktu` (uji chip 1-klik, input tanggal/jam anti-waktu-lewat, & `Hapus Tenggat`), klik `Ingatkan Saya`, isi `Catatan Tambahan`, lalu klik `Simpan Catatan`.
+   - Uji tombol `Ekspor` & `Hapus Selesai` (konfirmasi dialog FlowNote).
+
+8. **Kalender (`/calendar`)**
+   - Ganti mode **Bulan → Minggu → Hari** & uji navigasi `<` `>` serta tombol `Hari Ini`.
+   - **Proteksi Waktu Lewat**: Klik tanggal lampau -> tombol `+ Tambah Jadwal` terkunci (`Tanggal Sudah Lewat`); pada mode Hari untuk hari ini, jam yang sudah lewat tidak dapat dipilih.
+   - **Tambah, Rentang Jam, & Edit Jadwal**:
+     - Pilih tanggal besok -> klik `+ Tambah Jadwal` -> isi judul, `Jam Mulai` `19:00`, `Jam Selesai` `20:30`, kategori, & lokasi -> simpan -> kartu kanan menampilkan **`19:00 - 20:30`**.
+     - Uji validasi: isi `Jam Selesai` lebih awal dari `Jam Mulai` -> ditolak dengan pesan peringatan.
+     - Klik **ikon pensil (Edit)** di kartu agenda -> modal terbuka dalam mode **`Ubah Jadwal Agenda`** terisi otomatis -> ubah judul/jam selesai ke `21:00` -> simpan -> kartu langsung berubah menjadi `19:00 - 21:00` dan sinkron ke Beranda `Agenda Terdekat`.
+     - Klik **ikon tempat sampah** -> agenda uji terhapus bersih.
+
+9. **Tag (`/tags`)**
+   - Pastikan `#Bookmark` dan `#Pinned` **tidak** muncul di daftar Tag.
+   - Uji `Edit Tag`, `Gabungkan Tag`, dan `Hapus Tag` -> seluruh dialog memakai modal FlowNote.
+
+10. **Digital Store, Keranjang, Checkout PoS, & E-Receipt (`/store`, `/store/cart`, `/store/checkout`, `/store/receipt`)**
+    - Di `/store`: Klik produk yang belum dimiliki -> modal detail tampil -> `+ Tambah ke Keranjang` -> buka `/store/cart` -> `Lanjut ke Pembayaran`.
+    - Di `/store/checkout`:
+      - **Voucher**: Uji `TELKOMHEMAT20` (ditolak kadaluarsa), lalu `FLOWMAHASISWA10` (diskon 10% aktif).
+      - **QRIS**: Verifikasi QRIS SVG inline + `NMID` + nominal tampil -> klik `Bayar Sekarang →` memunculkan modal scan `#qrisScanModal`.
+      - **Transfer Bank (VA)**: Kosongkan no. rekening -> ditolak validasi; isi Bank, No. Rekening (≥ 6 digit), & Nama Pengirim -> valid.
+      - **Direct E-Wallet**: Masukkan no. HP < 9 digit -> ditolak validasi; isi nomor valid (`081234567890`) -> valid.
+      - **Bayar & E-Receipt**: Selesaikan pembayaran -> modal `Pembayaran Berhasil!` + ID `TRX...` tampil -> buka `Lihat E-Receipt Lengkap` -> uji `Unduh Invoice PDF` & cek template otomatis berstatus **Dimiliki** di Modal Buat Catatan.
+
+11. **Komunitas (`/community`) — Live Search `Cari Teman`, Foto Profil, & Online/Offline 2 Akun**
+    - **Search Bar Halaman**: Ketik nama teman yang sudah berteman di search bar kiri atas -> daftar teman tersaring real-time.
+    - **Modal `Cari Teman`**: Klik tombol **`Cari Teman`** di kanan atas -> modal `Cari Teman Akademik` muncul dan langsung menampilkan daftar pengguna terdaftar FlowNote -> ketik nama/email/prodi -> daftar tersaring real-time lengkap dengan status (`Sudah Berteman` / `Menunggu` / tombol 1-klik `+ Tambah` atau `Terima`).
+    - **Uji Real-Time 2 Akun (Browser Normal + Incognito)**:
+      1. Login `USR001` (Ryan) di jendela normal & unggah foto profil baru di `/settings`.
+      2. Login `USR002` (Dwi — `dwi@telkomuniversity.ac.id` / `password123`) di jendela Incognito -> buka `/community`.
+      3. Verifikasi **foto profil Ryan tampil real-time** di kartu teman Dwi, dan **titik status Ryan berwarna hijau (`Online`)** + counter tab `Online (1)`.
+      4. Klik `Keluar` (`/logout`) di jendela Ryan -> refresh `/community` di jendela Dwi -> **titik status Ryan langsung berubah menjadi abu-abu (`Offline`)** + tab `Online (0)`.
+    - **Berbagi Read-Only**: Bagikan catatan ke teman -> buka dari akun penerima -> pastikan terkunci **Mode Baca (Read-Only)**.
+
+12. **Pengaturan (`/settings`) & Logout**
+    - Pastikan kolom Email berstatus `Terkunci Institusi` (`readonly`).
+    - Uji ubah Nama/Prodi, unggah & hapus Foto Profil (PNG/JPG/WEBP ≤ 2 MB), uji sakelar **Mode Gelap / Terang** lalu refresh, kemudian klik `Keluar` (`/logout`).
+
+---
+
+### Bagian C — Pengujian Panel Administrator (`ADM001`)
+
+1. **Login Admin (`/login`)**: Masuk dengan `admin@flownote.ac.id` / `password123` -> otomatis diarahkan ke `/admin/database`.
 2. **Manajemen Database (`/admin/database`)**:
-   - Klik `Optimalkan 18 Tabel` -> pastikan toast sukses muncul.
-   - Klik `Generate Backup (.sql)` -> pastikan baris backup baru masuk ke tabel & tombol unduh berfungsi -> hapus baris backup uji lewat tombol hapus + modal FlowNote.
-3. **Kelola Store Admin (`/admin/store`)**:
-   - Klik `Unduh Laporan` -> file JSON laporan katalog terunduh.
-   - Klik `+ Tambah Produk Baru` -> isi data produk uji + unggah berkas `.fnote`/`.pdf` -> publikasikan -> uji edit harga/judul -> hapus produk uji via modal FlowNote agar katalog kembali ke 5 produk awal.
-4. **Logout**: Keluar dari akun Admin -> kembali ke `/login`.
+   - Klik `Optimalkan 18 Tabel` -> toast sukses muncul.
+   - Klik `Generate Backup (.sql)` -> baris log backup baru muncul di tabel -> uji tombol unduh `.sql` -> hapus backup uji melalui modal konfirmasi FlowNote.
+3. **Kelola Katalog Store Admin (`/admin/store`)**:
+   - Klik `Unduh Laporan (PDF)` -> berkas PDF resmi `flownote-laporan-katalog-store.pdf` terunduh berisi ringkasan pengguna, catatan, transaksi PoS, total pendapatan, & daftar produk.
+   - Klik `+ Tambah Produk Baru` -> isi detail produk & unggah template `.fnote`/`.pdf` -> publikasikan -> uji edit harga/judul -> hapus produk uji via modal FlowNote agar katalog kembali bersih.
+4. **Logout**: Klik keluar -> kembali ke `/login`.

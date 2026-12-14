@@ -6,6 +6,8 @@
 
 import json
 import re
+import time
+import threading
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any, List, Set, Optional
@@ -136,6 +138,78 @@ def delete_local_upload_files(paths: List[str], root_dir: Optional[str] = None) 
 
 
 ALLOWED_AVATAR_EXT = (".png", ".jpg", ".jpeg", ".webp")
+ONLINE_TTL_SECONDS = 300
+_PRESENCE_LOCK = threading.Lock()
+
+
+def _presence_file_path(root_dir: Optional[str] = None) -> Path:
+    base_root = Path(root_dir) if root_dir else Path(__file__).resolve().parents[2]
+    inst_dir = base_root / "instance"
+    inst_dir.mkdir(parents=True, exist_ok=True)
+    return inst_dir / "online_presence.json"
+
+
+def _load_presence_map(root_dir: Optional[str] = None) -> Dict[str, float]:
+    path = _presence_file_path(root_dir)
+    if not path.is_file():
+        return {}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            return {str(k): float(v) for k, v in raw.items() if isinstance(v, (int, float))}
+    except Exception:
+        pass
+    return {}
+
+
+def _save_presence_map(data: Dict[str, float], root_dir: Optional[str] = None) -> None:
+    path = _presence_file_path(root_dir)
+    try:
+        path.write_text(json.dumps(data), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def mark_user_online(id_pengguna: str, root_dir: Optional[str] = None) -> None:
+    """Mencatat aktivitas terakhir pengguna agar status online (titik hijau) tampil real-time."""
+    uid = str(id_pengguna or "").strip()
+    if not uid:
+        return
+    now = time.time()
+    with _PRESENCE_LOCK:
+        data = _load_presence_map(root_dir)
+        # Bersihkan entri kedaluwarsa (> 1 jam) agar file tetap ringkas
+        data = {k: v for k, v in data.items() if (now - v) <= 3600}
+        data[uid] = now
+        _save_presence_map(data, root_dir)
+
+
+def mark_user_offline(id_pengguna: str, root_dir: Optional[str] = None) -> None:
+    """Menandai pengguna langsung offline (titik abu-abu) saat logout / sesi habis."""
+    uid = str(id_pengguna or "").strip()
+    if not uid:
+        return
+    with _PRESENCE_LOCK:
+        data = _load_presence_map(root_dir)
+        if uid in data:
+            del data[uid]
+            _save_presence_map(data, root_dir)
+
+
+def get_online_user_ids(ttl_seconds: int = ONLINE_TTL_SECONDS, root_dir: Optional[str] = None) -> Set[str]:
+    """Mengembalikan himpunan idPengguna yang sedang aktif dalam jendela ttl_seconds terakhir."""
+    now = time.time()
+    with _PRESENCE_LOCK:
+        data = _load_presence_map(root_dir)
+    return {uid for uid, ts in data.items() if (now - ts) <= ttl_seconds}
+
+
+def is_user_online(id_pengguna: str, ttl_seconds: int = ONLINE_TTL_SECONDS, root_dir: Optional[str] = None) -> bool:
+    """Memeriksa apakah pengguna tertentu sedang online."""
+    uid = str(id_pengguna or "").strip()
+    if not uid:
+        return False
+    return uid in get_online_user_ids(ttl_seconds=ttl_seconds, root_dir=root_dir)
 
 
 def get_user_avatar_url(id_pengguna: str, root_dir: Optional[str] = None) -> Optional[str]:
@@ -260,6 +334,61 @@ def encode_todo_payload(
     )
 
 
+def parse_schedule_title(raw_val: Any) -> Dict[str, str]:
+    """
+    Mem-parsing kolom JadwalKalender.judulKegiatan (format lama maupun format
+    bermetadata `[HH:MM|category] Judul • Deskripsi`) tanpa mengubah skema 18 tabel SKPL.
+    """
+    raw = str(raw_val or "").strip()
+    end_time = ""
+    category = ""
+    rest = raw
+
+    m = re.match(r"^\[(\d{2}:\d{2})(?:\|([a-zA-Z]+))?\]\s*(.*)$", raw)
+    if m:
+        end_time = m.group(1).strip()
+        cat_cand = (m.group(2) or "").strip().lower()
+        if cat_cand in ("regular", "discussion", "deadline", "consultation"):
+            category = cat_cand
+        rest = m.group(3).strip()
+
+    if " • " in rest:
+        title, desc = rest.split(" • ", 1)
+    else:
+        title, desc = rest, ""
+
+    return {
+        "title": title.strip() or raw,
+        "desc": desc.strip(),
+        "end_time": end_time,
+        "category": category,
+    }
+
+
+def encode_schedule_title(
+    title: str,
+    end_time: str = "",
+    category: str = "",
+    desc: str = "",
+    max_len: int = 150,
+) -> str:
+    """Mengemas judul jadwal, jam selesai, kategori, & deskripsi ke kolom judulKegiatan (VARCHAR 150)."""
+    title_clean = str(title or "").strip()
+    desc_clean = str(desc or "").strip()
+    end_clean = str(end_time or "").strip()[:5]
+    cat_clean = str(category or "").strip().lower()
+
+    prefix = ""
+    if re.match(r"^\d{2}:\d{2}$", end_clean):
+        if cat_clean in ("regular", "discussion", "deadline", "consultation"):
+            prefix = f"[{end_clean}|{cat_clean}] "
+        else:
+            prefix = f"[{end_clean}] "
+
+    body = f"{title_clean} • {desc_clean}" if desc_clean else title_clean
+    return f"{prefix}{body}"[:max_len]
+
+
 def ensure_default_config(conn, id_pengguna: str) -> Dict[str, Any]:
     """
     Memastikan baris Konfigurasi ada di MySQL untuk id_pengguna dan mengembalikannya.
@@ -357,6 +486,7 @@ def get_user_notifications(
                 "idPertemanan": row["idPertemanan"],
                 "sender_name": sender_name,
                 "sender_initials": compute_initials(sender_name),
+                "sender_avatar_url": get_user_avatar_url(row["idPengirim"]),
                 "title": sender_name,
                 "message": "mengirimkan permintaan pertemanan kepada Anda.",
                 "meta": "Permintaan Masuk • Komunitas",
@@ -380,14 +510,20 @@ def get_user_notifications(
         for row in cursor.fetchall():
             nid = f"cal-{row['idJadwal']}"
             tgl = row.get("tanggalJadwal")
+            parsed_sched = parse_schedule_title(row.get("judulKegiatan"))
+            sched_title = parsed_sched["title"] or "Jadwal"
+            end_t = parsed_sched["end_time"]
+            time_disp = format_tanggal_id(tgl, with_time=True)
+            if end_t and isinstance(tgl, datetime):
+                time_disp = f"{tgl.day} {MONTHS_ID[tgl.month]} {tgl.year} • {tgl.strftime('%H:%M')} - {end_t} WIB"
             items.append({
                 "id": nid,
                 "category": "jadwal",
                 "is_unread": nid not in read_set,
                 "actionable": False,
-                "title": f"Pengingat: {row.get('judulKegiatan') or 'Jadwal'}",
-                "message": f"Jadwal mendatang pada {format_tanggal_id(tgl, with_time=True)}.",
-                "meta": f"{format_tanggal_id(tgl, with_time=True)} • Kalender",
+                "title": f"Pengingat: {sched_title}",
+                "message": f"Jadwal mendatang pada {time_disp}.",
+                "meta": f"{time_disp} • Kalender",
                 "link": "/calendar",
                 "_sort_weight": 3,
             })

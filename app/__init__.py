@@ -8,7 +8,7 @@ import time
 from datetime import timedelta
 from flask import Flask, send_from_directory, session, request, redirect, url_for, jsonify
 from config.settings import Config
-from app.utils.db_services import build_global_template_context
+from app.utils.db_services import build_global_template_context, mark_user_online, mark_user_offline
 
 
 def create_app():
@@ -33,15 +33,18 @@ def create_app():
         if request.path.startswith("/static/"):
             return None
         user = session.get("user")
-        if isinstance(user, dict) and session.get("ephemeral_auth") and not session.permanent:
-            now_ts = int(time.time())
-            last_act = session.get("last_activity")
-            if last_act and (now_ts - int(last_act)) > 1800:
-                session.clear()
-                if request.path.startswith("/api/"):
-                    return jsonify({"success": False, "message": "Sesi sementara telah berakhir. Silakan login kembali."}), 401
-                return redirect(url_for("auth.login"))
-            session["last_activity"] = now_ts
+        if isinstance(user, dict) and user.get("idPengguna"):
+            if session.get("ephemeral_auth") and not session.permanent:
+                now_ts = int(time.time())
+                last_act = session.get("last_activity")
+                if last_act and (now_ts - int(last_act)) > 1800:
+                    mark_user_offline(user["idPengguna"])
+                    session.clear()
+                    if request.path.startswith("/api/"):
+                        return jsonify({"success": False, "message": "Sesi sementara telah berakhir. Silakan login kembali."}), 401
+                    return redirect(url_for("auth.login"))
+                session["last_activity"] = now_ts
+            mark_user_online(user["idPengguna"])
         return None
 
     @app.context_processor

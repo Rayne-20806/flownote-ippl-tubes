@@ -22,7 +22,7 @@
             {% if note.is_owner and sidebar_notebooks %}
             <select id="editorNotebookSwitch" onchange="handleMoveNoteFolder(this.value)" style="font-size: 0.78rem; padding: 0.2rem 0.45rem; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary); margin-left: 0.25rem;" title="Pindahkan catatan ke notebook lain">
                 {% for nb in sidebar_notebooks %}
-                <option value="{{ nb.idNotebook }}" {% if nb.idNotebook == note.idNotebook %}selected{% endif %}>📁 {{ nb.NamaNotebook }}</option>
+                <option value="{{ nb.idNotebook }}" {% if nb.idNotebook == note.idNotebook %}selected{% endif %}>{{ nb.NamaNotebook }}</option>
                 {% endfor %}
             </select>
             {% endif %}
@@ -230,7 +230,13 @@
             <!-- Metadata Penulis & Status Versi -->
             <div class="editor-author-meta-bar">
                 <div class="meta-author-left">
-                    <div class="author-avatar-initial">{{ note.author_initials }}</div>
+                    <div class="author-avatar-initial" {% if note.author_avatar_url %}style="padding: 0; overflow: hidden;"{% endif %}>
+                        {% if note.author_avatar_url %}
+                        <img src="{{ note.author_avatar_url }}" alt="{{ note.penulis }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
+                        {% else %}
+                        {{ note.author_initials }}
+                        {% endif %}
+                    </div>
                     <div class="meta-author-text">
                         <span>Terakhir diedit: <strong>{{ note.terakhir_diedit }}</strong> oleh {{ note.penulis }} • {{ note.estimasi_baca }}</span>
                     </div>

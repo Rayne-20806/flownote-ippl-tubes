@@ -57,6 +57,7 @@ let viewMonth = TODAY_MONTH;
 let viewYear = TODAY_YEAR;
 let selectedDateObj = new Date(TODAY_YEAR, TODAY_MONTH - 1, TODAY_DAY);
 let agendaSeqCounter = 100;
+let editingScheduleId = null;
 
 // Data agenda dari MySQL (JadwalKalender) keyed by ISO date (YYYY-MM-DD)
 const AGENDA_DATA_BY_DATE = (CAL_BOOT && CAL_BOOT.agendaByDate && typeof CAL_BOOT.agendaByDate === 'object')
@@ -432,6 +433,9 @@ function renderDayView() {
                     </div>
                     <div class="agenda-top-actions">
                         <span class="agenda-status-pill ${ev.badgeClass}">${escapeHtml(ev.badge)}</span>
+                        <button type="button" class="btn-agenda-edit" onclick="openModalEditSchedule('${escapeHtml(ev.id)}')" title="Ubah jadwal ini" aria-label="Ubah agenda ${escapeHtml(ev.title)}">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                        </button>
                         <button type="button" class="btn-agenda-delete" onclick="deleteAgendaItem('${escapeHtml(ev.id)}')" title="Hapus agenda ini" aria-label="Hapus agenda ${escapeHtml(ev.title)}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                         </button>
@@ -530,6 +534,12 @@ function renderAgendaForDate(dateKey) {
                 </div>
                 <div class="agenda-top-actions">
                     <span class="agenda-status-pill ${item.badgeClass}">${escapeHtml(item.badge)}</span>
+                    <button type="button" class="btn-agenda-edit" onclick="openModalEditSchedule('${escapeHtml(item.id)}')" title="Ubah jadwal ini" aria-label="Ubah agenda ${escapeHtml(item.title)}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                        </svg>
+                    </button>
                     <button type="button" class="btn-agenda-delete" onclick="deleteAgendaItem('${escapeHtml(item.id)}')" title="Hapus agenda ini" aria-label="Hapus agenda ${escapeHtml(item.title)}">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="3 6 5 6 21 6"></polyline>
@@ -744,6 +754,76 @@ function syncScheduleTimeConstraint(forceAutoAdjust) {
     }
 }
 
+function findScheduleById(agendaId) {
+    for (const [dKey, list] of Object.entries(AGENDA_DATA_BY_DATE)) {
+        const idx = list.findIndex(item => item.id === agendaId);
+        if (idx !== -1) {
+            return { dateKey: dKey, index: idx, item: list[idx] };
+        }
+    }
+    return null;
+}
+
+function setScheduleModalMode(isEdit) {
+    const titleEl = document.getElementById('modalAddScheduleTitle');
+    const submitBtn = document.getElementById('btnSubmitSchedule');
+    if (titleEl) {
+        titleEl.textContent = isEdit ? 'Ubah Jadwal Agenda' : 'Tambah Jadwal Agenda';
+    }
+    if (submitBtn) {
+        submitBtn.textContent = isEdit ? 'Simpan Perubahan' : '+ Simpan Jadwal';
+    }
+}
+
+function openModalEditSchedule(agendaId) {
+    const found = findScheduleById(agendaId);
+    if (!found) {
+        if (typeof showToast === 'function') showToast('Data jadwal tidak ditemukan.');
+        return;
+    }
+    const item = found.item;
+    const nowInfo = getNowMinutesInfo();
+    editingScheduleId = item.id;
+    setScheduleModalMode(true);
+
+    const modal = document.getElementById('modalAddSchedule');
+    if (modal) modal.style.display = 'flex';
+
+    const inputTitle = document.getElementById('inputScheduleTitle');
+    const inputDate = document.getElementById('inputScheduleDate');
+    const selectCat = document.getElementById('selectScheduleCategory');
+    const inputStart = document.getElementById('inputScheduleStartTime');
+    const inputEnd = document.getElementById('inputScheduleEndTime');
+    const inputDesc = document.getElementById('inputScheduleDesc');
+
+    if (inputTitle) {
+        inputTitle.value = item.title || '';
+        setTimeout(() => inputTitle.focus(), 50);
+    }
+    const itemDateKey = item.dateKey || found.dateKey || nowInfo.dateKey;
+    const startVal = item.startTime || formatHourSlot(item.time);
+    let endVal = item.endTime || '';
+    if (!endVal) {
+        const endMins = Math.min(23 * 60 + 59, parseStartMinutes(startVal) + 60);
+        endVal = `${pad2(Math.floor(endMins / 60))}:${pad2(endMins % 60)}`;
+    }
+
+    if (inputDate) {
+        inputDate.min = nowInfo.dateKey;
+        inputDate.value = isDateKeyPast(itemDateKey) ? nowInfo.dateKey : itemDateKey;
+    }
+    if (selectCat) {
+        selectCat.value = item.category || 'regular';
+    }
+    if (inputStart) inputStart.value = startVal;
+    if (inputEnd) inputEnd.value = endVal;
+    if (inputDesc) {
+        inputDesc.value = (typeof item.descRaw === 'string') ? item.descRaw : '';
+    }
+
+    syncScheduleTimeConstraint(false);
+}
+
 function openModalAddSchedule(prefillStartTime) {
     const activeKey = dateToKey(selectedDateObj);
     const nowInfo = getNowMinutesInfo();
@@ -762,6 +842,9 @@ function openModalAddSchedule(prefillStartTime) {
         return;
     }
 
+    editingScheduleId = null;
+    setScheduleModalMode(false);
+
     const modal = document.getElementById('modalAddSchedule');
     if (modal) modal.style.display = 'flex';
 
@@ -770,6 +853,9 @@ function openModalAddSchedule(prefillStartTime) {
         inputDate.min = nowInfo.dateKey;
         inputDate.value = activeKey;
     }
+
+    const selectCat = document.getElementById('selectScheduleCategory');
+    if (selectCat) selectCat.value = 'regular';
 
     const inputStart = document.getElementById('inputScheduleStartTime');
     const inputEnd = document.getElementById('inputScheduleEndTime');
@@ -802,6 +888,8 @@ function openModalAddSchedule(prefillStartTime) {
 }
 
 function closeModalAddSchedule() {
+    editingScheduleId = null;
+    setScheduleModalMode(false);
     const modal = document.getElementById('modalAddSchedule');
     if (modal) modal.style.display = 'none';
 }
@@ -818,19 +906,22 @@ async function handleAddScheduleSubmit(event) {
     const inputDate = document.getElementById('inputScheduleDate');
     const selectCat = document.getElementById('selectScheduleCategory');
     const inputStart = document.getElementById('inputScheduleStartTime');
+    const inputEnd = document.getElementById('inputScheduleEndTime');
     const inputDesc = document.getElementById('inputScheduleDesc');
 
     if (!inputTitle || !inputTitle.value.trim()) return;
 
     const targetDateKey = (inputDate && inputDate.value) ? inputDate.value : dateToKey(selectedDateObj);
     const title = inputTitle.value.trim();
+    const categoryVal = (selectCat && selectCat.value) ? selectCat.value : 'regular';
     const startVal = (inputStart && inputStart.value) ? inputStart.value : '09:00';
+    const endVal = (inputEnd && inputEnd.value) ? inputEnd.value : '';
     const desc = inputDesc ? inputDesc.value.trim() : '';
 
     const nowInfo = getNowMinutesInfo();
     if (isDateKeyPast(targetDateKey)) {
         if (typeof showToast === 'function') {
-            showToast('Tidak dapat menambahkan jadwal pada tanggal yang sudah lewat.');
+            showToast('Tidak dapat menjadwalkan agenda pada tanggal yang sudah lewat.');
         }
         if (inputDate) inputDate.focus();
         return;
@@ -842,15 +933,30 @@ async function handleAddScheduleSubmit(event) {
         if (inputStart) inputStart.focus();
         return;
     }
+    if (endVal && parseStartMinutes(endVal) <= parseStartMinutes(startVal)) {
+        if (typeof showToast === 'function') {
+            showToast(`Jam selesai (${endVal}) harus lebih lambat daripada jam mulai (${startVal}).`);
+        }
+        if (inputEnd) inputEnd.focus();
+        return;
+    }
+
+    const isEditing = Boolean(editingScheduleId);
+    const endpoint = isEditing
+        ? `/api/calendar/${encodeURIComponent(editingScheduleId)}`
+        : '/api/calendar';
+    const method = isEditing ? 'PUT' : 'POST';
 
     try {
-        const res = await fetch('/api/calendar', {
-            method: 'POST',
+        const res = await fetch(endpoint, {
+            method: method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 title: title,
                 date: targetDateKey,
                 startTime: startVal,
+                endTime: endVal,
+                category: categoryVal,
                 desc: desc,
                 pengingatAktif: true
             })
@@ -861,19 +967,30 @@ async function handleAddScheduleSubmit(event) {
             return;
         }
 
-        const parsedTarget = parseDateKey(targetDateKey);
+        const savedAgendaItem = payload.data.event;
+        const resolvedKey = savedAgendaItem.dateKey || targetDateKey;
+
+        if (isEditing) {
+            const prev = findScheduleById(editingScheduleId);
+            if (prev) {
+                AGENDA_DATA_BY_DATE[prev.dateKey].splice(prev.index, 1);
+                if (AGENDA_DATA_BY_DATE[prev.dateKey].length === 0) {
+                    delete AGENDA_DATA_BY_DATE[prev.dateKey];
+                }
+            }
+        }
+
+        const parsedTarget = parseDateKey(resolvedKey);
         if (parsedTarget) {
             selectedDateObj = parsedTarget;
             viewYear = parsedTarget.getFullYear();
             viewMonth = parsedTarget.getMonth() + 1;
         }
 
-        const newAgendaItem = payload.data.event;
-        const resolvedKey = newAgendaItem.dateKey || targetDateKey;
         if (!AGENDA_DATA_BY_DATE[resolvedKey]) {
             AGENDA_DATA_BY_DATE[resolvedKey] = [];
         }
-        AGENDA_DATA_BY_DATE[resolvedKey].push(newAgendaItem);
+        AGENDA_DATA_BY_DATE[resolvedKey].push(savedAgendaItem);
 
         updateSummaryMetrics();
         renderCurrentCalendarView();
@@ -881,7 +998,8 @@ async function handleAddScheduleSubmit(event) {
 
         closeModalAddSchedule();
         if (typeof showToast === 'function') {
-            showToast(`Jadwal "${title}" (${formatShortDate(selectedDateObj)}) berhasil disimpan!`);
+            const actionText = isEditing ? 'diperbarui' : 'disimpan';
+            showToast(`Jadwal "${title}" (${savedAgendaItem.time}) berhasil ${actionText}!`);
         }
     } catch (err) {
         if (typeof showToast === 'function') showToast('Gagal terhubung ke server saat menyimpan jadwal.');

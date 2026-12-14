@@ -27,16 +27,23 @@
         </div>
 
         <div class="todo-header-actions">
-            <!-- Tombol Urutkan -->
-            <button type="button" class="btn-todo-tool" onclick="sortTasksClientSide()" title="Urutkan Daftar Tugas">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Dropdown Urutkan Tugas (A-Z, Tanggal Buat, Tenggat) -->
+            <div class="todo-sort-select-wrap" title="Urutkan Daftar Tugas">
+                <svg class="todo-sort-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="21" y1="10" x2="7" y2="10"></line>
                     <line x1="21" y1="6" x2="3" y2="6"></line>
                     <line x1="21" y1="14" x2="11" y2="14"></line>
                     <line x1="21" y1="18" x2="15" y2="18"></line>
                 </svg>
-                <span>Urutkan</span>
-            </button>
+                <select id="selectSortTodo" class="todo-sort-select" onchange="sortTasksClientSide()" aria-label="Urutkan Daftar Tugas">
+                    <option value="created-desc" selected>Urutkan: Terbaru Dibuat</option>
+                    <option value="created-asc">Urutkan: Terlama Dibuat</option>
+                    <option value="title-asc">Urutkan: Judul (A–Z)</option>
+                    <option value="title-desc">Urutkan: Judul (Z–A)</option>
+                    <option value="deadline-asc">Urutkan: Tenggat Terdekat</option>
+                </select>
+                <span class="todo-sort-chevron" aria-hidden="true">▼</span>
+            </div>
 
             <!-- Tombol Ekspor -->
             <button type="button" class="btn-todo-tool" onclick="exportTasksClientSide()" title="Ekspor Daftar Tugas">
@@ -112,7 +119,7 @@
                 <div id="activeTasksContainer">
                     {% if tasks %}
                         {% for task in tasks %}
-                        <article class="task-card-item {% if task.is_selected %}selected{% endif %}" id="taskCard-{{ task.id }}" onclick="selectTaskDetail('{{ task.id }}')">
+                        <article class="task-card-item {% if task.is_selected %}selected{% endif %}" id="taskCard-{{ task.id }}" data-title="{{ task.title }}" data-created="{{ task.created_ts }}" data-due="{{ task.due_sort }}" onclick="selectTaskDetail('{{ task.id }}')">
                             <div class="task-card-left">
                                 <button type="button" class="task-checkbox-circle" onclick="toggleTaskComplete(event, '{{ task.id }}')" aria-label="Tandai Selesai" title="Tandai Selesai"></button>
                                 <div class="task-info-block">

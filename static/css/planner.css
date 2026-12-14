@@ -102,6 +102,49 @@
     border-color: #FEB2B2;
 }
 
+.todo-sort-select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.todo-sort-icon {
+    position: absolute;
+    left: 0.78rem;
+    color: var(--color-muted-rose);
+    pointer-events: none;
+}
+
+.todo-sort-select {
+    background-color: var(--color-card, #FFFFFF);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.55rem 2rem 0.55rem 2.15rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-text);
+    font-family: inherit;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.todo-sort-select:hover,
+.todo-sort-select:focus {
+    background-color: var(--color-badge-beige);
+    border-color: var(--color-warm-beige);
+    outline: none;
+}
+
+.todo-sort-chevron {
+    position: absolute;
+    right: 0.72rem;
+    font-size: 0.62rem;
+    color: var(--color-muted-rose);
+    pointer-events: none;
+}
+
 /* Layout Split: Kiri (Task List) & Kanan (Task Detail) */
 .todo-split-layout {
     display: grid;
@@ -1369,6 +1412,7 @@
     gap: 0.35rem;
 }
 
+.btn-agenda-edit,
 .btn-agenda-delete {
     background: transparent;
     border: 1px solid transparent;
@@ -1382,6 +1426,12 @@
     cursor: pointer;
     padding: 0;
     transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn-agenda-edit:hover {
+    background-color: var(--color-badge-beige);
+    border-color: var(--color-warm-beige);
+    color: var(--color-burgundy);
 }
 
 .btn-agenda-delete:hover {

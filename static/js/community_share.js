@@ -46,10 +46,15 @@ async function loadShareMembers(noteId) {
             return;
         }
 
-        container.innerHTML = members.map(m => `
+        container.innerHTML = members.map(m => {
+            const avatarInner = m.avatar_url
+                ? `<img src="${escapeHtml(m.avatar_url)}" alt="${escapeHtml(m.namaLengkap)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">`
+                : escapeHtml(m.initials || 'FN');
+            const avatarPad = m.avatar_url ? 'padding:0;overflow:hidden;' : '';
+            return `
             <div class="share-member-card" id="shareMember-${m.idAkses}">
                 <div class="share-member-left">
-                    <div class="share-member-avatar-box" style="background-color: #F8EDED; color: #7B3F4B;">${escapeHtml(m.initials || 'FN')}</div>
+                    <div class="share-member-avatar-box" style="background-color: #F8EDED; color: #7B3F4B; ${avatarPad}">${avatarInner}</div>
                     <div class="share-member-info">
                         <span class="share-member-name">${escapeHtml(m.namaLengkap)}</span>
                         <span class="share-member-role-mode">${escapeHtml(m.prodi || 'Mahasiswa')} • ${escapeHtml(m.hakAkses || 'Read-Only')}</span>
@@ -57,7 +62,8 @@ async function loadShareMembers(noteId) {
                 </div>
                 <button type="button" class="btn-revoke-share" onclick="revokeShareAccess('${m.idAkses}', '${escapeHtml(m.namaLengkap)}')">Cabut Akses</button>
             </div>
-        `).join('');
+        `;
+        }).join('');
     } catch (err) {
         container.innerHTML = '<div style="font-size: 0.85rem; color: #9E3B4D;">Gagal memuat daftar akses dari server.</div>';
     }
@@ -228,9 +234,17 @@ function submitShareNote() {
    BAGIAN 2: HALAMAN KOMUNITAS & TEMAN (UC-12)
    ============================================================================== */
 
+let findFriendSearchTimer = null;
+
 function openModalAddFriend() {
     const modal = document.getElementById('modalAddFriend');
+    const input = document.getElementById('inputNewFriendIdentifier');
     if (modal) modal.style.display = 'flex';
+    if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 40);
+    }
+    loadFindFriendUsers('');
 }
 
 function closeModalAddFriend() {
@@ -244,29 +258,114 @@ function handleAddFriendOverlayClick(event) {
     }
 }
 
-async function handleAddFriendSubmit(event) {
-    event.preventDefault();
+function handleFindFriendSearchInput() {
     const input = document.getElementById('inputNewFriendIdentifier');
-    if (!input || !input.value.trim()) return;
+    const query = input ? input.value.trim() : '';
+    if (findFriendSearchTimer) clearTimeout(findFriendSearchTimer);
+    findFriendSearchTimer = setTimeout(() => {
+        loadFindFriendUsers(query);
+    }, 160);
+}
 
-    const val = input.value.trim();
+async function loadFindFriendUsers(query) {
+    const listEl = document.getElementById('findFriendResultsList');
+    const countEl = document.getElementById('findFriendResultsCount');
+    if (!listEl) return;
+
+    try {
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query || '')}`);
+        const payload = await res.json();
+        const users = (res.ok && payload.success && payload.data && Array.isArray(payload.data.users))
+            ? payload.data.users
+            : [];
+
+        if (countEl) {
+            countEl.textContent = query
+                ? `Ditemukan ${users.length} pengguna cocok dengan "${query}"`
+                : `${users.length} pengguna akademik terdaftar di FlowNote`;
+        }
+
+        if (users.length === 0) {
+            listEl.innerHTML = `<div class="find-friend-empty">Tidak ditemukan pengguna FlowNote yang cocok dengan pencarian Anda.</div>`;
+            return;
+        }
+
+        listEl.innerHTML = users.map(u => {
+            const avatarInner = u.avatar_url
+                ? `<img src="${escapeHtml(u.avatar_url)}" alt="${escapeHtml(u.namaLengkap)}" class="avatar-photo-cover">`
+                : escapeHtml(u.initials || 'FN');
+
+            let actionHtml = '';
+            if (u.relation_status === 'accepted') {
+                actionHtml = `<span class="find-friend-status-pill is-friend">Sudah Berteman</span>`;
+            } else if (u.relation_status === 'pending_sent') {
+                actionHtml = `<span class="find-friend-status-pill is-pending">Menunggu</span>`;
+            } else if (u.relation_status === 'pending_received') {
+                actionHtml = `<button type="button" class="btn-find-friend-add" onclick="acceptFriendRequest('${escapeHtml(u.idPertemanan)}', '${escapeHtml(u.namaLengkap)}')">Terima</button>`;
+            } else {
+                actionHtml = `<button type="button" class="btn-find-friend-add" onclick="sendFriendRequestFromModal('${escapeHtml(u.idPengguna)}', '${escapeHtml(u.namaLengkap)}', this)">+ Tambah</button>`;
+            }
+
+            const roleLine = [u.tipeAkun, u.prodi].filter(Boolean).join(' • ');
+            return `
+                <div class="find-friend-item">
+                    <div class="find-friend-left">
+                        <div class="find-friend-avatar">${avatarInner}</div>
+                        <div class="find-friend-meta">
+                            <span class="find-friend-name">${escapeHtml(u.namaLengkap)}</span>
+                            <span class="find-friend-sub">${escapeHtml(roleLine)} • ${escapeHtml(u.email)}</span>
+                        </div>
+                    </div>
+                    <div class="find-friend-action">
+                        ${actionHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        if (countEl) countEl.textContent = 'Gagal memuat pengguna.';
+        listEl.innerHTML = `<div class="find-friend-empty">Gagal terhubung ke server saat mencari pengguna.</div>`;
+    }
+}
+
+async function sendFriendRequestFromModal(userId, displayName, btnEl) {
+    if (!userId) return;
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Mengirim...';
+    }
     try {
         const res = await fetch('/api/friends/request', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier: val })
+            body: JSON.stringify({ identifier: userId })
         });
         const payload = await res.json();
         if (!res.ok || !payload.success) {
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = '+ Tambah';
+            }
             showToast(payload.message || 'Gagal mengirim permintaan pertemanan.');
             return;
         }
-        closeModalAddFriend();
-        input.value = '';
-        showToast(payload.message || `Permintaan pertemanan dikirim ke ${val}!`);
+        if (btnEl && btnEl.parentElement) {
+            btnEl.parentElement.innerHTML = `<span class="find-friend-status-pill is-pending">Menunggu</span>`;
+        }
+        showToast(payload.message || `Permintaan pertemanan dikirim ke ${displayName}!`);
     } catch (err) {
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = '+ Tambah';
+        }
         showToast('Gagal terhubung ke server.');
     }
+}
+
+async function handleAddFriendSubmit(event) {
+    event.preventDefault();
+    const input = document.getElementById('inputNewFriendIdentifier');
+    loadFindFriendUsers(input ? input.value.trim() : '');
 }
 
 async function acceptFriendRequest(reqId, name) {
@@ -370,11 +469,15 @@ function filterFriendsByTab(tabType, element) {
 
 function updateFriendsCounters() {
     const friendsList = document.getElementById('friendsContainerList');
-    const count = friendsList ? friendsList.querySelectorAll('.friend-item-row').length : 0;
+    const rows = friendsList ? Array.from(friendsList.querySelectorAll('.friend-item-row')) : [];
+    const count = rows.length;
+    const onlineCount = rows.filter(r => r.getAttribute('data-online') === 'true').length;
     const header = document.getElementById('friendsCountHeader');
     const tabAll = document.getElementById('tabFriendsAll');
-    if (header) header.textContent = `Daftar Teman (${count} Teman Aktif)`;
+    const tabOnline = document.getElementById('tabFriendsOnline');
+    if (header) header.textContent = `Daftar Teman (${count} Teman)`;
     if (tabAll) tabAll.textContent = `Semua (${count})`;
+    if (tabOnline) tabOnline.textContent = `Online (${onlineCount})`;
 }
 
 function escapeHtml(text) {

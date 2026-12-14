@@ -81,6 +81,7 @@ class NotebookController:
             detail = entity.getDetailNotebook()
             detail["slug"] = slugify_text(detail["NamaNotebook"])
             detail["update_time"] = "Baru saja dibuat"
+            detail["updated_ts"] = row["tanggalDibuat"].strftime("%Y-%m-%dT%H:%M:%S") if row.get("tanggalDibuat") else ""
             detail["total_catatan"] = 0
             detail["nama"] = detail["NamaNotebook"]
             return detail, "Folder notebook berhasil dibuat."
@@ -184,18 +185,22 @@ class NotebookController:
                     """
                     SELECT n.idNotebook, n.idPengguna, n.NamaNotebook, n.tanggalDibuat,
                            COUNT(c.idCatatan) AS real_count,
-                           MAX(c.tglDiubah) AS last_note_update
+                           MAX(c.tglDiubah) AS last_note_update,
+                           GREATEST(
+                               n.tanggalDibuat,
+                               COALESCE(MAX(c.tglDiubah), n.tanggalDibuat)
+                           ) AS effective_updated
                     FROM Notebook n
                     LEFT JOIN Catatan c ON n.idNotebook = c.idNotebook
                     WHERE n.idPengguna = %s
                     GROUP BY n.idNotebook, n.idPengguna, n.NamaNotebook, n.tanggalDibuat
-                    ORDER BY n.tanggalDibuat DESC, n.NamaNotebook ASC;
+                    ORDER BY effective_updated DESC, n.NamaNotebook ASC;
                     """,
                     (idPengguna,),
                 )
                 for row in cursor.fetchall():
                     real_cnt = int(row["real_count"] or 0)
-                    last_dt = row.get("last_note_update") or row.get("tanggalDibuat")
+                    last_dt = row.get("effective_updated") or row.get("last_note_update") or row.get("tanggalDibuat")
                     folders.append({
                         "idNotebook": row["idNotebook"],
                         "slug": slugify_text(row["NamaNotebook"]),
@@ -203,6 +208,7 @@ class NotebookController:
                         "NamaNotebook": row["NamaNotebook"],
                         "total_catatan": real_cnt,
                         "update_time": format_relative_id(last_dt),
+                        "updated_ts": last_dt.strftime("%Y-%m-%dT%H:%M:%S") if last_dt else "",
                         "deskripsi": f"Repositori catatan akademik dalam folder {row['NamaNotebook']} milik Anda.",
                     })
             return folders

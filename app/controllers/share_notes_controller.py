@@ -7,7 +7,7 @@ from typing import List, Dict, Any, Tuple
 from flask import Blueprint, request
 from database.connection import get_db_connection
 from app.utils.helpers import api_response, generate_id, get_current_user, get_current_user_id
-from app.utils.db_services import compute_initials, format_relative_id, strip_html
+from app.utils.db_services import compute_initials, format_relative_id, strip_html, get_user_avatar_url
 from app.entities.akses_catatan_dibagi import AksesCatatanDibagi
 
 share_bp = Blueprint("share", __name__)
@@ -119,6 +119,7 @@ class ShareNotesController:
                     "email": target["email"],
                     "prodi": target["prodi"],
                     "initials": compute_initials(target["namaLengkap"]),
+                    "avatar_url": get_user_avatar_url(target_id),
                     "hakAkses": safe_access,
                 }, 201
         except Exception as exc:
@@ -211,6 +212,7 @@ class ShareNotesController:
                         "email": r["email"],
                         "prodi": r["prodi"],
                         "initials": compute_initials(r["namaLengkap"]),
+                        "avatar_url": get_user_avatar_url(r["idPengguna"]),
                         "hakAkses": r["hakAkses"],
                     })
             return members
@@ -232,6 +234,7 @@ class ShareNotesController:
                     """
                     SELECT a.idAkses, a.hakAkses, a.tglDibagikan,
                            c.idCatatan, c.judulCatatan, c.isiKonten,
+                           p.idPengguna AS pemilik_id,
                            p.namaLengkap AS pemilik,
                            COALESCE(n.NamaNotebook, 'Umum') AS folder_name
                     FROM AksesCatatanDibagi a
@@ -250,6 +253,7 @@ class ShareNotesController:
                         "judulCatatan": r["judulCatatan"],
                         "cuplikan": strip_html(r.get("isiKonten") or "")[:120],
                         "pemilik": r["pemilik"],
+                        "pemilik_avatar_url": get_user_avatar_url(r["pemilik_id"]),
                         "folder_name": r["folder_name"],
                         "hakAkses": r["hakAkses"],
                         "dibagikan": format_relative_id(r.get("tglDibagikan")),

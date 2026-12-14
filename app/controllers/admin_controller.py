@@ -17,6 +17,7 @@ from app.utils.helpers import (
 from app.controllers.store_controller import format_rupiah, _infer_product_meta
 from app.controllers.admin_maintenance_controller import admin_maintenance_controller
 from app.utils.db_services import delete_local_upload_files
+from app.utils.pdf_generator import generate_admin_store_report_pdf
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -48,7 +49,7 @@ def _fetch_admin_products():
                     "statusTersedia": is_active,
                     "fileName": fname,
                     "fileTemplateUrl": url,
-                    "meta": f"Tersinkron MySQL • Berkas: {fname}",
+                    "meta": f"Tersinkron • Berkas: {fname}",
                 })
         return items
     finally:
@@ -260,12 +261,20 @@ def api_admin_delete_product(idProduk: str):
 
 @admin_bp.route("/api/admin/store/report", methods=["GET"])
 def api_admin_store_report():
-    """Mengunduh laporan rekapitulasi produk store dalam format JSON."""
+    """Mengunduh laporan rekapitulasi katalog produk store & transaksi PoS dalam format PDF (atau JSON jika ?format=json)."""
     items = _fetch_admin_products()
     stats = admin_maintenance_controller.getStatistikSistem()
-    out = json.dumps({"systemStats": stats, "products": items}, indent=2, ensure_ascii=False)
+    fmt = request.args.get("format", "pdf").strip().lower()
+    if fmt == "json":
+        out = json.dumps({"systemStats": stats, "products": items}, indent=2, ensure_ascii=False)
+        return Response(
+            out,
+            mimetype="application/json",
+            headers={"Content-Disposition": 'attachment; filename="flownote-store-catalog-report.json"'},
+        )
+    pdf_bytes = generate_admin_store_report_pdf(items, stats)
     return Response(
-        out,
-        mimetype="application/json",
-        headers={"Content-Disposition": 'attachment; filename="flownote-store-catalog-report.json"'},
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="flownote-laporan-katalog-store.pdf"'},
     )

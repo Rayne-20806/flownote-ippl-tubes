@@ -1,10 +1,5 @@
 # ==============================================================================
 # FlowNote v2.0 - General Helper Functions
-# Modul fungsi bantuan umum untuk standarisasi format response JSON dan validasi data
-# ==============================================================================
-
-# ==============================================================================
-# FlowNote v2.0 - General Helper Functions
 # Modul fungsi bantuan umum untuk standarisasi format response JSON, RBAC & ID
 # ==============================================================================
 
@@ -61,7 +56,7 @@ def login_required_page(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if not get_current_user():
-            return redirect(url_for("auth.login_page"))
+            return redirect(url_for("auth.login"))
         return fn(*args, **kwargs)
     return wrapper
 
@@ -82,7 +77,7 @@ def admin_required_page(fn):
     def wrapper(*args, **kwargs):
         user = get_current_user()
         if not user:
-            return redirect(url_for("auth.login_page"))
+            return redirect(url_for("auth.login"))
         if str(user.get("tipeAkun", "")).lower() != "admin":
             return redirect("/dashboard")
         return fn(*args, **kwargs)

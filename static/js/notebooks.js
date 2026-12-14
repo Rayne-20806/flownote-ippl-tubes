@@ -225,19 +225,21 @@ async function handleCreateFolderSubmit(event) {
             const opt = document.createElement('option');
             opt.value = nb.idNotebook;
             opt.setAttribute('data-slug', nb.slug);
-            opt.textContent = `📁 ${nb.NamaNotebook}`;
+            opt.textContent = nb.NamaNotebook;
             select.appendChild(opt);
         }
 
         const gridContainer = document.getElementById('notebooksGridContainer');
         const dashedCard = document.querySelector('.folder-card-dashed');
         if (gridContainer && dashedCard) {
+            const nowIso = nb.updated_ts || new Date().toISOString().slice(0, 19);
             const newFolderCard = document.createElement('div');
             newFolderCard.className = 'folder-card';
             newFolderCard.setAttribute('data-id', nb.idNotebook);
             newFolderCard.setAttribute('data-slug', nb.slug);
             newFolderCard.setAttribute('data-name', nb.NamaNotebook);
             newFolderCard.setAttribute('data-count', '0');
+            newFolderCard.setAttribute('data-updated', nowIso);
             newFolderCard.innerHTML = `
                 <div class="folder-card-top">
                     <div class="folder-icon-box">
@@ -276,6 +278,7 @@ async function handleCreateFolderSubmit(event) {
                 </div>
             `;
             gridContainer.insertBefore(newFolderCard, dashedCard);
+            sortFoldersClientSide();
         }
 
         const sidebarSub = document.getElementById('sidebarNotebookSubmenu');
@@ -404,12 +407,23 @@ function sortFoldersClientSide() {
 
     const cards = Array.from(grid.querySelectorAll('.folder-card'));
     cards.sort((a, b) => {
+        const aTime = a.getAttribute('data-updated') || '';
+        const bTime = b.getAttribute('data-updated') || '';
+        const aName = (a.getAttribute('data-name') || '').toLowerCase();
+        const bName = (b.getAttribute('data-name') || '').toLowerCase();
+
         if (sortVal === 'nama-asc') {
-            return (a.getAttribute('data-name') || '').localeCompare(b.getAttribute('data-name') || '');
+            return aName.localeCompare(bName);
         } else if (sortVal === 'catatan-desc') {
-            return parseInt(b.getAttribute('data-count') || '0', 10) - parseInt(a.getAttribute('data-count') || '0', 10);
+            const diff = parseInt(b.getAttribute('data-count') || '0', 10) - parseInt(a.getAttribute('data-count') || '0', 10);
+            return diff !== 0 ? diff : bTime.localeCompare(aTime);
+        } else if (sortVal === 'terlama') {
+            const diff = aTime.localeCompare(bTime);
+            return diff !== 0 ? diff : aName.localeCompare(bName);
         }
-        return 0;
+        // Default: terbaru (diperbarui terakhir berada paling awal, akurat hingga menit/detik)
+        const diff = bTime.localeCompare(aTime);
+        return diff !== 0 ? diff : aName.localeCompare(bName);
     });
 
     cards.forEach(c => grid.appendChild(c));

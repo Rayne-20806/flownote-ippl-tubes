@@ -357,3 +357,154 @@ def generate_notes_summary_pdf(notes: List[Dict[str, Any]], user_name: str = "Pe
         f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
     )
     return bytes(pdf)
+
+
+def generate_admin_store_report_pdf(
+    products: List[Dict[str, Any]],
+    stats: Dict[str, Any],
+) -> bytes:
+    """
+    Menghasilkan Laporan Katalog Digital Store & Statistik PoS resmi (PDF A4)
+    untuk Panel Administrator FlowNote v2.0 (UC-15).
+    """
+    generated_at = datetime.now().strftime("%d %b %Y %H:%M WIB")
+    active_cnt = sum(1 for p in products if str(p.get("status", "")).lower() == "aktif")
+    draft_cnt = len(products) - active_cnt
+
+    total_users = int(stats.get("total_users") or 0)
+    total_notes = int(stats.get("total_notes") or 0)
+    total_trx = int(stats.get("total_transactions") or 0)
+    total_rev = float(stats.get("total_revenue") or 0.0)
+
+    pages_ops: List[List[str]] = []
+
+    def _new_page(is_first: bool) -> List[str]:
+        ops_p: List[str] = []
+        if is_first:
+            ops_p.extend([
+                "0.482 0.247 0.294 rg",
+                "40 742 515 62 re f",
+                "1 1 1 rg",
+                "BT /F2 15 Tf 54 780 Td (LAPORAN KATALOG DIGITAL STORE & TRANSAKSI PoS) Tj ET",
+                f"BT /F1 9.5 Tf 54 760 Td (FlowNote v2.0 Admin Panel  |  Dicetak: {_pdf_escape(generated_at)}) Tj ET",
+                "0.12 0.12 0.14 rg",
+                # Kotak Ringkasan Statistik Sistem (4 Metrik)
+                "0.97 0.96 0.94 rg 40 662 515 66 re f",
+                "0.86 0.81 0.77 RG 0.8 w 40 662 515 66 re S",
+                "0.482 0.247 0.294 rg",
+                "BT /F2 9.5 Tf 54 712 Td (RINGKASAN OPERASIONAL SISTEM & DIGITAL STORE) Tj ET",
+                "0.18 0.16 0.17 rg",
+                f"BT /F1 9.5 Tf 54 693 Td (Total Pengguna : {total_users} Akun        |  Total Catatan : {total_notes} Dokumen) Tj ET",
+                f"BT /F1 9.5 Tf 54 676 Td (Transaksi Lunas: {total_trx} Transaksi   |  Total Pendapatan : {_pdf_escape(_format_rp(total_rev))}) Tj ET",
+                # Ringkasan Katalog
+                "0.45 0.38 0.40 rg",
+                f"BT /F2 9 Tf 40 644 Td (Total Produk Katalog: {len(products)}  |  Aktif / Terpublikasi: {active_cnt}  |  Draft / Kurasi: {draft_cnt}) Tj ET",
+            ])
+        else:
+            ops_p.extend([
+                "0.95 0.93 0.91 rg",
+                "40 784 515 24 re f",
+                "0.482 0.247 0.294 rg",
+                "BT /F2 10 Tf 50 792 Td (LAPORAN KATALOG DIGITAL STORE - FLOWNOTE v2.0 (Lanjutan)) Tj ET",
+                "0.12 0.12 0.14 rg",
+            ])
+        return ops_p
+
+    def _draw_table_header(ops_p: List[str], y_pos: int) -> None:
+        ops_p.append(f"0.482 0.247 0.294 rg 40 {y_pos - 6} 515 22 re f")
+        ops_p.append("1 1 1 rg")
+        ops_p.append(f"BT /F2 9 Tf 48 {y_pos + 2} Td (ID) Tj ET")
+        ops_p.append(f"BT /F2 9 Tf 105 {y_pos + 2} Td (Nama Produk / Template) Tj ET")
+        ops_p.append(f"BT /F2 9 Tf 308 {y_pos + 2} Td (Kategori) Tj ET")
+        ops_p.append(f"BT /F2 9 Tf 402 {y_pos + 2} Td (Harga) Tj ET")
+        ops_p.append(f"BT /F2 9 Tf 488 {y_pos + 2} Td (Status) Tj ET")
+        ops_p.append("0.12 0.12 0.14 rg")
+
+    cur_ops = _new_page(True)
+    y = 616
+    _draw_table_header(cur_ops, y)
+    y -= 24
+
+    if not products:
+        cur_ops.append(f"BT /F1 10 Tf 48 {y} Td (Belum ada produk terdaftar di katalog Digital Store.) Tj ET")
+    else:
+        for idx, p in enumerate(products):
+            if y < 90:
+                pages_ops.append(cur_ops)
+                cur_ops = _new_page(False)
+                y = 758
+                _draw_table_header(cur_ops, y)
+                y -= 24
+
+            if idx % 2 == 1:
+                cur_ops.append(f"0.98 0.97 0.96 rg 40 {y - 14} 515 28 re f")
+
+            pid = str(p.get("id") or p.get("idProduk") or "-")[:10]
+            nama = str(p.get("name") or p.get("namaProduk") or "-")[:34]
+            fname = str(p.get("fileName") or "-")[:34]
+            cat = str(p.get("category") or "Template")[:16]
+            harga = _format_rp(p.get("price") or 0)
+            status = str(p.get("status") or "Aktif")[:10]
+
+            cur_ops.append("0.15 0.14 0.16 rg")
+            cur_ops.append(f"BT /F2 8.5 Tf 48 {y} Td ({_pdf_escape(pid)}) Tj ET")
+            cur_ops.append(f"BT /F2 8.8 Tf 105 {y} Td ({_pdf_escape(nama)}) Tj ET")
+            cur_ops.append(f"BT /F1 8.5 Tf 308 {y} Td ({_pdf_escape(cat)}) Tj ET")
+            cur_ops.append(f"BT /F1 8.5 Tf 402 {y} Td ({_pdf_escape(harga)}) Tj ET")
+            if status.lower() == "aktif":
+                cur_ops.append("0.18 0.49 0.20 rg")
+            else:
+                cur_ops.append("0.62 0.38 0.12 rg")
+            cur_ops.append(f"BT /F2 8.5 Tf 488 {y} Td ({_pdf_escape(status)}) Tj ET")
+
+            cur_ops.append("0.48 0.43 0.44 rg")
+            cur_ops.append(f"BT /F1 7.5 Tf 105 {y - 10} Td (Berkas: {_pdf_escape(fname)}) Tj ET")
+            cur_ops.append(f"0.89 0.85 0.82 RG 0.5 w 40 {y - 15} m 555 {y - 15} l S")
+            y -= 30
+
+    pages_ops.append(cur_ops)
+
+    total_pages = len(pages_ops)
+    for pi, ops_p in enumerate(pages_ops, start=1):
+        ops_p.append("0.48 0.45 0.47 rg")
+        ops_p.append(
+            f"BT /F1 8 Tf 40 36 Td (Dokumen Laporan Resmi Administrator FlowNote v2.0  |  Halaman {pi} dari {total_pages}) Tj ET"
+        )
+
+    objects: List[bytes] = []
+    page_obj_ids = [5 + i * 2 for i in range(total_pages)]
+    kids_str = " ".join(f"{pid} 0 R" for pid in page_obj_ids)
+    objects.append(b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    objects.append(f"2 0 obj\n<< /Type /Pages /Kids [{kids_str}] /Count {total_pages} >>\nendobj\n".encode("ascii"))
+    objects.append(b"3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n")
+    objects.append(b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n")
+
+    for i, ops_p in enumerate(pages_ops):
+        p_id = 5 + i * 2
+        c_id = p_id + 1
+        stream_bytes = "\n".join(ops_p).encode("latin-1", "replace")
+        objects.append(
+            f"{p_id} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {c_id} 0 R >>\nendobj\n".encode("ascii")
+        )
+        objects.append(
+            f"{c_id} 0 obj\n<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii")
+            + stream_bytes
+            + b"\nendstream\nendobj\n"
+        )
+
+    pdf = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets = [0]
+    for obj in objects:
+        offsets.append(len(pdf))
+        pdf.extend(obj)
+
+    xref_pos = len(pdf)
+    pdf.extend(f"xref\n0 {len(offsets)}\n".encode("ascii"))
+    pdf.extend(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        pdf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    pdf.extend(
+        f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(pdf)

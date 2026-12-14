@@ -15,6 +15,9 @@ from app.utils.db_services import (
     format_relative_id,
     strip_html,
     parse_todo_payload,
+    parse_schedule_title,
+    mark_user_online,
+    mark_user_offline,
     MONTHS_SHORT_ID,
 )
 
@@ -336,6 +339,7 @@ def login():
         # Buat sesi login Flask sesuai pilihan "Ingat sesi"
         session.clear()
         session['user'] = user
+        mark_user_online(user['idPengguna'])
         if remember_me:
             session.permanent = True
         else:
@@ -369,6 +373,8 @@ def register():
     nomorInduk = request.form.get('nomorInduk', '').strip()
     email = request.form.get('email', '').strip().lower()
     password = request.form.get('password', '')
+    tipeAkun_raw = request.form.get('tipeAkun', 'Mahasiswa').strip()
+    tipeAkun = "Dosen" if tipeAkun_raw.lower() == "dosen" else "Mahasiswa"
 
     # 1. Validasi Kekosongan Bidang (Required Fields)
     if not namaLengkap or not nomorInduk or not email or not password:
@@ -377,7 +383,8 @@ def register():
             error="Semua field wajib diisi.",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
-            email=email
+            email=email,
+            tipeAkun=tipeAkun
         ), 400
 
     # 2. Validasi Format Nama Lengkap (hanya huruf, spasi, tanda baca gelar)
@@ -387,7 +394,8 @@ def register():
             error="Nama lengkap hanya boleh berisi karakter huruf, spasi, dan gelar akademik.",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
-            email=email
+            email=email,
+            tipeAkun=tipeAkun
         ), 400
 
     # 3. Validasi NIM/NIP (hanya angka, panjang 7-20 digit)
@@ -397,7 +405,8 @@ def register():
             error="NIM/NIP hanya boleh berisi karakter angka.",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
-            email=email
+            email=email,
+            tipeAkun=tipeAkun
         ), 400
 
     if len(nomorInduk) < 7 or len(nomorInduk) > 20:
@@ -406,7 +415,8 @@ def register():
             error="NIM/NIP harus memiliki panjang antara 7 hingga 20 digit angka.",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
-            email=email
+            email=email,
+            tipeAkun=tipeAkun
         ), 400
 
     # 4. Validasi Format Email Kampus Resmi (.ac.id atau .edu)
@@ -416,7 +426,8 @@ def register():
             error="Email harus menggunakan alamat email resmi institusi kampus (berakhiran .ac.id atau .edu).",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
-            email=email
+            email=email,
+            tipeAkun=tipeAkun
         ), 400
 
     # 5. Validasi Kekuatan Kata Sandi (minimal 8 karakter, kombinasi huruf dan angka)
@@ -426,7 +437,8 @@ def register():
             error="Password harus memiliki minimal 8 karakter.",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
-            email=email
+            email=email,
+            tipeAkun=tipeAkun
         ), 400
 
     if not (re.search(r"[A-Za-z]", password) and re.search(r"\d", password)):
@@ -435,14 +447,15 @@ def register():
             error="Password wajib mengandung kombinasi karakter huruf dan angka.",
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
-            email=email
+            email=email,
+            tipeAkun=tipeAkun
         ), 400
 
     ok, reg_msg = auth_controller.register_akun(
         namaLengkap=namaLengkap,
         email=email,
         password=password,
-        tipeAkun="Mahasiswa",
+        tipeAkun=tipeAkun,
         nomorInduk=nomorInduk
     )
 
@@ -458,7 +471,8 @@ def register():
             error=reg_msg,
             namaLengkap=namaLengkap,
             nomorInduk=nomorInduk,
-            email=email
+            email=email,
+            tipeAkun=tipeAkun
         ), 400
 
 
@@ -521,7 +535,10 @@ def forgot_password():
 
 @auth_bp.route('/logout', methods=['GET'])
 def logout():
-    """Menghapus sesi login pengguna dan redirect ke halaman login."""
+    """Menghapus sesi login pengguna, menandai offline real-time, dan redirect ke halaman login."""
+    curr = session.get('user')
+    if isinstance(curr, dict) and curr.get('idPengguna'):
+        mark_user_offline(curr['idPengguna'])
     session.clear()
     return redirect(url_for('auth.login'))
 
@@ -624,8 +641,19 @@ def dashboard():
             for row in cursor.fetchall():
                 dt = row.get('tglDibuat')
                 parsed_td = parse_todo_payload(row.get('isiTugas'))
-                date_label = parsed_td.get('tenggat') or "-"
-                if date_label == "-" and isinstance(dt, datetime):
+                raw_tenggat = str(parsed_td.get('tenggat') or '').strip()
+                date_label = "-"
+                if raw_tenggat:
+                    try:
+                        if "T" in raw_tenggat or (" " in raw_tenggat and len(raw_tenggat) >= 16 and raw_tenggat[4:5] == "-"):
+                            dt_t = datetime.strptime(raw_tenggat[:16].replace(" ", "T"), "%Y-%m-%dT%H:%M")
+                            date_label = f"{dt_t.day} {MONTHS_SHORT_ID[dt_t.month]} {dt_t.year}, {dt_t.strftime('%H:%M')}"
+                        else:
+                            dt_t = datetime.strptime(raw_tenggat[:10], "%Y-%m-%d")
+                            date_label = f"{dt_t.day} {MONTHS_SHORT_ID[dt_t.month]} {dt_t.year}"
+                    except ValueError:
+                        date_label = raw_tenggat
+                elif isinstance(dt, datetime):
                     if dt.date() == now_dt.date():
                         date_label = f"Hari Ini, {dt.strftime('%H:%M')}"
                     else:
@@ -654,14 +682,16 @@ def dashboard():
             today_date = datetime.now().date()
             for row in sched_rows:
                 dt = row.get('tanggalJadwal')
+                parsed_sched = parse_schedule_title(row.get('judulKegiatan'))
                 time_badge = "-"
                 if isinstance(dt, datetime):
                     if dt.date() == today_date:
                         has_today_schedule = True
-                    time_badge = f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year} • {dt.strftime('%H:%M')} WIB"
+                    jam_disp = f"{dt.strftime('%H:%M')} - {parsed_sched['end_time']}" if parsed_sched['end_time'] else dt.strftime('%H:%M')
+                    time_badge = f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year} • {jam_disp} WIB"
                 upcoming_schedules.append({
                     'idJadwal': row['idJadwal'],
-                    'judulKegiatan': row['judulKegiatan'],
+                    'judulKegiatan': parsed_sched['title'],
                     'time_badge': time_badge,
                     'pengingatAktif': bool(row['pengingatAktif']),
                 })

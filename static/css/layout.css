@@ -1106,6 +1106,20 @@ body.flownote-app-body {
     cursor: pointer;
 }
 
+.modal-select-folder.has-leading-icon {
+    padding-left: 2.35rem;
+}
+
+.select-leading-icon {
+    position: absolute;
+    left: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-burgundy);
+    pointer-events: none;
+}
+
 .select-chevron-icon {
     position: absolute;
     right: 0.85rem;

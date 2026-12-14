@@ -112,6 +112,8 @@ def _serialize_todo(row: Dict[str, Any]) -> Dict[str, Any]:
         "priority_high": priority_high,
         "tag": "#Skripsi" if "skripsi" in title.lower() else "#Akademik",
         "dibuat_pada": format_tanggal_id(dt, with_time=True) if dt else "-",
+        "created_ts": dt.strftime("%Y-%m-%dT%H:%M:%S") if isinstance(dt, datetime) else "",
+        "due_sort": (tenggat[:16].replace(" ", "T") if tenggat else "9999-12-31T23:59"),
         "time": format_relative_id(dt),
     }
 

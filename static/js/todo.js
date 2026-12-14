@@ -130,6 +130,9 @@ async function handleQuickAddTask(event) {
             const card = document.createElement('article');
             card.className = 'task-card-item';
             card.id = `taskCard-${newTask.id}`;
+            card.setAttribute('data-title', newTask.title || '');
+            card.setAttribute('data-created', newTask.created_ts || new Date().toISOString().slice(0, 19));
+            card.setAttribute('data-due', newTask.due_sort || '9999-12-31T23:59');
             card.onclick = () => selectTaskDetail(newTask.id);
             card.innerHTML = `
                 <div class="task-card-left">
@@ -153,6 +156,7 @@ async function handleQuickAddTask(event) {
                 </button>
             `;
             container.prepend(card);
+            sortTasksClientSide(true);
         }
 
         input.value = '';
@@ -181,6 +185,8 @@ async function persistActiveTaskPatch(taskId, patchObj, successToastMsg) {
 
         const cardEl = document.getElementById(`taskCard-${taskId}`);
         if (cardEl) {
+            cardEl.setAttribute('data-title', updatedTask.title || '');
+            cardEl.setAttribute('data-due', updatedTask.due_sort || '9999-12-31T23:59');
             const titleEl = cardEl.querySelector('.task-item-title');
             if (titleEl) titleEl.textContent = updatedTask.title;
             const metaSpans = cardEl.querySelectorAll('.task-item-meta span');
@@ -190,6 +196,7 @@ async function persistActiveTaskPatch(taskId, patchObj, successToastMsg) {
                     dueSpan.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> ${escapeHtml(updatedTask.due_date)}`;
                 }
             }
+            sortTasksClientSide(true);
         }
         if (activeSelectedTaskId === taskId) {
             selectTaskDetail(taskId);
@@ -437,12 +444,49 @@ async function clearCompletedTasks() {
     }
 }
 
-function sortTasksClientSide() {
+function sortTasksClientSide(silent = false) {
     const container = document.getElementById('activeTasksContainer');
+    const select = document.getElementById('selectSortTodo');
     if (!container) return;
+    const mode = select ? select.value : 'created-desc';
     const cards = Array.from(container.querySelectorAll('.task-card-item'));
-    cards.reverse().forEach(card => container.appendChild(card));
-    showToast('Urutan daftar tugas dibalik.');
+
+    cards.sort((a, b) => {
+        const aTitle = (a.getAttribute('data-title') || '').toLowerCase();
+        const bTitle = (b.getAttribute('data-title') || '').toLowerCase();
+        const aCreated = a.getAttribute('data-created') || '';
+        const bCreated = b.getAttribute('data-created') || '';
+        const aDue = a.getAttribute('data-due') || '9999-12-31T23:59';
+        const bDue = b.getAttribute('data-due') || '9999-12-31T23:59';
+
+        if (mode === 'title-asc') {
+            return aTitle.localeCompare(bTitle, 'id');
+        } else if (mode === 'title-desc') {
+            return bTitle.localeCompare(aTitle, 'id');
+        } else if (mode === 'created-asc') {
+            const diff = aCreated.localeCompare(bCreated);
+            return diff !== 0 ? diff : aTitle.localeCompare(bTitle, 'id');
+        } else if (mode === 'deadline-asc') {
+            const diff = aDue.localeCompare(bDue);
+            return diff !== 0 ? diff : bCreated.localeCompare(aCreated);
+        }
+        // Default: created-desc (terbaru dibuat di atas)
+        const diff = bCreated.localeCompare(aCreated);
+        return diff !== 0 ? diff : aTitle.localeCompare(bTitle, 'id');
+    });
+
+    cards.forEach(card => container.appendChild(card));
+
+    if (!silent) {
+        const labels = {
+            'created-desc': 'Terbaru Dibuat',
+            'created-asc': 'Terlama Dibuat',
+            'title-asc': 'Judul (A–Z)',
+            'title-desc': 'Judul (Z–A)',
+            'deadline-asc': 'Tenggat Terdekat',
+        };
+        showToast(`Daftar tugas diurutkan: ${labels[mode] || 'Terbaru Dibuat'}.`);
+    }
 }
 
 function exportTasksClientSide() {

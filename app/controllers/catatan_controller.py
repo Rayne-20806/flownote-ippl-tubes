@@ -22,6 +22,7 @@ from app.utils.db_services import (
     strip_html,
     get_user_owned_product_ids,
     compute_initials,
+    get_user_avatar_url,
     extract_upload_paths_from_html,
     delete_local_upload_files,
 )
@@ -389,6 +390,7 @@ class CatatanController:
                 "editor": editor_cfg,
                 "penulis": row.get("author_name") or "Pengguna FlowNote",
                 "author_initials": compute_initials(row.get("author_name") or "FN"),
+                "author_avatar_url": get_user_avatar_url(row["idPengguna"]),
                 "terakhir_diedit": format_tanggal_id(row.get("tglDiubah"), with_time=True),
                 "estimasi_baca": f"{read_mins} min baca",
                 "status_versi": "Mode Baca (Shared)" if is_read_only else "Tersinkronisasi",

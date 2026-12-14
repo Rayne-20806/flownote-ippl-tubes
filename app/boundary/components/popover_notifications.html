@@ -41,7 +41,13 @@
                  onclick="markSingleNotifAsRead(this, event)">
             <div class="notif-item-left">
                 {% if notif.category == 'pertemanan' %}
-                <div class="notif-avatar-circle">{{ notif.sender_initials|default('FN') }}</div>
+                <div class="notif-avatar-circle" {% if notif.sender_avatar_url %}style="padding: 0; overflow: hidden;"{% endif %}>
+                    {% if notif.sender_avatar_url %}
+                    <img src="{{ notif.sender_avatar_url }}" alt="{{ notif.sender_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
+                    {% else %}
+                    {{ notif.sender_initials|default('FN') }}
+                    {% endif %}
+                </div>
                 <div class="notif-content-wrap">
                     <p class="notif-text">
                         <strong>{{ notif.title }}</strong> {{ notif.message }}

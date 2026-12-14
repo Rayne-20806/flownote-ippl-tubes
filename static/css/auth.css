@@ -322,6 +322,57 @@ body.auth-body {
     color: var(--color-text);
 }
 
+/* Role Selector (Mahasiswa / Dosen) pada halaman Register */
+.role-selector-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+}
+
+.role-option-card {
+    position: relative;
+    display: block;
+    cursor: pointer;
+}
+
+.role-option-card input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.role-option-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    border: 1.5px solid var(--color-warm-beige);
+    background-color: #FAF7F2;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.role-option-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.role-option-sub {
+    font-size: 0.72rem;
+    color: var(--color-muted-rose);
+}
+
+.role-option-card input[type="radio"]:checked + .role-option-body {
+    border-color: var(--color-burgundy);
+    background-color: rgba(123, 63, 75, 0.06);
+    box-shadow: 0 0 0 3px rgba(123, 63, 75, 0.09);
+}
+
+.role-option-card input[type="radio"]:checked + .role-option-body .role-option-title {
+    color: var(--color-burgundy);
+}
+
 .forgot-link {
     font-size: 0.8rem;
     color: var(--color-muted-rose);

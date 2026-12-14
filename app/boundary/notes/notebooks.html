@@ -50,6 +50,7 @@
                 </svg>
                 <select id="selectSortFolder" class="sort-folder-select" onchange="sortFoldersClientSide()">
                     <option value="terbaru" selected>Terbaru</option>
+                    <option value="terlama">Terlama</option>
                     <option value="nama-asc">Nama (A-Z)</option>
                     <option value="catatan-desc">Jumlah Catatan</option>
                 </select>
@@ -66,7 +67,7 @@
     {% endif %}
     <div class="notebooks-grid" id="notebooksGridContainer">
         {% for f in folders %}
-        <div class="folder-card" data-id="{{ f.idNotebook }}" data-slug="{{ f.slug }}" data-name="{{ f.nama }}" data-count="{{ f.total_catatan }}">
+        <div class="folder-card" data-id="{{ f.idNotebook }}" data-slug="{{ f.slug }}" data-name="{{ f.nama }}" data-count="{{ f.total_catatan }}" data-updated="{{ f.updated_ts }}">
             <!-- Baris Atas: Ikon Folder & Titik Tiga Aksi -->
             <div class="folder-card-top">
                 <div class="folder-icon-box">

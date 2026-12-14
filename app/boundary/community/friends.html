@@ -47,14 +47,12 @@
             <input type="text" id="inputSearchCommunityFriends" class="community-search-input" placeholder="Cari username atau email teman..." onkeyup="filterCommunityFriendsClientSide()">
         </div>
 
-        <button type="button" class="btn-add-friend-community" onclick="openModalAddFriend()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="8.5" cy="7" r="4"></circle>
-                <line x1="20" y1="8" x2="20" y2="14"></line>
-                <line x1="23" y1="11" x2="17" y2="11"></line>
+        <button type="button" class="btn-add-friend-community" id="btnOpenFindFriendModal" onclick="openModalAddFriend()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <span>+ Tambah Teman</span>
+            <span>Cari Teman</span>
         </button>
     </div>
 
@@ -74,7 +72,13 @@
                 {% for req in pending_requests %}
                 <div class="request-item-card" id="requestCard-{{ req.id }}">
                     <div class="request-top-row">
-                        <div class="request-avatar-box">{{ req.initials }}</div>
+                        <div class="request-avatar-box">
+                            {% if req.avatar_url %}
+                            <img src="{{ req.avatar_url }}" alt="{{ req.name }}" class="avatar-photo-cover">
+                            {% else %}
+                            {{ req.initials }}
+                            {% endif %}
+                        </div>
                         <div class="request-info-meta">
                             <div class="request-name-row">
                                 <span class="request-user-name">{{ req.name }}</span>
@@ -109,11 +113,12 @@
 
         <!-- KOLOM KANAN: DAFTAR TEMAN AKTIF -->
         <div class="community-friends-card">
+            {% set online_friends_count = friends|selectattr('is_online')|list|length %}
             <div class="friends-card-header">
-                <h2 class="friends-card-title" id="friendsCountHeader">Daftar Teman ({{ friends|length }} Teman Aktif)</h2>
+                <h2 class="friends-card-title" id="friendsCountHeader">Daftar Teman ({{ friends|length }} Teman)</h2>
                 <div class="friends-filter-tabs">
                     <button type="button" class="btn-friends-tab active" id="tabFriendsAll" onclick="filterFriendsByTab('all', this)">Semua ({{ friends|length }})</button>
-                    <button type="button" class="btn-friends-tab" id="tabFriendsOnline" onclick="filterFriendsByTab('online', this)">Aktif ({{ friends|length }})</button>
+                    <button type="button" class="btn-friends-tab" id="tabFriendsOnline" onclick="filterFriendsByTab('online', this)">Online ({{ online_friends_count }})</button>
                     <button type="button" class="btn-friends-tab" id="tabFriendsRecent" onclick="filterFriendsByTab('recent', this)">Terbaru</button>
                 </div>
             </div>
@@ -125,13 +130,17 @@
                 <div class="friend-item-row" id="friendRow-{{ f.id }}" data-name="{{ f.name }} {{ f.email }}" data-online="{{ 'true' if f.is_online else 'false' }}">
                     <div class="friend-item-left">
                         <div class="friend-avatar-wrap" style="background-color: {{ f.avatar_bg }}; color: {{ f.avatar_color }};">
+                            {% if f.avatar_url %}
+                            <img src="{{ f.avatar_url }}" alt="{{ f.name }}" class="avatar-photo-cover">
+                            {% else %}
                             {{ f.initials }}
-                            <span class="friend-online-dot {{ 'online' if f.is_online else 'offline' }}"></span>
+                            {% endif %}
+                            <span class="friend-online-dot {{ 'online' if f.is_online else 'offline' }}" title="{{ 'Sedang Online' if f.is_online else 'Offline' }}"></span>
                         </div>
                         <div class="friend-info-group">
                             <span class="friend-display-name">{{ f.name }}</span>
                             <span class="friend-role-status">
-                                {{ f.role }} • <span class="status-online-text">{{ f.email }}</span>
+                                {{ f.role }} • <span class="{{ 'status-online-text' if f.is_online else 'status-offline-text' }}">{{ 'Online' if f.is_online else 'Offline' }}</span> • {{ f.email }}
                             </span>
                         </div>
                     </div>
@@ -165,7 +174,7 @@
                 {% endfor %}
                 {% else %}
                 <div style="padding: 1.5rem; text-align: center; color: var(--color-text-muted); font-size: 0.9rem;">
-                    Belum ada teman terhubung. Klik <strong>"+ Tambah Teman"</strong> untuk mengirim permintaan pertemanan.
+                    Belum ada teman terhubung. Klik <strong>"Cari Teman"</strong> untuk menemukan dan menambahkan rekan kampus terdaftar di FlowNote.
                 </div>
                 {% endif %}
             </div>
@@ -259,24 +268,37 @@
     </div>
 </main>
 
-<!-- Modal: Tambah Teman Baru -->
+<!-- Modal: Cari Teman Akademik (Live Search Pengguna Terdaftar FlowNote) -->
 <div id="modalAddFriend" class="flownote-modal-overlay" style="display: none;" onclick="handleAddFriendOverlayClick(event)">
-    <div class="flownote-modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="modalAddFriendTitle">
+    <div class="flownote-modal-card modal-card-md" role="dialog" aria-modal="true" aria-labelledby="modalAddFriendTitle">
         <button type="button" class="modal-close-btn" onclick="closeModalAddFriend()" aria-label="Tutup">&times;</button>
         <div class="modal-header-block">
-            <h2 id="modalAddFriendTitle" class="modal-title-serif">Tambah Teman Akademik</h2>
-            <p class="modal-subtitle">Kirim permintaan pertemanan ke mahasiswa atau dosen Telkom University.</p>
+            <h2 id="modalAddFriendTitle" class="modal-title-serif">Cari Teman Akademik</h2>
+            <p class="modal-subtitle">Temukan mahasiswa atau dosen yang sudah terdaftar di FlowNote, lalu kirim permintaan pertemanan secara langsung.</p>
         </div>
 
         <form id="formAddFriend" onsubmit="handleAddFriendSubmit(event)">
-            <div class="modal-form-group">
-                <label for="inputNewFriendIdentifier" class="modal-form-label">USERNAME ATAU EMAIL SSO (.ac.id)</label>
-                <input type="text" id="inputNewFriendIdentifier" class="modal-input-text" placeholder="Contoh: @adityanugroho atau nama@telkom.ac.id" required>
+            <div class="modal-form-group" style="margin-bottom: 0.85rem;">
+                <label for="inputNewFriendIdentifier" class="modal-form-label">CARI NAMA, EMAIL KAMPUS, ATAU NIM/NIP</label>
+                <div class="find-friend-search-box">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="inputNewFriendIdentifier" class="find-friend-search-input" placeholder="Ketik nama, email, atau program studi..." autocomplete="off" oninput="handleFindFriendSearchInput()">
+                </div>
             </div>
 
-            <div class="modal-footer-row">
-                <button type="button" class="btn-modal-cancel" onclick="closeModalAddFriend()">Batal</button>
-                <button type="submit" class="btn-modal-submit">+ Kirim Permintaan</button>
+            <div class="find-friend-results-meta">
+                <span id="findFriendResultsCount">Memuat pengguna terdaftar...</span>
+            </div>
+
+            <div id="findFriendResultsList" class="find-friend-results-list" aria-live="polite">
+                <div class="find-friend-empty">Memuat daftar pengguna FlowNote...</div>
+            </div>
+
+            <div class="modal-footer-row" style="margin-top: 1rem;">
+                <button type="button" class="btn-modal-cancel" onclick="closeModalAddFriend()">Tutup</button>
             </div>
         </form>
     </div>

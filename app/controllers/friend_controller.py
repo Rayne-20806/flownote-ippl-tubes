@@ -7,7 +7,12 @@ from typing import List, Dict, Any, Tuple
 from flask import Blueprint, render_template, request, redirect, url_for
 from database.connection import get_db_connection
 from app.utils.helpers import api_response, generate_id, get_current_user, get_current_user_id
-from app.utils.db_services import compute_initials, format_relative_id
+from app.utils.db_services import (
+    compute_initials,
+    format_relative_id,
+    get_user_avatar_url,
+    get_online_user_ids,
+)
 from app.entities.pertemanan import Pertemanan
 
 friend_bp = Blueprint("friend", __name__)
@@ -180,8 +185,10 @@ class FriendController:
                     """,
                     (idPengguna, idPengguna, idPengguna),
                 )
+                online_ids = get_online_user_ids()
                 for idx, r in enumerate(cursor.fetchall()):
                     bg, fg = palettes[idx % len(palettes)]
+                    is_online = r["friend_id"] in online_ids
                     friends.append({
                         "id": r["idPertemanan"],
                         "idPertemanan": r["idPertemanan"],
@@ -190,9 +197,10 @@ class FriendController:
                         "username": "@" + r["email"].split("@")[0],
                         "email": r["email"],
                         "initials": compute_initials(r["namaLengkap"]),
+                        "avatar_url": get_user_avatar_url(r["friend_id"]),
                         "role": f"{r['tipeAkun']} {r['prodi']}",
-                        "status": "Teman Terhubung",
-                        "is_online": True,
+                        "status": "Online" if is_online else "Offline",
+                        "is_online": is_online,
                         "avatar_bg": bg,
                         "avatar_color": fg,
                     })
@@ -232,6 +240,7 @@ class FriendController:
                         "username": "@" + r["email"].split("@")[0],
                         "email": r["email"],
                         "initials": compute_initials(r["namaLengkap"]),
+                        "avatar_url": get_user_avatar_url(r["idPengguna"]),
                         "prodi": r["prodi"],
                         "semester_lab": f"{r['tipeAkun']} • Terverifikasi Kampus",
                         "time": "Menunggu Konfirmasi",
@@ -245,8 +254,8 @@ class FriendController:
                 conn.close()
 
     def cariPengguna(self, idPengguna: str, query: str) -> List[Dict[str, Any]]:
-        """Mencari calon teman di tabel Pengguna selain diri sendiri & Admin."""
-        q = str(query or "").strip()
+        """Mencari calon teman di tabel Pengguna (selain diri sendiri & Admin) beserta status relasi & foto profil real-time."""
+        q = str(query or "").strip().lstrip("@")
         like = f"%{q}%"
         conn = None
         try:
@@ -254,18 +263,81 @@ class FriendController:
             with conn.cursor() as cursor:
                 cursor.execute(
                     """
-                    SELECT p.idPengguna, p.namaLengkap, p.email, p.tipeAkun, COALESCE(md.prodi, '') AS prodi
-                    FROM Pengguna p
-                    LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
-                    WHERE p.idPengguna <> %s
-                      AND LOWER(p.tipeAkun) <> 'admin'
-                      AND (p.namaLengkap LIKE %s OR p.email LIKE %s OR p.idPengguna LIKE %s)
-                    ORDER BY p.namaLengkap ASC
-                    LIMIT 10;
+                    SELECT idPertemanan, idPengirim, idPenerima, status
+                    FROM Pertemanan
+                    WHERE idPengirim = %s OR idPenerima = %s;
                     """,
-                    (idPengguna, like, like, like),
+                    (idPengguna, idPengguna),
                 )
-                return cursor.fetchall()
+                rel_map: Dict[str, Dict[str, str]] = {}
+                for rel in cursor.fetchall():
+                    other_id = rel["idPenerima"] if rel["idPengirim"] == idPengguna else rel["idPengirim"]
+                    st_low = str(rel.get("status") or "").strip().lower()
+                    if st_low in ("diterima", "accepted"):
+                        rel_status = "accepted"
+                    elif rel["idPengirim"] == idPengguna:
+                        rel_status = "pending_sent"
+                    else:
+                        rel_status = "pending_received"
+                    rel_map[other_id] = {
+                        "status": rel_status,
+                        "idPertemanan": rel["idPertemanan"],
+                    }
+
+                if q:
+                    cursor.execute(
+                        """
+                        SELECT p.idPengguna, p.namaLengkap, p.email, p.tipeAkun,
+                               COALESCE(md.prodi, p.tipeAkun) AS prodi
+                        FROM Pengguna p
+                        LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
+                        WHERE p.idPengguna <> %s
+                          AND LOWER(p.tipeAkun) <> 'admin'
+                          AND (
+                               p.namaLengkap LIKE %s
+                            OR p.email LIKE %s
+                            OR p.idPengguna LIKE %s
+                            OR COALESCE(md.prodi, '') LIKE %s
+                          )
+                        ORDER BY p.namaLengkap ASC
+                        LIMIT 20;
+                        """,
+                        (idPengguna, like, like, like, like),
+                    )
+                else:
+                    cursor.execute(
+                        """
+                        SELECT p.idPengguna, p.namaLengkap, p.email, p.tipeAkun,
+                               COALESCE(md.prodi, p.tipeAkun) AS prodi
+                        FROM Pengguna p
+                        LEFT JOIN MahasiswaDosen md ON p.idPengguna = md.idPengguna
+                        WHERE p.idPengguna <> %s
+                          AND LOWER(p.tipeAkun) <> 'admin'
+                        ORDER BY p.namaLengkap ASC
+                        LIMIT 20;
+                        """,
+                        (idPengguna,),
+                    )
+
+                online_ids = get_online_user_ids()
+                results: List[Dict[str, Any]] = []
+                for r in cursor.fetchall():
+                    uid = r["idPengguna"]
+                    rel_info = rel_map.get(uid, {"status": "none", "idPertemanan": ""})
+                    results.append({
+                        "idPengguna": uid,
+                        "namaLengkap": r["namaLengkap"],
+                        "email": r["email"],
+                        "username": "@" + r["email"].split("@")[0],
+                        "tipeAkun": r["tipeAkun"],
+                        "prodi": r["prodi"],
+                        "initials": compute_initials(r["namaLengkap"]),
+                        "avatar_url": get_user_avatar_url(uid),
+                        "is_online": uid in online_ids,
+                        "relation_status": rel_info["status"],
+                        "idPertemanan": rel_info["idPertemanan"],
+                    })
+                return results
         except Exception as exc:
             print(f"[FriendController.cariPengguna] Error: {exc}")
             return []

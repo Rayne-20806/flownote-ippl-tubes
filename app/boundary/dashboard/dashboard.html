@@ -129,13 +129,21 @@
 
                 <div class="todo-item-list" id="dashboardTodoList">
                     {% if pending_todos %}
-                        {% for todo in pending_todos %}
+                        {% for todo in pending_todos[:5] %}
                         <div class="todo-item">
                             <input type="checkbox" id="dash_todo_{{ todo.idTugasTodo }}" {% if todo.isSelesai %}checked{% endif %} onchange="toggleDashboardTodo(this, '{{ todo.idTugasTodo }}')">
                             <div class="todo-content">
                                 <label for="dash_todo_{{ todo.idTugasTodo }}" class="todo-title" style="{% if todo.isSelesai %}text-decoration: line-through; opacity: 0.6;{% endif %}">{{ todo.isiTugas }}</label>
                                 <div class="todo-meta">
-                                    <span>📅 {{ todo.date_label }}</span>
+                                    <span class="todo-meta-date">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                                        </svg>
+                                        <span>{{ todo.date_label }}</span>
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -143,6 +151,12 @@
                     {% else %}
                         <div id="dashboardTodoEmpty" style="padding: 1rem 0; color: var(--color-text-muted); font-size: 0.88rem;">Belum ada tugas di daftar To-Do Anda.</div>
                     {% endif %}
+                </div>
+                <div class="todo-see-more-row" id="dashboardTodoSeeMoreRow" style="{% if total_todos == 0 %}display: none;{% endif %}">
+                    <a href="/todo" class="link-todo-see-more" id="dashboardTodoSeeMoreLink">
+                        <span>{% if total_todos > 5 %}Lihat Selengkapnya ({{ total_todos - 5 }} tugas lainnya){% else %}Lihat Selengkapnya di To-Do List{% endif %}</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
             </div>
 
@@ -406,11 +420,24 @@
         const subEl = document.getElementById('dashGoalSubtitle');
         const barEl = document.getElementById('dashProgressBar');
         const circleEl = document.getElementById('dashDonutCircle');
+        const seeMoreRow = document.getElementById('dashboardTodoSeeMoreRow');
+        const seeMoreLink = document.getElementById('dashboardTodoSeeMoreLink');
         if (badge) badge.textContent = `${s.pending} Belum Selesai`;
         if (pctEl) pctEl.textContent = `${s.pct}%`;
         if (subEl) subEl.textContent = `${s.done} dari ${s.total} target selesai`;
         if (barEl) barEl.style.width = `${s.pct}%`;
         if (circleEl) circleEl.setAttribute('stroke-dashoffset', String((251.32 * (1 - s.pct / 100)).toFixed(2)));
+        if (seeMoreRow && seeMoreLink) {
+            if (s.total > 0) {
+                seeMoreRow.style.display = 'flex';
+                const labelText = s.total > 5
+                    ? `Lihat Selengkapnya (${s.total - 5} tugas lainnya)`
+                    : 'Lihat Selengkapnya di To-Do List';
+                seeMoreLink.innerHTML = `<span>${labelText}</span><span aria-hidden="true">&rarr;</span>`;
+            } else {
+                seeMoreRow.style.display = 'none';
+            }
+        }
     }
 
     async function handleDashboardAddTodoSubmit(event) {
@@ -477,11 +504,23 @@
                     <div class="todo-content">
                         <label for="dash_todo_${escapeDashHtml(task.idTugasTodo)}" class="todo-title">${escapeDashHtml(task.title)}</label>
                         <div class="todo-meta">
-                            <span>📅 ${escapeDashHtml(dateDisplay)}</span>
+                            <span class="todo-meta-date">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                </svg>
+                                <span>${escapeDashHtml(dateDisplay)}</span>
+                            </span>
                         </div>
                     </div>
                 `;
                 listEl.prepend(row);
+                const todoRows = listEl.querySelectorAll('.todo-item');
+                for (let i = 5; i < todoRows.length; i++) {
+                    todoRows[i].remove();
+                }
             }
 
             applyDashboardTodoStats(payload.data.stats);
