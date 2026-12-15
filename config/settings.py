@@ -4,10 +4,12 @@
 # ==============================================================================
 
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
-# Muat environment variable dari file .env
-load_dotenv()
+# Muat environment variable dari file .env di root proyek (aman untuk WSGI/Linux)
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
 class Config:
     """Konfigurasi dasar aplikasi web FlowNote v2.0."""

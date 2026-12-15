@@ -6,6 +6,12 @@
 import os
 import time
 from datetime import timedelta
+
+# Pastikan zona waktu server (terutama Linux/PythonAnywhere) sinkron dengan WIB
+os.environ.setdefault("TZ", "Asia/Jakarta")
+if hasattr(time, "tzset"):
+    time.tzset()
+
 from flask import Flask, send_from_directory, session, request, redirect, url_for, jsonify
 from config.settings import Config
 from app.utils.db_services import build_global_template_context, mark_user_online, mark_user_offline

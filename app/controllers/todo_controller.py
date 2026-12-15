@@ -23,17 +23,17 @@ _TODO_TEXT_READY = False
 
 
 def _ensure_todo_text_schema(conn) -> None:
-    """Memastikan kolom TugasToDo.isiTugas bertipe TEXT agar menampung langkah & metadata lengkap."""
+    """Memastikan kolom TugasTodo.isiTugas bertipe TEXT agar menampung langkah & metadata lengkap."""
     global _TODO_TEXT_READY
     if _TODO_TEXT_READY:
         return
     try:
         with conn.cursor() as cursor:
-            cursor.execute("SHOW COLUMNS FROM TugasToDo LIKE 'isiTugas';")
+            cursor.execute("SHOW COLUMNS FROM TugasTodo LIKE 'isiTugas';")
             col = cursor.fetchone() or {}
             col_type = str(col.get("Type") or "").lower()
             if "varchar" in col_type:
-                cursor.execute("ALTER TABLE TugasToDo MODIFY COLUMN isiTugas TEXT NOT NULL;")
+                cursor.execute("ALTER TABLE TugasTodo MODIFY COLUMN isiTugas TEXT NOT NULL;")
         _TODO_TEXT_READY = True
     except Exception as exc:
         print(f"[todo._ensure_todo_text_schema] Notice: {exc}")
