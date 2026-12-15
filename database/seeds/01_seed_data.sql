@@ -34,11 +34,11 @@ INSERT INTO Admin (idPengguna, kodeAkses, terakhirLogin) VALUES
 
 -- 4. Insert Data Dummy: Konfigurasi (5 Records, FK -> Pengguna.idPengguna)
 INSERT INTO Konfigurasi (idConfig, idPengguna, modeTema, bahasa, autoSaveAktif) VALUES
-('CFG001', 'USR001', 'Dark', 'Indonesia', TRUE),
+('CFG001', 'USR001', 'Light', 'Indonesia', TRUE),
 ('CFG002', 'USR002', 'Light', 'Indonesia', TRUE),
-('CFG003', 'USR003', 'Dark', 'English', FALSE),
+('CFG003', 'USR003', 'Light', 'Indonesia', TRUE),
 ('CFG004', 'USR004', 'Light', 'Indonesia', TRUE),
-('CFG005', 'USR005', 'Dark', 'English', TRUE);
+('CFG005', 'USR005', 'Light', 'Indonesia', TRUE);
 
 -- 5. Insert Data Dummy: Notebook (5 Records, FK -> Pengguna.idPengguna)
 INSERT INTO Notebook (idNotebook, idPengguna, NamaNotebook, tanggalDibuat, jumlahCatatan) VALUES
