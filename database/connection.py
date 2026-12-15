@@ -23,6 +23,7 @@ def get_db_connection(autocommit: bool = True):
         cursorclass=DictCursor,
         autocommit=autocommit,
         charset="utf8mb4",
+        connect_timeout=10,
     )
 
 

@@ -6,6 +6,7 @@
 # Web Framework (Controller Layer & REST API)
 Flask>=3.0.0
 Werkzeug>=3.0.0
+gunicorn>=22.0.0
 
 # Database Driver (MySQL Relational Entity)
 PyMySQL>=1.1.0

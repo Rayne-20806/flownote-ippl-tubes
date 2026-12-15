@@ -13,6 +13,7 @@ if hasattr(time, "tzset"):
     time.tzset()
 
 from flask import Flask, send_from_directory, session, request, redirect, url_for, jsonify
+from werkzeug.middleware.proxy_fix import ProxyFix
 from config.settings import Config
 from app.utils.db_services import build_global_template_context, mark_user_online, mark_user_offline
 
@@ -29,6 +30,8 @@ def create_app():
         static_folder="../static"
     )
     app.config.from_object(Config)
+    # Hormati header HTTPS/Host dari reverse proxy cloud (Railway)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
