@@ -16,6 +16,7 @@ _mysql_url = os.getenv("MYSQL_URL", "").strip()
 _parsed_mysql = urlparse(_mysql_url) if _mysql_url else None
 
 
+# Membaca konfigurasi database dengan urutan prioritas: variabel lokal DB_*, variabel Railway MYSQL*, lalu parsing MYSQL_URL
 def _db_env(primary: str, railway_key: str, url_attr: str, default: str) -> str:
     val = os.getenv(primary)
     if val not in (None, ""):
@@ -32,6 +33,7 @@ def _db_env(primary: str, railway_key: str, url_attr: str, default: str) -> str:
     return default
 
 
+# Kelas Config: Konfigurasi dasar aplikasi web FlowNote v2.0
 class Config:
     """Konfigurasi dasar aplikasi web FlowNote v2.0."""
     SECRET_KEY = os.getenv("SECRET_KEY", "default-fallback-secret-key-change-me")

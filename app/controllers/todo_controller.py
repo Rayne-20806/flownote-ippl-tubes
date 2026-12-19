@@ -14,6 +14,7 @@ from app.utils.db_services import (
     format_tanggal_id,
     parse_todo_payload,
     encode_todo_payload,
+    now_wib,
     MONTHS_SHORT_ID,
 )
 from app.entities.tugas_todo import TugasTodo
@@ -22,6 +23,7 @@ todo_bp = Blueprint("todo", __name__)
 _TODO_TEXT_READY = False
 
 
+# Memastikan kolom TugasTodo.isiTugas bertipe TEXT agar menampung langkah & metadata lengkap
 def _ensure_todo_text_schema(conn) -> None:
     """Memastikan kolom TugasTodo.isiTugas bertipe TEXT agar menampung langkah & metadata lengkap."""
     global _TODO_TEXT_READY
@@ -39,6 +41,7 @@ def _ensure_todo_text_schema(conn) -> None:
         print(f"[todo._ensure_todo_text_schema] Notice: {exc}")
 
 
+# Memformat tampilan teks tenggat waktu tugas To-Do agar mudah dibaca pengguna
 def _format_due_display(tenggat_str: str, fallback_dt: Optional[datetime]) -> str:
     val = str(tenggat_str or "").strip()
     if val:
@@ -55,12 +58,13 @@ def _format_due_display(tenggat_str: str, fallback_dt: Optional[datetime]) -> st
     return "-"
 
 
+# Memvalidasi agar tenggat waktu terstruktur tidak berada di tanggal/jam lampau
 def _validate_future_deadline_str(tenggat_str: str) -> Optional[str]:
     """Memvalidasi agar tenggat waktu terstruktur tidak berada di tanggal/jam lampau."""
     val = str(tenggat_str or "").strip()
     if not val:
         return None
-    now_min = datetime.now().replace(second=0, microsecond=0)
+    now_min = now_wib().replace(second=0, microsecond=0)
     try:
         if "T" in val or (" " in val and len(val) >= 16 and val[4:5] == "-"):
             dt_p = datetime.strptime(val[:16].replace(" ", "T"), "%Y-%m-%dT%H:%M")
@@ -77,6 +81,7 @@ def _validate_future_deadline_str(tenggat_str: str) -> Optional[str]:
     return None
 
 
+# Mengubah baris tabel TugasTodo menjadi dictionary JSON lengkap dengan daftar sub-langkah & pengingat
 def _serialize_todo(row: Dict[str, Any]) -> Dict[str, Any]:
     dt = row.get("tglDibuat")
     entity = TugasTodo(
@@ -118,15 +123,18 @@ def _serialize_todo(row: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# Kelas TodoController: Controller untuk menangani use case UC-06: Pengelolaan Daftar Tugas (To-Do List)
 class TodoController:
     """
     Controller untuk menangani use case UC-06: Pengelolaan Daftar Tugas (To-Do List).
     Semua operasi scoped per idPengguna pada tabel TugasTodo.
     """
 
+    # Konstruktor: menginisialisasi objek controller TodoController
     def __init__(self) -> None:
         pass
 
+    # Membuat item tugas to-do baru beserta detail tenggat/pengingat/langkah ke MySQL
     def tambahTugas(
         self,
         idPengguna: str,
@@ -183,6 +191,7 @@ class TodoController:
             if conn:
                 conn.close()
 
+    # Memperbarui judul tugas to-do milik idPengguna sambil mempertahankan metadata lain
     def updateIsiTugas(self, idTodo: str, idPengguna: str, isiBaru: str) -> Tuple[bool, str]:
         """Memperbarui judul tugas to-do milik idPengguna sambil mempertahankan metadata lain."""
         clean = str(isiBaru or "").strip()
@@ -191,6 +200,7 @@ class TodoController:
         ok, msg, _ = self.updateDetailTugas(idTodo, idPengguna, {"title": clean})
         return ok, msg
 
+    # Memperbarui judul, tenggat waktu, pengingat, catatan tambahan, dan daftar langkah
     def updateDetailTugas(
         self, idTodo: str, idPengguna: str, changes: Dict[str, Any]
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
@@ -249,6 +259,7 @@ class TodoController:
             if conn:
                 conn.close()
 
+    # Mengubah status tugas (Selesai / Belum Selesai) milik idPengguna
     def ubahStatusTugas(self, idTodo: str, idPengguna: str, status_done: Optional[bool] = None) -> Tuple[bool, Optional[bool], str]:
         """Mengubah status tugas (Selesai / Belum Selesai) milik idPengguna."""
         conn = None
@@ -276,6 +287,7 @@ class TodoController:
             if conn:
                 conn.close()
 
+    # Menghapus tugas milik idPengguna
     def hapusTugas(self, idTodo: str, idPengguna: str) -> Tuple[bool, str]:
         """Menghapus tugas milik idPengguna."""
         conn = None
@@ -296,6 +308,7 @@ class TodoController:
             if conn:
                 conn.close()
 
+    # Menghapus seluruh tugas berstatus Selesai milik idPengguna
     def hapusTugasSelesai(self, idPengguna: str) -> Tuple[int, str]:
         """Menghapus seluruh tugas berstatus Selesai milik idPengguna."""
         conn = None
@@ -315,6 +328,7 @@ class TodoController:
             if conn:
                 conn.close()
 
+    # Mengambil daftar tugas aktif, tugas selesai, dan metrik progres milik idPengguna
     def getDaftarTugas(self, idPengguna: str) -> Dict[str, Any]:
         """Mengambil daftar tugas aktif, tugas selesai, dan metrik progres milik idPengguna."""
         conn = None
@@ -381,6 +395,7 @@ class TodoController:
 todo_controller = TodoController()
 
 
+# Memastikan seluruh rute To-Do List hanya diakses pengguna login
 @todo_bp.before_request
 def require_login():
     """Memastikan seluruh rute To-Do List hanya diakses pengguna login."""
@@ -390,6 +405,7 @@ def require_login():
         return redirect(url_for("auth.login"))
 
 
+# [GET /todo] Menampilkan halaman utama To-Do List (UC-06) dari MySQL
 @todo_bp.route("/todo", methods=["GET"])
 def todo_page():
     """Menampilkan halaman utama To-Do List (UC-06) dari MySQL."""
@@ -406,6 +422,7 @@ def todo_page():
     )
 
 
+# [GET /api/todos] JSON daftar to-do & statistik progres milik user login
 @todo_bp.route("/api/todos", methods=["GET"])
 def api_list_todos():
     """JSON daftar to-do & statistik progres milik user login."""
@@ -413,6 +430,7 @@ def api_list_todos():
     return api_response(True, "Daftar tugas diambil.", todo_controller.getDaftarTugas(user_id))
 
 
+# [POST /api/todos] Menambah tugas baru ke tabel TugasTodo
 @todo_bp.route("/api/todos", methods=["POST"])
 def api_create_todo():
     """Menambah tugas baru ke tabel TugasTodo."""
@@ -432,6 +450,7 @@ def api_create_todo():
     return api_response(True, msg, {"task": created, "stats": data["stats"]}, status_code=201)
 
 
+# [PUT /api/todos/<idTodo>] Memperbarui judul, tenggat, pengingat, catatan, dan langkah-langkah tugas di MySQL
 @todo_bp.route("/api/todos/<idTodo>", methods=["PUT"])
 def api_update_todo(idTodo: str):
     """Memperbarui judul, tenggat, pengingat, catatan, dan langkah-langkah tugas di MySQL."""
@@ -444,6 +463,7 @@ def api_update_todo(idTodo: str):
     return api_response(True, msg, {"task": updated_task})
 
 
+# [PATCH/POST /api/todos/<idTodo>/toggle] Mengubah status Selesai / Belum Selesai tugas di MySQL
 @todo_bp.route("/api/todos/<idTodo>/toggle", methods=["PATCH", "POST"])
 def api_toggle_todo(idTodo: str):
     """Mengubah status Selesai / Belum Selesai tugas di MySQL."""
@@ -457,6 +477,7 @@ def api_toggle_todo(idTodo: str):
     return api_response(True, msg, {"idTugasTodo": idTodo, "isSelesai": new_state, "stats": data["stats"]})
 
 
+# [DELETE /api/todos/completed] Menghapus semua tugas selesai milik pengguna login
 @todo_bp.route("/api/todos/completed", methods=["DELETE"])
 def api_clear_completed_todos():
     """Menghapus semua tugas selesai milik pengguna login."""
@@ -466,6 +487,7 @@ def api_clear_completed_todos():
     return api_response(True, msg, {"deleted": cnt, "stats": data["stats"]})
 
 
+# [DELETE /api/todos/<idTodo>] Menghapus satu tugas milik pengguna login
 @todo_bp.route("/api/todos/<idTodo>", methods=["DELETE"])
 def api_delete_todo(idTodo: str):
     """Menghapus satu tugas milik pengguna login."""
@@ -477,6 +499,7 @@ def api_delete_todo(idTodo: str):
     return api_response(True, msg, {"stats": data["stats"]})
 
 
+# [GET /api/todos/export] Mengunduh daftar tugas user dalam format JSON
 @todo_bp.route("/api/todos/export", methods=["GET"])
 def api_export_todos():
     """Mengunduh daftar tugas user dalam format JSON."""

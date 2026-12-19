@@ -4,7 +4,12 @@
 # ==============================================================================
 
 import os
+import re
+import html
 import json
+import zipfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 from flask import Blueprint, render_template, request, redirect, url_for, Response, current_app
 from werkzeug.utils import secure_filename
@@ -36,27 +41,281 @@ ALLOWED_IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_VIDEO_EXT = {".mp4", ".webm"}
 
 
-def _template_starter_html(product_name: str, deskripsi: str) -> str:
+# Memformat gaya inline teks (tebal & miring) dari Markdown menjadi tag HTML aman
+def _format_inline_md(text: str) -> str:
+    """Mengonversi sintaks **tebal** dan *miring* menjadi HTML yang sudah di-escape."""
+    escaped = html.escape(text)
+    escaped = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+    escaped = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<em>\1</em>", escaped)
+    return escaped
+
+
+# Mengonversi teks file template (.fnote/.markdown/.notion/.latex) menjadi blok HTML siap sunting di Text Editor
+def _markdown_to_editor_html(raw_text: str) -> str:
+    """Mengubah isi berkas teks/markdown template menjadi struktur HTML (Heading, List, Kutipan, Paragraf)."""
+    lines = raw_text.replace("\r\n", "\n").splitlines()
+    out: List[str] = []
+    in_ul = False
+    in_ol = False
+
+    def close_lists():
+        nonlocal in_ul, in_ol
+        if in_ul:
+            out.append("</ul>")
+            in_ul = False
+        if in_ol:
+            out.append("</ol>")
+            in_ol = False
+
+    for line in lines:
+        s = line.strip()
+        if not s:
+            close_lists()
+            continue
+        if re.match(r"^-{3,}$", s):
+            close_lists()
+            out.append("<hr>")
+            continue
+        m_h = re.match(r"^(#{1,6})\s+(.+)$", s)
+        if m_h:
+            close_lists()
+            lvl = min(6, max(1, len(m_h.group(1))))
+            out.append(f"<h{lvl}>{_format_inline_md(m_h.group(2).strip())}</h{lvl}>")
+            continue
+        if s.startswith(">"):
+            close_lists()
+            out.append(f"<blockquote>{_format_inline_md(s.lstrip('>').strip())}</blockquote>")
+            continue
+        m_ul = re.match(r"^[-*•]\s+(.+)$", s)
+        if m_ul:
+            if in_ol:
+                out.append("</ol>")
+                in_ol = False
+            if not in_ul:
+                out.append("<ul>")
+                in_ul = True
+            out.append(f"<li>{_format_inline_md(m_ul.group(1).strip())}</li>")
+            continue
+        m_ol = re.match(r"^\d+[.)]\s+(.+)$", s)
+        if m_ol:
+            if in_ul:
+                out.append("</ul>")
+                in_ul = False
+            if not in_ol:
+                out.append("<ol>")
+                in_ol = True
+            out.append(f"<li>{_format_inline_md(m_ol.group(1).strip())}</li>")
+            continue
+        close_lists()
+        out.append(f"<p>{_format_inline_md(s)}</p>")
+
+    close_lists()
+    return "".join(out)
+
+
+# Mengekstrak isi paragraf & heading nyata dari berkas Microsoft Word (.docx) unggahan Admin ke HTML
+def _extract_docx_to_html(file_path: Path) -> str:
+    """Membaca word/document.xml di dalam file .docx menggunakan pustaka standar Python (zipfile + ElementTree)."""
+    parts: List[str] = []
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    try:
+        with zipfile.ZipFile(file_path, "r") as zf:
+            xml_bytes = zf.read("word/document.xml")
+        root = ET.fromstring(xml_bytes)
+        for p in root.findall(".//w:body/w:p", ns):
+            texts = [t.text for t in p.findall(".//w:t", ns) if t.text]
+            joined = "".join(texts).strip()
+            if not joined:
+                continue
+            pstyle = p.find("./w:pPr/w:pStyle", ns)
+            style_val = (pstyle.attrib.get(f"{{{ns['w']}}}val", "") if pstyle is not None else "").lower()
+            safe_txt = html.escape(joined)
+            if "heading1" in style_val or "title" in style_val:
+                parts.append(f"<h2>{safe_txt}</h2>")
+            elif "heading2" in style_val:
+                parts.append(f"<h3>{safe_txt}</h3>")
+            elif "heading3" in style_val:
+                parts.append(f"<h4>{safe_txt}</h4>")
+            else:
+                parts.append(f"<p>{safe_txt}</p>")
+            if len(parts) >= 120:
+                break
+    except Exception as exc:
+        print(f"[_extract_docx_to_html] Notice: {exc}")
+    return "".join(parts)
+
+
+# Menentukan kelas tema visual template yang berbeda-beda sesuai jenis/ID template Digital Store
+def _resolve_template_theme(product_id: str, product_name: str) -> Tuple[str, str]:
+    """Mengembalikan pasangan (css_theme_class, label_badge) agar tiap template memiliki nuansa kertas/banner berbeda."""
+    pid = str(product_id or "").upper()
+    low = str(product_name or "").lower()
+    if pid == "PRD001" or "academic" in low or "planner" in low:
+        return "fn-tpl-academic", "TEMPLATE ACADEMIC PLANNER"
+    if pid == "PRD002" or "financial" in low or "budget" in low or "keuangan" in low:
+        return "fn-tpl-finance", "TEMPLATE FINANCIAL & BUDGETING"
+    if pid == "PRD003" or "fitness" in low or "habit" in low:
+        return "fn-tpl-habit", "TEMPLATE HABIT & FITNESS TRACKER"
+    if pid == "PRD004" or "thesis" in low or "riset" in low or "skripsi" in low or "kti" in low or "pendahuluan" in low:
+        return "fn-tpl-thesis", "TEMPLATE RISET & KARYA ILMIAH"
+    return "fn-tpl-custom", "TEMPLATE DIGITAL STORE"
+
+
+# Membangkitkan kerangka konten HTML di Text Editor: membaca berkas unggahan Admin (.fnote/.markdown/.docx/.pdf) atau preset terstruktur per produk
+def _template_starter_html(
+    product_name: str,
+    deskripsi: str,
+    product_id: str = "",
+    file_template_url: str = "",
+) -> str:
+    """
+    Membangkitkan struktur catatan HTML nyata sesuai produk Digital Store:
+    1. Jika Admin mengunggah berkas asli di static/uploads/store_templates/, isi berkas (.fnote/.markdown/.notion/.latex/.docx)
+       langsung dirender menjadi HTML editable (atau tautan unduh/pratinjau untuk .pdf).
+    2. Jika produk bawaan (PRD001-PRD004), gunakan preset struktur & tema visual yang berbeda tiap produk.
+    """
+    theme_cls, badge_lbl = _resolve_template_theme(product_id, product_name)
+    safe_name = html.escape(str(product_name or "Template Digital"))
+    safe_desc = html.escape(str(deskripsi or ""))
+    banner_html = (
+        f'<div class="fn-tpl-banner {theme_cls}">'
+        f'<div class="fn-tpl-badge">{badge_lbl}</div>'
+        f'<h2 class="fn-tpl-title">{safe_name}</h2>'
+        f'<p class="fn-tpl-subtitle">{safe_desc}</p>'
+        f"</div>"
+    )
+
+    # 1. Coba baca file template asli yang diunggah Admin ke static/uploads/store_templates/
+    url_clean = str(file_template_url or "").strip()
+    if url_clean.startswith("/static/uploads/"):
+        base_root = Path(__file__).resolve().parents[2]
+        uploads_root = (base_root / "static" / "uploads").resolve()
+        sub_rel = url_clean[len("/static/uploads/"):].lstrip("/\\")
+        file_path = (uploads_root / sub_rel).resolve()
+        try:
+            file_path.relative_to(uploads_root)
+            if file_path.is_file():
+                ext = file_path.suffix.lower()
+                if ext in {".fnote", ".markdown", ".md", ".notion", ".latex", ".txt"}:
+                    raw_text = file_path.read_text(encoding="utf-8", errors="ignore").strip()
+                    if raw_text:
+                        return banner_html + _markdown_to_editor_html(raw_text)
+                elif ext == ".docx":
+                    docx_html = _extract_docx_to_html(file_path)
+                    if docx_html:
+                        return banner_html + docx_html
+                elif ext == ".pdf":
+                    safe_url = html.escape(url_clean)
+                    safe_fname = html.escape(file_path.name)
+                    return (
+                        banner_html
+                        + f'<div class="fn-tpl-pdf-card">'
+                        + f"<p><strong>Berkas Template PDF Resmi:</strong> {safe_fname}</p>"
+                        + f'<p><a href="{safe_url}" target="_blank" rel="noopener">Buka / Unduh Berkas Template PDF ↗</a></p>'
+                        + "</div>"
+                        + "<h3>Ringkasan & Catatan Pengerjaan</h3>"
+                        + "<ul>"
+                        + "<li><strong>Bagian 1 — Poin Inti:</strong> Catat rangkuman struktur dokumen di sini.</li>"
+                        + "<li><strong>Bagian 2 — Revisi / Masukan:</strong> Tuliskan daftar perbaikan atau sitasi penting.</li>"
+                        + "<li><strong>Bagian 3 — Target Selesai:</strong> Tandai progres penyelesaian dokumen Anda.</li>"
+                        + "</ul>"
+                    )
+        except Exception as exc:
+            print(f"[_template_starter_html] File read notice: {exc}")
+
+    # 2. Preset khusus yang berbeda struktur & tema untuk setiap produk bawaan (PRD001-PRD004)
+    pid = str(product_id or "").upper()
+    if pid == "PRD001":
+        return (
+            banner_html
+            + "<h3>1. Target Indeks Prestasi & Fokus Semester</h3>"
+            + "<ul>"
+            + "<li><strong>Target IP Semester:</strong> 3.85 / 4.00</li>"
+            + "<li><strong>Mata Kuliah Prioritas:</strong> Implementasi & Pengujian Perangkat Lunak, Basis Data, Jaringan.</li>"
+            + "</ul>"
+            + "<h3>2. Jadwal Kuliah & Evaluasi Mingguan</h3>"
+            + '<table class="fn-tpl-table"><thead><tr><th>Hari</th><th>Mata Kuliah</th><th>Target Tugas / Kuis</th><th>Status</th></tr></thead>'
+            + "<tbody>"
+            + "<tr><td>Senin</td><td>IPPL (S1IF-12-02)</td><td>Review SKPL & Implementasi Modul</td><td>Berjalan</td></tr>"
+            + "<tr><td>Rabu</td><td>Praktikum / Asistensi</td><td>Pengujian Black-Box & Dokumentasi</td><td>Terjadwal</td></tr>"
+            + "<tr><td>Jumat</td><td>Evaluasi Mandiri</td><td>Rangkuman Materi Pekan Ini</td><td>Belum</td></tr>"
+            + "</tbody></table>"
+            + "<h3>3. Checklist Persiapan UTS / UAS</h3>"
+            + "<ul><li>Rangkum seluruh slide perkuliahan ke folder Notebook.</li><li>Selesaikan latihan soal & studi kasus mingguan.</li></ul>"
+        )
+    if pid == "PRD002":
+        return (
+            banner_html
+            + "<h3>1. Ringkasan Anggaran Bulanan Mahasiswa</h3>"
+            + '<table class="fn-tpl-table"><thead><tr><th>Pos Keuangan</th><th>Alokasi (Rp)</th><th>Realisasi (Rp)</th><th>Catatan</th></tr></thead>'
+            + "<tbody>"
+            + "<tr><td>Uang Saku / Pemasukan</td><td>Rp 2.000.000</td><td>Rp 2.000.000</td><td>Awal bulan</td></tr>"
+            + "<tr><td>Konsumsi & Harian</td><td>Rp 900.000</td><td>Rp 0</td><td>Target Rp 30.000/hari</td></tr>"
+            + "<tr><td>Kebutuhan Kuliah & Internet</td><td>Rp 350.000</td><td>Rp 0</td><td>Kuota, cetak laporan</td></tr>"
+            + "<tr><td>Dana Darurat & Tabungan</td><td>Rp 500.000</td><td>Rp 0</td><td>Wajib sisihkan dulu</td></tr>"
+            + "</tbody></table>"
+            + "<h3>2. Evaluasi Kas Mingguan</h3>"
+            + "<blockquote>Catat setiap pengeluaran di atas Rp 25.000 agar arus kas akhir bulan tetap sehat dan terkendali.</blockquote>"
+        )
+    if pid == "PRD003":
+        return (
+            banner_html
+            + "<h3>1. Target Kebugaran & Kebiasaan Utama</h3>"
+            + "<ul>"
+            + "<li><strong>Olahraga Rutin:</strong> Lari / Gym / Stretching minimal 30 menit (4x seminggu).</li>"
+            + "<li><strong>Hidrasi & Tidur:</strong> Minum 2 liter air/hari & tidur sebelum pukul 23:00 WIB.</li>"
+            + "<li><strong>Fokus Belajar:</strong> 4 sesi Pomodoro (25 menit fokus + 5 menit istirahat) setiap hari.</li>"
+            + "</ul>"
+            + "<h3>2. Pelacak Kebiasaan 7 Hari</h3>"
+            + '<table class="fn-tpl-table"><thead><tr><th>Kebiasaan Harian</th><th>Sen</th><th>Sel</th><th>Rab</th><th>Kam</th><th>Jum</th><th>Sab</th><th>Min</th></tr></thead>'
+            + "<tbody>"
+            + "<tr><td>Olahraga 30 Menit</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td></tr>"
+            + "<tr><td>Belajar / Riset 2 Jam</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td></tr>"
+            + "<tr><td>Tidur Cukup 7 Jam</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td></tr>"
+            + "</tbody></table>"
+        )
+    if pid == "PRD004":
+        return (
+            banner_html
+            + "<h3>1. Kerangka Bab Skripsi / Karya Tulis Ilmiah</h3>"
+            + "<ol>"
+            + "<li><strong>Bab 1 — Pendahuluan:</strong> Latar Belakang, Batasan Masalah, Rumusan Masalah, Tujuan, & Manfaat.</li>"
+            + "<li><strong>Bab 2 — Tinjauan Pustaka:</strong> Landasan Teori, Penelitian Terdahulu, & Kerangka Pemikiran.</li>"
+            + "<li><strong>Bab 3 — Metodologi Penelitian:</strong> Arsitektur Sistem, Metode Pengumpulan Data, & Skenario Uji.</li>"
+            + "</ol>"
+            + "<h3>2. Log Bimbingan Dosen Pembimbing</h3>"
+            + '<table class="fn-tpl-table"><thead><tr><th>Tanggal</th><th>Topik Bimbingan</th><th>Masukan / Revisi Dosen</th><th>Status</th></tr></thead>'
+            + "<tbody>"
+            + "<tr><td>DD/MM/2026</td><td>Pengajuan Rumusan Masalah</td><td>Persempit batasan lokasi & tambah 3 jurnal terbaru</td><td>Revisi</td></tr>"
+            + "</tbody></table>"
+            + "<h3>3. Daftar Referensi / Sitasi Inti</h3>"
+            + "<blockquote>Tuliskan daftar jurnal terakreditasi (IEEE, ACM, Sinta, WHO) beserta ringkasan temuan utamanya di sini.</blockquote>"
+        )
+
+    # 3. Fallback terstruktur untuk template custom lain yang belum punya file fisik teks
     return (
-        f"<h2>Template: {product_name}</h2>"
-        f"<p><em>{deskripsi}</em></p>"
-        "<ul>"
-        "<li><strong>Tujuan Akademik / Target Minggu Ini:</strong> Tuliskan prioritas utama Anda.</li>"
-        "<li><strong>Ringkasan Materi / Riset:</strong> Catat poin referensi inti di bagian ini.</li>"
-        "<li><strong>Tindak Lanjut (Action Items):</strong> Susun daftar tugas yang perlu diselesaikan.</li>"
-        "</ul>"
+        banner_html
+        + "<h3>Struktur Utama Catatan</h3>"
+        + "<ul>"
+        + "<li><strong>Tujuan Akademik / Target Minggu Ini:</strong> Tuliskan prioritas utama Anda.</li>"
+        + "<li><strong>Ringkasan Materi / Riset:</strong> Catat poin referensi inti di bagian ini.</li>"
+        + "<li><strong>Tindak Lanjut (Action Items):</strong> Susun daftar tugas yang perlu diselesaikan.</li>"
+        + "</ul>"
     )
 
 
+# Kelas CatatanController: Controller untuk menangani use case UC-04 & UC-02: Pembuatan, Penyuntingan, Auto-Save, Manajemen Media, Pemindahan Folder, dan Ekspo...
 class CatatanController:
     """
     Controller untuk menangani use case UC-04 & UC-02: Pembuatan, Penyuntingan,
     Auto-Save, Manajemen Media, Pemindahan Folder, dan Ekspor PDF Catatan.
     """
 
+    # Konstruktor: menginisialisasi objek controller CatatanController
     def __init__(self) -> None:
         pass
 
+    # Membuat catatan baru secara atomik dengan verifikasi kepemilikan notebook & lisensi template
     def buatCatatan(
         self,
         idNotebook: Optional[str],
@@ -118,12 +377,17 @@ class CatatanController:
                             return None, "Anda belum memiliki lisensi template ini di Digital Store."
 
                         cursor.execute(
-                            "SELECT namaProduk, deskripsi FROM ProdukDigital WHERE idProduk = %s LIMIT 1;",
+                            "SELECT idProduk, namaProduk, deskripsi, fileTemplateUrl FROM ProdukDigital WHERE idProduk = %s LIMIT 1;",
                             (resolved_prod_id,),
                         )
                         prod = cursor.fetchone()
                         if prod:
-                            isi_final = isi or _template_starter_html(prod["namaProduk"], prod.get("deskripsi") or "")
+                            isi_final = isi or _template_starter_html(
+                                prod["namaProduk"],
+                                prod.get("deskripsi") or "",
+                                product_id=prod.get("idProduk") or resolved_prod_id,
+                                file_template_url=prod.get("fileTemplateUrl") or "",
+                            )
 
                     if not isi_final:
                         isi_final = "<p>Mulai tulis ide, rangkuman materi kuliah, atau sintesis riset Anda di sini...</p>"
@@ -170,6 +434,7 @@ class CatatanController:
             print(f"[CatatanController.buatCatatan] Error: {exc}")
             return None, "Gagal membuat catatan di database."
 
+    # Menyimpan pembaruan judul, konten, dan konfigurasi editor (auto-save / manual)
     def simpanCatatan(
         self,
         idCatatan: str,
@@ -230,6 +495,7 @@ class CatatanController:
             if conn:
                 conn.close()
 
+    # Menghapus catatan milik pengguna, menyinkronkan jumlahCatatan, & menghapus file upload fisik
     def hapusCatatan(self, idCatatan: str, idPengguna: str) -> Tuple[bool, str, int]:
         """Menghapus catatan milik pengguna, menyinkronkan jumlahCatatan, & menghapus file upload fisik."""
         media_paths: List[str] = []
@@ -265,6 +531,7 @@ class CatatanController:
             print(f"[CatatanController.hapusCatatan] Error: {exc}")
             return False, "Gagal menghapus catatan.", 500
 
+    # Memindahkan catatan ke notebook lain milik pengguna secara atomik
     def pindahNotebook(self, idCatatan: str, idPengguna: str, idNotebookBaru: str) -> Tuple[bool, str]:
         """Memindahkan catatan ke notebook lain milik pengguna secara atomik."""
         try:
@@ -301,6 +568,7 @@ class CatatanController:
             print(f"[CatatanController.pindahNotebook] Error: {exc}")
             return False, "Gagal memindahkan catatan."
 
+    # Mengambil detail catatan lengkap (plus EditorTeks, Tag, LampiranMedia)
     def getCatatanDetail(self, note_ref: str, idPengguna: str) -> Optional[Dict[str, Any]]:
         """
         Mengambil detail catatan lengkap (plus EditorTeks, Tag, LampiranMedia).
@@ -407,6 +675,7 @@ class CatatanController:
             if conn:
                 conn.close()
 
+    # Mengambil seluruh catatan milik user berserta filter folder/tag dan daftar ringkasan folder
     def getAllCatatanByUser(
         self, idPengguna: str, query: str = "", tag_filter: str = "", folder_filter: str = ""
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[str]]:
@@ -509,6 +778,7 @@ class CatatanController:
             if conn:
                 conn.close()
 
+    # Mengambil ringkasan catatan dalam sebuah notebook
     def getDaftarCatatanByNotebook(self, idNotebook: str, idPengguna: str = None) -> List[Dict[str, Any]]:
         """Mengambil ringkasan catatan dalam sebuah notebook."""
         conn = None
@@ -530,6 +800,7 @@ class CatatanController:
             if conn:
                 conn.close()
 
+    # Menyimpan metadata berkas media atau tautan media ke tabel LampiranMedia
     def unggahLampiran(
         self, idCatatan: str, idPengguna: str, berkasNama: str, tipe: str, ukuran: float, pathFile: str
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
@@ -567,6 +838,7 @@ class CatatanController:
             if conn:
                 conn.close()
 
+    # Toggle tag #Bookmark pada catatan milik idPengguna
     def toggleBookmark(self, idCatatan: str, idPengguna: str) -> Tuple[bool, bool, str]:
         """Toggle tag #Bookmark pada catatan milik idPengguna."""
         conn = None
@@ -601,6 +873,7 @@ class CatatanController:
             if conn:
                 conn.close()
 
+    # Memperbarui label kategori utama catatan pada tabel Tag MySQL
     def ubahKategoriCatatan(
         self, idCatatan: str, idPengguna: str, kategoriBaru: str
     ) -> Tuple[bool, str, Dict[str, Any]]:
@@ -667,6 +940,7 @@ class CatatanController:
 catatan_controller = CatatanController()
 
 
+# Memastikan seluruh rute modul Catatan terproteksi sesi pengguna
 @catatan_bp.before_request
 def require_login():
     """Memastikan seluruh rute modul Catatan terproteksi sesi pengguna."""
@@ -676,6 +950,7 @@ def require_login():
         return redirect(url_for("auth.login"))
 
 
+# [GET /notes] Menampilkan halaman Semua Catatan milik user login (UC-04)
 @catatan_bp.route("/notes", methods=["GET"])
 def all_notes():
     """Menampilkan halaman Semua Catatan milik user login (UC-04)."""
@@ -694,6 +969,7 @@ def all_notes():
     )
 
 
+# [GET /notes/export-summary] Mengunduh ringkasan seluruh catatan user dalam format PDF (atau JSON bila ?format=json)
 @catatan_bp.route("/notes/export-summary", methods=["GET"])
 def export_notes_summary():
     """Mengunduh ringkasan seluruh catatan user dalam format PDF (atau JSON bila ?format=json)."""
@@ -716,6 +992,7 @@ def export_notes_summary():
     )
 
 
+# [GET /notes/<slug>] Menampilkan halaman Text Editor Catatan dari MySQL (UC-02 & UC-13 read-only)
 @catatan_bp.route("/notes/<slug>", methods=["GET"])
 def editor(slug: str):
     """Menampilkan halaman Text Editor Catatan dari MySQL (UC-02 & UC-13 read-only)."""
@@ -737,6 +1014,7 @@ def editor(slug: str):
     return render_template("notes/editor.html", note=note_data)
 
 
+# [GET /notes/<idCatatan>/export-pdf] Mengekspor lembar catatan ke berkas PDF A4 valid
 @catatan_bp.route("/notes/<idCatatan>/export-pdf", methods=["GET"])
 def export_note_pdf(idCatatan: str):
     """Mengekspor lembar catatan ke berkas PDF A4 valid."""
@@ -753,6 +1031,7 @@ def export_note_pdf(idCatatan: str):
     )
 
 
+# [GET /api/notes] JSON daftar catatan milik user login
 @catatan_bp.route("/api/notes", methods=["GET"])
 def api_list_notes():
     """JSON daftar catatan milik user login."""
@@ -764,6 +1043,7 @@ def api_list_notes():
     return api_response(True, "Catatan berhasil diambil.", {"notes": notes, "folders": folders, "total": len(notes)})
 
 
+# [POST /api/notes] Membuat catatan baru pada notebook & template yang dimiliki user
 @catatan_bp.route("/api/notes", methods=["POST"])
 def api_create_note():
     """Membuat catatan baru pada notebook & template yang dimiliki user."""
@@ -782,6 +1062,7 @@ def api_create_note():
     return api_response(True, msg, {"note": created}, status_code=201)
 
 
+# [PUT/PATCH /api/notes/<idCatatan>] Menyimpan pembaruan isi & judul catatan (manual / auto-save)
 @catatan_bp.route("/api/notes/<idCatatan>", methods=["PUT", "PATCH"])
 def api_save_note(idCatatan: str):
     """Menyimpan pembaruan isi & judul catatan (manual / auto-save)."""
@@ -796,6 +1077,7 @@ def api_save_note(idCatatan: str):
     return api_response(ok, msg, status_code=code)
 
 
+# [DELETE /api/notes/<idCatatan>] Menghapus catatan milik user login
 @catatan_bp.route("/api/notes/<idCatatan>", methods=["DELETE"])
 def api_delete_note(idCatatan: str):
     """Menghapus catatan milik user login."""
@@ -804,6 +1086,7 @@ def api_delete_note(idCatatan: str):
     return api_response(ok, msg, status_code=code)
 
 
+# [POST/PUT /api/notes/<idCatatan>/move] Memindahkan catatan ke notebook lain milik user
 @catatan_bp.route("/api/notes/<idCatatan>/move", methods=["POST", "PUT"])
 def api_move_note(idCatatan: str):
     """Memindahkan catatan ke notebook lain milik user."""
@@ -816,6 +1099,7 @@ def api_move_note(idCatatan: str):
     return api_response(True, msg)
 
 
+# [POST /api/notes/<idCatatan>/bookmark] Toggle bookmark pada catatan milik user
 @catatan_bp.route("/api/notes/<idCatatan>/bookmark", methods=["POST"])
 def api_toggle_bookmark(idCatatan: str):
     """Toggle bookmark pada catatan milik user."""
@@ -826,6 +1110,7 @@ def api_toggle_bookmark(idCatatan: str):
     return api_response(True, msg, {"bookmarked": state})
 
 
+# [POST/PUT /api/notes/<idCatatan>/category] Memperbarui kategori / label utama catatan milik user
 @catatan_bp.route("/api/notes/<idCatatan>/category", methods=["POST", "PUT"])
 def api_update_note_category(idCatatan: str):
     """Memperbarui kategori / label utama catatan milik user."""
@@ -839,6 +1124,7 @@ def api_update_note_category(idCatatan: str):
     return api_response(True, msg, data)
 
 
+# [POST /api/notes/<idCatatan>/media] Mengunggah berkas gambar/video lokal atau menyimpan URL media tervalidasi ke LampiranMedia
 @catatan_bp.route("/api/notes/<idCatatan>/media", methods=["POST"])
 def api_upload_media(idCatatan: str):
     """Mengunggah berkas gambar/video lokal atau menyimpan URL media tervalidasi ke LampiranMedia."""

@@ -18,6 +18,7 @@ from app.utils.db_services import (
     get_user_owned_product_ids,
     parse_product_list,
     format_tanggal_id,
+    now_wib,
     MONTHS_SHORT_ID,
 )
 from app.utils.pdf_generator import generate_receipt_pdf
@@ -38,6 +39,7 @@ ALLOWED_PAYMENT_METHODS = {
 }
 
 
+# Mengambil baris Keranjang AKTIF milik id_pengguna yang belum terikat ke TransaksiPoS mana pun
 def _get_active_cart_row(conn, id_pengguna: str, for_update: bool = False) -> Optional[Dict[str, Any]]:
     """
     Mengambil baris Keranjang AKTIF milik id_pengguna yang belum terikat ke TransaksiPoS mana pun.
@@ -61,6 +63,7 @@ def _get_active_cart_row(conn, id_pengguna: str, for_update: bool = False) -> Op
         return cursor.fetchone()
 
 
+# Mengambil harga & detail otoritatif dari tabel ProdukDigital di server
 def _hydrate_cart_items(conn, product_ids: List[str], owned_ids: Optional[set] = None) -> Tuple[List[Dict[str, Any]], float]:
     """Mengambil harga & detail otoritatif dari tabel ProdukDigital di server."""
     if not product_ids:
@@ -84,6 +87,7 @@ def _hydrate_cart_items(conn, product_ids: List[str], owned_ids: Optional[set] =
     return items, round(subtotal, 2)
 
 
+# Mengirim E-Receipt PDF via SMTP apabila kredensial SMTP tersedia di Config
 def _send_ereceipt_email(to_email: str, receipt: Dict[str, Any], pdf_bytes: bytes) -> Tuple[bool, str]:
     """Mengirim E-Receipt PDF via SMTP apabila kredensial SMTP tersedia di Config."""
     if not Config.SMTP_USERNAME or not Config.SMTP_PASSWORD or not to_email:
@@ -119,15 +123,18 @@ def _send_ereceipt_email(to_email: str, receipt: Dict[str, Any], pdf_bytes: byte
         return False, f"E-Receipt tersimpan di akun; pengiriman SMTP tertunda ({exc})."
 
 
+# Kelas TransactionPoSController: Controller untuk menangani use case UC-10 & UC-11: Keranjang, Voucher, & Checkout PoS
 class TransactionPoSController:
     """
     Controller untuk menangani use case UC-10 & UC-11: Keranjang, Voucher, & Checkout PoS.
     Menjamin konsistensi ACID dan zero double-checkout atau client price tampering.
     """
 
+    # Konstruktor: menginisialisasi objek controller TransactionPoSController
     def __init__(self) -> None:
         pass
 
+    # Mengambil isi keranjang belanja aktif milik pengguna dari MySQL
     def getKeranjang(self, idPengguna: str) -> Dict[str, Any]:
         """Mengambil isi keranjang belanja aktif milik pengguna dari MySQL."""
         conn = None
@@ -171,6 +178,7 @@ class TransactionPoSController:
             if conn:
                 conn.close()
 
+    # Menambahkan produk template digital ke keranjang aktif di MySQL secara atomik
     def tambahKeKeranjang(self, idPengguna: str, idProduk: str) -> Tuple[bool, str, Optional[Dict[str, Any]], int]:
         """Menambahkan produk template digital ke keranjang aktif di MySQL secara atomik."""
         try:
@@ -243,6 +251,7 @@ class TransactionPoSController:
             print(f"[TransactionPoSController.tambahKeKeranjang] Error: {exc}")
             return False, "Gagal memperbarui keranjang belanja.", None, 500
 
+    # Menghapus item dari keranjang aktif dan mengkalkulasi ulang subtotal dari server
     def hapusDariKeranjang(self, idPengguna: str, idProduk: str) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """Menghapus item dari keranjang aktif dan mengkalkulasi ulang subtotal dari server."""
         try:
@@ -271,6 +280,7 @@ class TransactionPoSController:
             print(f"[TransactionPoSController.hapusDariKeranjang] Error: {exc}")
             return False, "Gagal menghapus item dari keranjang.", None
 
+    # Memvalidasi kode voucher terhadap tabel Voucher MySQL (status aktif & tanggal kadaluarsa)
     def validasiVoucher(self, kodeVoucher: str, totalBelanja: float) -> Tuple[bool, str, float, float, int]:
         """Memvalidasi kode voucher terhadap tabel Voucher MySQL (status aktif & tanggal kadaluarsa)."""
         code = str(kodeVoucher or "").strip()
@@ -313,6 +323,7 @@ class TransactionPoSController:
             if conn:
                 conn.close()
 
+    # Memproses checkout PoS secara atomik di MySQL: - Mengunci baris keranjang aktif (FOR UPDATE) agar zero double-checkout race conditio...
     def checkoutPesanan(
         self,
         idPengguna: str,
@@ -432,7 +443,7 @@ class TransactionPoSController:
                         idTransaksi=trx_id,
                         idPengguna=idPengguna,
                         idKeranjang=cart_row["idKeranjang"],
-                        tglTransaksi=datetime.now(),
+                        tglTransaksi=now_wib(),
                         totalBiaya=total_biaya,
                         metodePembayaran=method_label,
                         statusPembayaran="Lunas",
@@ -474,6 +485,7 @@ class TransactionPoSController:
             print(f"[TransactionPoSController.checkoutPesanan] Error: {exc}")
             return False, "Terjadi kesalahan transaksi saat checkout. Perubahan dibatalkan.", None, 500
 
+    # Mengambil detail transaksi milik idPengguna dari MySQL (ownership check ketat)
     def getReceiptDetail(self, idTransaksi: str, idPengguna: str) -> Optional[Dict[str, Any]]:
         """Mengambil detail transaksi milik idPengguna dari MySQL (ownership check ketat)."""
         conn = None
@@ -535,6 +547,7 @@ class TransactionPoSController:
             if conn:
                 conn.close()
 
+    # Mengambil daftar seluruh riwayat transaksi milik idPengguna
     def getRiwayatTransaksiUser(self, idPengguna: str) -> List[Dict[str, Any]]:
         """Mengambil daftar seluruh riwayat transaksi milik idPengguna."""
         conn = None
@@ -580,6 +593,7 @@ class TransactionPoSController:
             if conn:
                 conn.close()
 
+    # Mengonfirmasi apakah transaksi telah berstatus Lunas di database
     def verifikasiPembayaran(self, idTransaksi: str, idPengguna: Optional[str] = None) -> bool:
         """Mengonfirmasi apakah transaksi telah berstatus Lunas di database."""
         conn = None
@@ -602,6 +616,7 @@ class TransactionPoSController:
             if conn:
                 conn.close()
 
+    # Menghasilkan bytes PDF valid E-Receipt milik idPengguna
     def cetakReceiptPDF(self, idTransaksi: str, idPengguna: str) -> Optional[bytes]:
         """Menghasilkan bytes PDF valid E-Receipt milik idPengguna."""
         receipt = self.getReceiptDetail(idTransaksi, idPengguna)
@@ -613,6 +628,7 @@ class TransactionPoSController:
 pos_controller = TransactionPoSController()
 
 
+# Memastikan seluruh rute Keranjang, Checkout PoS, dan Receipt hanya diakses user login
 @pos_bp.before_request
 def require_login():
     """Memastikan seluruh rute Keranjang, Checkout PoS, dan Receipt hanya diakses user login."""
@@ -622,6 +638,7 @@ def require_login():
         return redirect(url_for("auth.login"))
 
 
+# [GET /store/cart] Menampilkan halaman Keranjang Belanja (UC-10) dari MySQL
 @pos_bp.route("/store/cart", methods=["GET"])
 def cart():
     """Menampilkan halaman Keranjang Belanja (UC-10) dari MySQL."""
@@ -630,6 +647,7 @@ def cart():
     return render_template("store/cart.html", cart=cart_data)
 
 
+# [GET /store/checkout] Menampilkan halaman Transaksi PoS & Checkout Pembayaran (UC-11) dari MySQL
 @pos_bp.route("/store/checkout", methods=["GET"])
 def checkout():
     """Menampilkan halaman Transaksi PoS & Checkout Pembayaran (UC-11) dari MySQL."""
@@ -638,6 +656,7 @@ def checkout():
     return render_template("store/checkout.html", cart=cart_data)
 
 
+# [GET /store/receipt] [GET /store/receipt/<idTransaksi>] Menampilkan halaman E-Receipt & Riwayat Transaksi Resmi milik pengguna login
 @pos_bp.route("/store/receipt", methods=["GET"])
 @pos_bp.route("/store/receipt/<idTransaksi>", methods=["GET"])
 def receipt(idTransaksi: Optional[str] = None):
@@ -667,6 +686,7 @@ def receipt(idTransaksi: Optional[str] = None):
     )
 
 
+# [GET /store/receipt/<idTransaksi>/pdf] Mengunduh dokumen faktur resmi PDF E-Receipt (milik user login)
 @pos_bp.route("/store/receipt/<idTransaksi>/pdf", methods=["GET"])
 def download_receipt_pdf(idTransaksi: str):
     """Mengunduh dokumen faktur resmi PDF E-Receipt (milik user login)."""
@@ -681,6 +701,7 @@ def download_receipt_pdf(idTransaksi: str):
     )
 
 
+# [GET /api/store/cart] JSON isi keranjang aktif pengguna login
 @pos_bp.route("/api/store/cart", methods=["GET"])
 def api_get_cart():
     """JSON isi keranjang aktif pengguna login."""
@@ -688,6 +709,7 @@ def api_get_cart():
     return api_response(True, "Keranjang aktif diambil.", {"cart": pos_controller.getKeranjang(user_id)})
 
 
+# [POST /api/store/cart] Menambahkan produk ke keranjang aktif di MySQL
 @pos_bp.route("/api/store/cart", methods=["POST"])
 def api_add_to_cart():
     """Menambahkan produk ke keranjang aktif di MySQL."""
@@ -700,6 +722,7 @@ def api_add_to_cart():
     return api_response(ok, msg, data, status_code=code)
 
 
+# [DELETE /api/store/cart/<idProduk>] Menghapus produk dari keranjang aktif di MySQL
 @pos_bp.route("/api/store/cart/<idProduk>", methods=["DELETE"])
 def api_remove_from_cart(idProduk: str):
     """Menghapus produk dari keranjang aktif di MySQL."""
@@ -710,6 +733,7 @@ def api_remove_from_cart(idProduk: str):
     return api_response(True, msg, {"cart": cart_after})
 
 
+# [POST /api/store/voucher/validate] Memvalidasi kode voucher & menghitung nominal diskon berbasis MySQL
 @pos_bp.route("/api/store/voucher/validate", methods=["POST"])
 def api_validate_voucher():
     """Memvalidasi kode voucher & menghitung nominal diskon berbasis MySQL."""
@@ -733,6 +757,7 @@ def api_validate_voucher():
     )
 
 
+# [POST /api/store/checkout] Memproses checkout PoS secara atomik di MySQL
 @pos_bp.route("/api/store/checkout", methods=["POST"])
 def api_checkout_pos():
     """Memproses checkout PoS secara atomik di MySQL."""
@@ -753,6 +778,7 @@ def api_checkout_pos():
     return api_response(ok, msg, data, status_code=code)
 
 
+# [POST /api/store/receipt/<idTransaksi>/resend-email] Mengirim ulang salinan PDF E-Receipt ke email pembeli
 @pos_bp.route("/api/store/receipt/<idTransaksi>/resend-email", methods=["POST"])
 def api_resend_receipt_email(idTransaksi: str):
     """Mengirim ulang salinan PDF E-Receipt ke email pembeli."""

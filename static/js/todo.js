@@ -590,9 +590,10 @@ function applyServerStats(stats) {
 }
 
 function updateTasksCounter() {
-    const activeCount = Object.keys(currentTasksData).length;
+    const activeContainer = document.getElementById('activeTasksContainer');
     const completedContainer = document.getElementById('completedTasksContainer');
-    const doneCount = completedContainer ? completedContainer.children.length : 0;
+    const activeCount = activeContainer ? activeContainer.querySelectorAll('.task-card-item').length : 0;
+    const doneCount = completedContainer ? completedContainer.querySelectorAll('.completed-task-card').length : 0;
     applyServerStats({
         pending: activeCount,
         done: doneCount,

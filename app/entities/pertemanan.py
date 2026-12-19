@@ -1,7 +1,9 @@
+# Kelas Pertemanan: Entitas Pertemanan untuk relasi sosial kolaborasi antar Pengguna
 class Pertemanan:
     """
     Entitas Pertemanan untuk relasi sosial kolaborasi antar Pengguna.
     """
+    # Konstruktor: menginisialisasi atribut private entitas Pertemanan
     def __init__(
         self,
         idPertemanan: str,
@@ -18,14 +20,18 @@ class Pertemanan:
     def getIdPertemanan(self) -> str:
         return self.__idPertemanan
 
+    # Getter: mengambil nilai atribut id pengirim dari entitas Pertemanan
     def getIdPengirim(self) -> str:
         return self.__idPengirim
 
+    # Getter: mengambil nilai atribut id penerima dari entitas Pertemanan
     def getIdPenerima(self) -> str:
         return self.__idPenerima
 
+    # Getter: mengambil nilai atribut status pertemanan dari entitas Pertemanan
     def getStatusPertemanan(self) -> str:
         return self.__status
 
+    # Setter: memperbarui nilai atribut status pertemanan pada entitas Pertemanan
     def setStatusPertemanan(self, status: str) -> None:
         self.__status = status

@@ -10,12 +10,13 @@ from flask import Blueprint, request, Response, current_app, redirect, url_for
 from database.connection import get_db_connection
 from config.settings import Config
 from app.utils.helpers import api_response, generate_id, get_current_user, get_current_user_id, is_admin_user
-from app.utils.db_services import format_tanggal_id, MONTHS_SHORT_ID
+from app.utils.db_services import format_tanggal_id, now_wib, MONTHS_SHORT_ID
 from app.entities.log_backup import LogBackup
 
 admin_maintenance_bp = Blueprint("admin_maintenance", __name__)
 
 
+# Mengembalikan path absolut folder backups/ dan membuatnya otomatis jika belum ada
 def _backup_dir() -> str:
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     bdir = os.path.join(root, "backups")
@@ -23,13 +24,14 @@ def _backup_dir() -> str:
     return bdir
 
 
+# Membangun skrip SQL dump autentik seluruh tabel FlowNote dari PyMySQL
 def _build_sql_dump(conn) -> str:
     """Membangun skrip SQL dump autentik seluruh tabel FlowNote dari PyMySQL."""
     lines = [
         "-- =============================================================================",
         f"-- FlowNote v2.0 Database Backup Snapshot",
         f"-- Database: {Config.DB_NAME}",
-        f"-- Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S WIB')}",
+        f"-- Generated: {now_wib().strftime('%Y-%m-%d %H:%M:%S WIB')}",
         "-- =============================================================================",
         "",
         "SET FOREIGN_KEY_CHECKS=0;",
@@ -64,6 +66,7 @@ def _build_sql_dump(conn) -> str:
     return "\n".join(lines) + "\n"
 
 
+# Memformat ukuran berkas byte menjadi format ramah baca (B, KB, MB, GB)
 def _format_size(num_bytes: int) -> str:
     if num_bytes <= 0:
         return "Snapshot SQL"
@@ -74,14 +77,17 @@ def _format_size(num_bytes: int) -> str:
     return f"{num_bytes / (1024.0 * 1024.0):.2f} MB"
 
 
+# Kelas AdminMaintenanceController: Controller untuk menangani use case UC-14: Backup, Restore, Optimasi, & Statistik DB
 class AdminMaintenanceController:
     """
     Controller untuk menangani use case UC-14: Backup, Restore, Optimasi, & Statistik DB.
     """
 
+    # Konstruktor: menginisialisasi objek controller AdminMaintenanceController
     def __init__(self) -> None:
         pass
 
+    # Melakukan export dump SQL nyata ke disk dan mencatat riwayat di LogBackup
     def jalankanBackupDatabase(self, idAdmin: str) -> Tuple[Optional[Dict[str, Any]], str]:
         """Melakukan export dump SQL nyata ke disk dan mencatat riwayat di LogBackup."""
         conn = None
@@ -89,7 +95,7 @@ class AdminMaintenanceController:
             conn = get_db_connection()
             sql_dump = _build_sql_dump(conn)
 
-            ts = datetime.now()
+            ts = now_wib()
             filename = f"flownote_backup_{ts.strftime('%Y%m%d_%H%M%S')}.sql"
             abs_path = os.path.join(_backup_dir(), filename)
             with open(abs_path, "w", encoding="utf-8") as fh:
@@ -133,6 +139,7 @@ class AdminMaintenanceController:
             if conn:
                 conn.close()
 
+    # Mengambil histori seluruh aktivitas backup dari tabel LogBackup
     def getRiwayatBackup(self) -> List[Dict[str, Any]]:
         """Mengambil histori seluruh aktivitas backup dari tabel LogBackup."""
         conn = None
@@ -177,6 +184,7 @@ class AdminMaintenanceController:
             if conn:
                 conn.close()
 
+    # Mengambil isi berkas SQL backup (dari disk jika ada, atau generate live untuk arsip seed)
     def unduhFileBackup(self, idBackup: str) -> Tuple[Optional[bytes], Optional[str]]:
         """Mengambil isi berkas SQL backup (dari disk jika ada, atau generate live untuk arsip seed)."""
         conn = None
@@ -201,6 +209,7 @@ class AdminMaintenanceController:
             if conn:
                 conn.close()
 
+    # Menghapus catatan LogBackup dan file cadangan dari disk bila ada
     def hapusFileBackup(self, idBackup: str) -> Tuple[bool, str]:
         """Menghapus catatan LogBackup dan file cadangan dari disk bila ada."""
         conn = None
@@ -224,6 +233,7 @@ class AdminMaintenanceController:
             if conn:
                 conn.close()
 
+    # Memvalidasi dan mengeksekusi pernyataan SQL restore ke database MySQL
     def pulihkanDatabase(self, idAdmin: str, sql_text: str, filename: str) -> Tuple[bool, str]:
         """Memvalidasi dan mengeksekusi pernyataan SQL restore ke database MySQL."""
         upper = sql_text.upper()
@@ -270,6 +280,7 @@ class AdminMaintenanceController:
             if conn:
                 conn.close()
 
+    # Menghasilkan statistik real-time seluruh entitas sistem dari MySQL
     def getStatistikSistem(self) -> Dict[str, Any]:
         """Menghasilkan statistik real-time seluruh entitas sistem dari MySQL."""
         conn = None
@@ -301,6 +312,7 @@ class AdminMaintenanceController:
             if conn:
                 conn.close()
 
+    # Menjalankan OPTIMIZE TABLE pada seluruh tabel basis data MySQL
     def jalankanOptimasiTabel(self) -> Tuple[bool, List[str]]:
         """Menjalankan OPTIMIZE TABLE pada seluruh tabel basis data MySQL."""
         conn = None
@@ -326,6 +338,7 @@ class AdminMaintenanceController:
 admin_maintenance_controller = AdminMaintenanceController()
 
 
+# Hook proteksi RBAC: memastikan hanya akun Administrator yang boleh mengakses endpoint manajemen database
 @admin_maintenance_bp.before_request
 def require_admin_role():
     if not get_current_user():
@@ -338,6 +351,7 @@ def require_admin_role():
         return redirect("/dashboard")
 
 
+# [GET /api/admin/database/backups] Endpoint API untuk mengambil daftar riwayat log backup database beserta status statistik
 @admin_maintenance_bp.route("/api/admin/database/backups", methods=["GET"])
 def api_list_backups():
     return api_response(
@@ -350,6 +364,7 @@ def api_list_backups():
     )
 
 
+# [POST /api/admin/database/backup] Endpoint API untuk menjalankan pembuatan snapshot backup MySQL (.sql) baru
 @admin_maintenance_bp.route("/api/admin/database/backup", methods=["POST"])
 def api_run_backup():
     admin_id = get_current_user_id()
@@ -359,6 +374,7 @@ def api_run_backup():
     return api_response(True, msg, {"backup": item, "stats": admin_maintenance_controller.getStatistikSistem()}, status_code=201)
 
 
+# [GET /api/admin/database/backups/<idBackup>/download] Endpoint API untuk mengunduh berkas arsip backup (.sql) berdasarkan ID log backup
 @admin_maintenance_bp.route("/api/admin/database/backups/<idBackup>/download", methods=["GET"])
 def api_download_backup(idBackup: str):
     data, fname = admin_maintenance_controller.unduhFileBackup(idBackup)
@@ -371,6 +387,7 @@ def api_download_backup(idBackup: str):
     )
 
 
+# [DELETE /api/admin/database/backups/<idBackup>] Endpoint API untuk menghapus log riwayat serta berkas fisik backup (.sql)
 @admin_maintenance_bp.route("/api/admin/database/backups/<idBackup>", methods=["DELETE"])
 def api_delete_backup(idBackup: str):
     ok, msg = admin_maintenance_controller.hapusFileBackup(idBackup)
@@ -379,6 +396,7 @@ def api_delete_backup(idBackup: str):
     return api_response(True, msg)
 
 
+# [POST /api/admin/database/restore] Endpoint API untuk memulihkan struktur & isi database MySQL dari file unggahan (.sql)
 @admin_maintenance_bp.route("/api/admin/database/restore", methods=["POST"])
 def api_restore_database():
     if "file" not in request.files or not request.files["file"].filename:
@@ -393,6 +411,7 @@ def api_restore_database():
     return api_response(True, msg, {"stats": admin_maintenance_controller.getStatistikSistem()})
 
 
+# [POST /api/admin/database/optimize] Endpoint API untuk menjalankan OPTIMIZE TABLE pada seluruh 18 tabel MySQL
 @admin_maintenance_bp.route("/api/admin/database/optimize", methods=["POST"])
 def api_optimize_tables():
     ok, tables = admin_maintenance_controller.jalankanOptimasiTabel()

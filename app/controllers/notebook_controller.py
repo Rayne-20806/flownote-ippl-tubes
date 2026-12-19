@@ -25,15 +25,18 @@ from app.entities.notebook import Notebook
 notebooks_bp = Blueprint("notebooks", __name__)
 
 
+# Kelas NotebookController: Controller untuk menangani use case UC-01: Pengelolaan Notebook (Folder Catatan)
 class NotebookController:
     """
     Controller untuk menangani use case UC-01: Pengelolaan Notebook (Folder Catatan).
     Seluruh operasi diverifikasi kepemilikan terhadap idPengguna.
     """
 
+    # Konstruktor: menginisialisasi objek controller NotebookController
     def __init__(self) -> None:
         pass
 
+    # Membuat notebook baru milik pengguna tanpa duplikasi nama
     def buatNotebook(self, idPengguna: str, namaNotebook: str) -> tuple[Optional[Dict[str, Any]], str]:
         """Membuat notebook baru milik pengguna tanpa duplikasi nama."""
         nama_clean = str(namaNotebook or "").strip()
@@ -92,6 +95,7 @@ class NotebookController:
             if conn:
                 conn.close()
 
+    # Mengubah label nama notebook milik pengguna
     def ubahNamaNotebook(self, idNotebook: str, idPengguna: str, namaBaru: str) -> tuple[bool, str]:
         """Mengubah label nama notebook milik pengguna."""
         nama_clean = str(namaBaru or "").strip()
@@ -132,6 +136,7 @@ class NotebookController:
             if conn:
                 conn.close()
 
+    # Menghapus notebook beserta seluruh catatan dan berkas lampiran fisiknya secara atomik
     def hapusNotebook(self, idNotebook: str, idPengguna: str) -> tuple[bool, str]:
         """Menghapus notebook beserta seluruh catatan dan berkas lampiran fisiknya secara atomik."""
         media_paths: List[str] = []
@@ -174,6 +179,7 @@ class NotebookController:
             print(f"[NotebookController.hapusNotebook] Error: {exc}")
             return False, "Gagal menghapus notebook dari database."
 
+    # Mengambil seluruh daftar notebook milik idPengguna beserta jumlah catatan aktual
     def getDaftarNotebook(self, idPengguna: str) -> List[Dict[str, Any]]:
         """Mengambil seluruh daftar notebook milik idPengguna beserta jumlah catatan aktual."""
         conn = None
@@ -219,6 +225,7 @@ class NotebookController:
             if conn:
                 conn.close()
 
+    # Mencari notebook milik idPengguna berdasarkan idNotebook atau slug nama
     def getNotebookDetail(self, idPengguna: str, slug_or_id: str) -> Optional[Dict[str, Any]]:
         """Mencari notebook milik idPengguna berdasarkan idNotebook atau slug nama."""
         target = str(slug_or_id or "").strip().lower()
@@ -228,6 +235,7 @@ class NotebookController:
                 return f
         return None
 
+    # Mengambil catatan lengkap dengan tag di dalam notebook milik idPengguna
     def getNotesInsideNotebook(self, idNotebook: str, idPengguna: str) -> List[Dict[str, Any]]:
         """Mengambil catatan lengkap dengan tag di dalam notebook milik idPengguna."""
         conn = None
@@ -318,6 +326,7 @@ def list_notebooks():
     return render_template("notes/notebooks.html", folders=folders)
 
 
+# [GET /notebooks/<slug>] Menampilkan isi catatan dalam suatu notebook milik user (UC-01 & UC-02)
 @notebooks_bp.route("/notebooks/<slug>", methods=["GET"])
 def detail_notebook(slug: str):
     """Menampilkan isi catatan dalam suatu notebook milik user (UC-01 & UC-02)."""
@@ -366,6 +375,7 @@ def detail_notebook(slug: str):
     )
 
 
+# [GET /api/notebooks] JSON daftar notebook milik pengguna login
 @notebooks_bp.route("/api/notebooks", methods=["GET"])
 def api_list_notebooks():
     """JSON daftar notebook milik pengguna login."""
@@ -374,6 +384,7 @@ def api_list_notebooks():
     return api_response(True, "Daftar notebook berhasil diambil.", {"notebooks": folders})
 
 
+# [POST /api/notebooks] Membuat notebook baru milik pengguna login
 @notebooks_bp.route("/api/notebooks", methods=["POST"])
 def api_create_notebook():
     """Membuat notebook baru milik pengguna login."""
@@ -387,6 +398,7 @@ def api_create_notebook():
     return api_response(True, msg, {"notebook": created}, status_code=201)
 
 
+# [PUT/PATCH /api/notebooks/<idNotebook>] Mengubah nama notebook milik pengguna login
 @notebooks_bp.route("/api/notebooks/<idNotebook>", methods=["PUT", "PATCH"])
 def api_rename_notebook(idNotebook: str):
     """Mengubah nama notebook milik pengguna login."""
@@ -400,6 +412,7 @@ def api_rename_notebook(idNotebook: str):
     return api_response(True, msg, {"idNotebook": idNotebook, "NamaNotebook": nama_baru.strip(), "slug": slugify_text(nama_baru)})
 
 
+# [DELETE /api/notebooks/<idNotebook>] Menghapus notebook beserta catatan di dalamnya secara atomik
 @notebooks_bp.route("/api/notebooks/<idNotebook>", methods=["DELETE"])
 def api_delete_notebook(idNotebook: str):
     """Menghapus notebook beserta catatan di dalamnya secara atomik."""

@@ -569,6 +569,18 @@ function initCheckoutPage() {
                 voucherMsg.style.display = 'block';
             }
 
+            // Jika kolom dikosongkan lalu klik Gunakan -> batalkan voucher aktif dengan sengaja
+            if (!trimmed) {
+                appliedVoucherCode = '';
+                appliedDiscountAmount = 0;
+                if (voucherMsg) {
+                    voucherMsg.classList.add('msg-error');
+                    voucherMsg.textContent = 'Masukkan kode voucher promo terlebih dahulu (voucher aktif dibatalkan).';
+                }
+                updateTotalsUI();
+                return;
+            }
+
             try {
                 const res = await fetch('/api/store/voucher/validate', {
                     method: 'POST',
@@ -577,11 +589,13 @@ function initCheckoutPage() {
                 });
                 const payload = await res.json();
                 if (!res.ok || !payload.success) {
-                    appliedVoucherCode = '';
-                    appliedDiscountAmount = 0;
+                    // Pertahankan voucher valid yang sebelumnya sudah aktif agar potongan tidak ikut ter-reset
+                    const errBase = payload.message || 'Voucher tidak valid.';
                     if (voucherMsg) {
                         voucherMsg.classList.add('msg-error');
-                        voucherMsg.textContent = payload.message || 'Voucher tidak valid.';
+                        voucherMsg.textContent = appliedVoucherCode
+                            ? `${errBase} Voucher aktif (${appliedVoucherCode}) tetap dipertahankan.`
+                            : errBase;
                     }
                     updateTotalsUI();
                     return;

@@ -18,14 +18,17 @@ from app.entities.pertemanan import Pertemanan
 friend_bp = Blueprint("friend", __name__)
 
 
+# Kelas FriendController: Controller untuk menangani use case UC-12: Manajemen Relasi Pertemanan Antar Pengguna
 class FriendController:
     """
     Controller untuk menangani use case UC-12: Manajemen Relasi Pertemanan Antar Pengguna.
     """
 
+    # Konstruktor: menginisialisasi objek controller FriendController
     def __init__(self) -> None:
         pass
 
+    # Mengirimkan permintaan pertemanan ke pengguna lain (cari via idPengguna, email, atau nama)
     def kirimPermintaan(self, idPengirim: str, identifier: str) -> Tuple[bool, str, Any]:
         """Mengirimkan permintaan pertemanan ke pengguna lain (cari via idPengguna, email, atau nama)."""
         q = str(identifier or "").strip().lstrip("@")
@@ -92,6 +95,7 @@ class FriendController:
             if conn:
                 conn.close()
 
+    # Menerima atau menolak permintaan pertemanan yang masuk ke idPengguna
     def responPermintaan(self, idPertemanan: str, idPengguna: str, terima: bool) -> Tuple[bool, str]:
         """Menerima atau menolak permintaan pertemanan yang masuk ke idPengguna."""
         conn = None
@@ -128,6 +132,7 @@ class FriendController:
             if conn:
                 conn.close()
 
+    # Menghapus relasi pertemanan milik idPengguna
     def hapusPertemanan(self, idPertemanan: str, idPengguna: str) -> Tuple[bool, str]:
         """Menghapus relasi pertemanan milik idPengguna."""
         conn = None
@@ -151,6 +156,7 @@ class FriendController:
             if conn:
                 conn.close()
 
+    # Mengambil daftar teman aktif (status Diterima) milik idPengguna
     def getDaftarTeman(self, idPengguna: str) -> List[Dict[str, Any]]:
         """Mengambil daftar teman aktif (status Diterima) milik idPengguna."""
         conn = None
@@ -212,6 +218,7 @@ class FriendController:
             if conn:
                 conn.close()
 
+    # Mengambil daftar permintaan pertemanan berstatus Pending yang ditujukan ke idPengguna
     def getPermintaanMasuk(self, idPengguna: str) -> List[Dict[str, Any]]:
         """Mengambil daftar permintaan pertemanan berstatus Pending yang ditujukan ke idPengguna."""
         conn = None
@@ -253,6 +260,7 @@ class FriendController:
             if conn:
                 conn.close()
 
+    # Mencari calon teman di tabel Pengguna (selain diri sendiri & Admin) beserta status relasi & foto profil real-time
     def cariPengguna(self, idPengguna: str, query: str) -> List[Dict[str, Any]]:
         """Mencari calon teman di tabel Pengguna (selain diri sendiri & Admin) beserta status relasi & foto profil real-time."""
         q = str(query or "").strip().lstrip("@")
@@ -349,6 +357,7 @@ class FriendController:
 friend_controller = FriendController()
 
 
+# Memastikan seluruh rute modul Komunitas hanya diakses pengguna aktif
 @friend_bp.before_request
 def require_login():
     """Memastikan seluruh rute modul Komunitas hanya diakses pengguna aktif."""
@@ -358,6 +367,7 @@ def require_login():
         return redirect(url_for("auth.login"))
 
 
+# [GET /community] Menampilkan halaman Komunitas, Daftar Teman, & Catatan Dibagikan (UC-12 & UC-13)
 @friend_bp.route("/community", methods=["GET"])
 def community_page():
     """Menampilkan halaman Komunitas, Daftar Teman, & Catatan Dibagikan (UC-12 & UC-13)."""
@@ -393,6 +403,7 @@ def community_page():
     )
 
 
+# [GET /api/friends] JSON daftar teman & permintaan masuk user login
 @friend_bp.route("/api/friends", methods=["GET"])
 def api_friends_overview():
     """JSON daftar teman & permintaan masuk user login."""
@@ -407,6 +418,7 @@ def api_friends_overview():
     )
 
 
+# [GET /api/users/search] Mencari pengguna terdaftar untuk dikirimkan permintaan pertemanan
 @friend_bp.route("/api/users/search", methods=["GET"])
 def api_search_users():
     """Mencari pengguna terdaftar untuk dikirimkan permintaan pertemanan."""
@@ -415,6 +427,7 @@ def api_search_users():
     return api_response(True, "Hasil pencarian pengguna.", {"users": friend_controller.cariPengguna(user_id, q)})
 
 
+# [POST /api/friends/request] Mengirimkan permintaan pertemanan baru ke tabel Pertemanan
 @friend_bp.route("/api/friends/request", methods=["POST"])
 def api_send_friend_request():
     """Mengirimkan permintaan pertemanan baru ke tabel Pertemanan."""
@@ -427,6 +440,7 @@ def api_send_friend_request():
     return api_response(True, msg, data, status_code=201)
 
 
+# [POST /api/friends/<idPertemanan>/respond] Menerima atau menolak permintaan pertemanan
 @friend_bp.route("/api/friends/<idPertemanan>/respond", methods=["POST"])
 def api_respond_friend_request(idPertemanan: str):
     """Menerima atau menolak permintaan pertemanan."""
@@ -444,6 +458,7 @@ def api_respond_friend_request(idPertemanan: str):
     return api_response(True, msg)
 
 
+# [DELETE /api/friends/<idPertemanan>] Menghapus teman dari tabel Pertemanan
 @friend_bp.route("/api/friends/<idPertemanan>", methods=["DELETE"])
 def api_remove_friend(idPertemanan: str):
     """Menghapus teman dari tabel Pertemanan."""

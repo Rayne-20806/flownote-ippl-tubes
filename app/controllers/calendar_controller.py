@@ -14,6 +14,7 @@ from app.utils.db_services import (
     MONTHS_SHORT_ID,
     parse_schedule_title,
     encode_schedule_title,
+    now_wib,
 )
 from app.entities.jadwal_kalender import JadwalKalender
 
@@ -28,6 +29,7 @@ CATEGORY_STYLE = {
 }
 
 
+# Menentukan kategori warna agenda kalender (Kuliah, Praktikum, Tenggat) berdasarkan kata kunci judul
 def _infer_category(judul: str) -> str:
     low = judul.lower()
     if any(k in low for k in ("deadline", "tenggat", "submit", "uas", "uts", "evaluasi", "kuis")):
@@ -39,6 +41,7 @@ def _infer_category(judul: str) -> str:
     return "regular"
 
 
+# Mengubah baris tabel JadwalKalender menjadi dictionary JSON lengkap dengan rentang jam & status waktu
 def _serialize_schedule(row: Dict[str, Any], now_dt: datetime) -> Dict[str, Any]:
     dt: datetime = row["tanggalJadwal"]
     parsed = parse_schedule_title(row.get("judulKegiatan") or "")
@@ -80,6 +83,7 @@ def _serialize_schedule(row: Dict[str, Any], now_dt: datetime) -> Dict[str, Any]
     }
 
 
+# Menyusun struktur grid kalender bulanan (Senin–Minggu) beserta penanda tanggal yang memiliki agenda
 def _build_month_grid(year: int, month: int, agenda_by_date: Dict[str, List[Dict[str, Any]]], selected_day: int) -> List[Dict[str, Any]]:
     cal = pycal.Calendar(firstweekday=0)
     days_out: List[Dict[str, Any]] = []
@@ -97,9 +101,10 @@ def _build_month_grid(year: int, month: int, agenda_by_date: Dict[str, List[Dict
     return days_out
 
 
+# Memastikan jadwal kalender baru/edit tidak berada di tanggal atau jam yang sudah lewat
 def _validate_future_schedule_dt(tgl: date, dt_val: datetime) -> Optional[str]:
     """Memastikan jadwal kalender baru/edit tidak berada di tanggal atau jam yang sudah lewat."""
-    now_min = datetime.now().replace(second=0, microsecond=0)
+    now_min = now_wib().replace(second=0, microsecond=0)
     if tgl < now_min.date():
         return "Tidak dapat menambahkan jadwal pada tanggal yang sudah lewat."
     if dt_val < now_min:
@@ -110,14 +115,17 @@ def _validate_future_schedule_dt(tgl: date, dt_val: datetime) -> Optional[str]:
     return None
 
 
+# Kelas CalendarController: Controller untuk menangani use case UC-07: Sinkronisasi Kalender & Agenda Perkuliahan
 class CalendarController:
     """
     Controller untuk menangani use case UC-07: Sinkronisasi Kalender & Agenda Perkuliahan.
     """
 
+    # Konstruktor: menginisialisasi objek controller CalendarController
     def __init__(self) -> None:
         pass
 
+    # Menambahkan jadwal acara/agenda baru ke JadwalKalender
     def tambahJadwal(
         self,
         idPengguna: str,
@@ -182,7 +190,7 @@ class CalendarController:
                     (new_id,),
                 )
                 row = cursor.fetchone()
-            return _serialize_schedule(row, datetime.now()), "Jadwal agenda berhasil disimpan."
+            return _serialize_schedule(row, now_wib()), "Jadwal agenda berhasil disimpan."
         except Exception as exc:
             print(f"[CalendarController.tambahJadwal] Error: {exc}")
             return None, "Gagal menambahkan jadwal ke database."
@@ -190,6 +198,7 @@ class CalendarController:
             if conn:
                 conn.close()
 
+    # Memperbarui informasi agenda kalender milik idPengguna dan mengembalikan event terbaru
     def ubahJadwal(
         self,
         idKalender: str,
@@ -252,7 +261,7 @@ class CalendarController:
                     (idKalender,),
                 )
                 updated_row = cursor.fetchone()
-            return _serialize_schedule(updated_row, datetime.now()), "Jadwal berhasil diperbarui."
+            return _serialize_schedule(updated_row, now_wib()), "Jadwal berhasil diperbarui."
         except Exception as exc:
             print(f"[CalendarController.ubahJadwal] Error: {exc}")
             return None, "Gagal mengubah jadwal."
@@ -260,6 +269,7 @@ class CalendarController:
             if conn:
                 conn.close()
 
+    # Menghapus agenda dari JadwalKalender milik idPengguna
     def hapusJadwal(self, idKalender: str, idPengguna: str) -> Tuple[bool, str]:
         """Menghapus agenda dari JadwalKalender milik idPengguna."""
         conn = None
@@ -280,9 +290,10 @@ class CalendarController:
             if conn:
                 conn.close()
 
+    # Mengambil seluruh jadwal milik user & metrik bulan tertentu (atau seluruh jadwal)
     def getAgendaBulan(self, idPengguna: str, bulan: Optional[int] = None, tahun: Optional[int] = None) -> Dict[str, Any]:
         """Mengambil seluruh jadwal milik user & metrik bulan tertentu (atau seluruh jadwal)."""
-        now_dt = datetime.now()
+        now_dt = now_wib()
         target_month = bulan or now_dt.month
         target_year = tahun or now_dt.year
         conn = None
@@ -401,6 +412,7 @@ class CalendarController:
 calendar_controller = CalendarController()
 
 
+# Memastikan seluruh rute Kalender hanya diakses user login
 @calendar_bp.before_request
 def require_login():
     """Memastikan seluruh rute Kalender hanya diakses user login."""
@@ -410,6 +422,7 @@ def require_login():
         return redirect(url_for("auth.login"))
 
 
+# [GET /calendar] Menampilkan halaman utama Kalender & Agenda (UC-07) dari MySQL
 @calendar_bp.route("/calendar", methods=["GET"])
 def calendar_page():
     """Menampilkan halaman utama Kalender & Agenda (UC-07) dari MySQL."""
@@ -435,6 +448,7 @@ def calendar_page():
     )
 
 
+# [GET /api/calendar] JSON seluruh agenda kalender user login
 @calendar_bp.route("/api/calendar", methods=["GET"])
 def api_get_calendar():
     """JSON seluruh agenda kalender user login."""
@@ -444,6 +458,7 @@ def api_get_calendar():
     return api_response(True, "Agenda kalender berhasil diambil.", calendar_controller.getAgendaBulan(user_id, month, year))
 
 
+# [POST /api/calendar] Menyimpan jadwal agenda baru ke tabel JadwalKalender
 @calendar_bp.route("/api/calendar", methods=["POST"])
 def api_create_schedule():
     """Menyimpan jadwal agenda baru ke tabel JadwalKalender."""
@@ -475,6 +490,7 @@ def api_create_schedule():
     return api_response(True, msg, {"event": created}, status_code=201)
 
 
+# [PUT /api/calendar/<idJadwal>] Memperbarui agenda jadwal milik user
 @calendar_bp.route("/api/calendar/<idJadwal>", methods=["PUT"])
 def api_update_schedule(idJadwal: str):
     """Memperbarui agenda jadwal milik user."""
@@ -502,6 +518,7 @@ def api_update_schedule(idJadwal: str):
     return api_response(True, msg, {"event": updated})
 
 
+# [DELETE /api/calendar/<idJadwal>] Menghapus jadwal agenda dari JadwalKalender
 @calendar_bp.route("/api/calendar/<idJadwal>", methods=["DELETE"])
 def api_delete_schedule(idJadwal: str):
     """Menghapus jadwal agenda dari JadwalKalender."""

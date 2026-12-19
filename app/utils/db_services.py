@@ -4,12 +4,13 @@
 # konfigurasi default, notifikasi real-time, dan formatting waktu Indonesia.
 # ==============================================================================
 
+import html
 import json
 import re
 import time
 import threading
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List, Set, Optional
 from flask import has_request_context, session
 from database.connection import get_db_connection
@@ -26,7 +27,17 @@ MONTHS_SHORT_ID = [
     "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
 ]
 
+# Zona waktu resmi Indonesia Barat (WIB / UTC+7) yang konsisten di Windows maupun server Linux Railway
+WIB_TZ = timezone(timedelta(hours=7))
 
+
+# Mengembalikan objek datetime naive dalam zona waktu WIB (+07:00) lintas sistem operasi
+def now_wib() -> datetime:
+    """Mengembalikan waktu saat ini dalam zona waktu WIB (+07:00) tanpa bergantung pada TZ sistem operasi."""
+    return datetime.now(WIB_TZ).replace(tzinfo=None)
+
+
+# Memformat datetime Python menjadi string tanggal bahasa Indonesia
 def format_tanggal_id(dt: Optional[datetime], with_time: bool = False) -> str:
     """Memformat datetime Python menjadi string tanggal bahasa Indonesia."""
     if not isinstance(dt, datetime):
@@ -37,17 +48,19 @@ def format_tanggal_id(dt: Optional[datetime], with_time: bool = False) -> str:
     return base
 
 
+# Memformat selisih waktu ke bahasa Indonesia yang mudah dibaca
 def format_relative_id(dt: Optional[datetime]) -> str:
     """Memformat selisih waktu ke bahasa Indonesia yang mudah dibaca."""
     if not isinstance(dt, datetime):
         return "Baru saja"
-    now = datetime.now()
+    now = now_wib()
     diff = now - dt
     secs = int(diff.total_seconds())
-    if secs < 0:
-        return f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year}, {dt.strftime('%H:%M')}"
-    if secs < 60:
+    # Toleransi selisih jam kecil (<= 60 detik) agar catatan baru tetap tampil "Baru saja"
+    if -60 <= secs < 60:
         return "Baru saja"
+    if secs < -60:
+        return f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year}, {dt.strftime('%H:%M')}"
     mins = secs // 60
     if mins < 60:
         return f"Diperbarui {mins} menit lalu"
@@ -59,12 +72,15 @@ def format_relative_id(dt: Optional[datetime]) -> str:
     return f"{dt.day} {MONTHS_SHORT_ID[dt.month]} {dt.year}, {dt.strftime('%H:%M')}"
 
 
+# Menghapus tag HTML & meng-unescape entitas (&amp;, &quot;) untuk cuplikan teks bersih pada kartu catatan
 def strip_html(html_text: str) -> str:
     """Menghapus tag HTML untuk membuat cuplikan teks bersih pada kartu catatan."""
     text = re.sub(r"<[^>]+>", " ", str(html_text or ""))
+    text = html.unescape(text)
     return re.sub(r"\s+", " ", text).strip()
 
 
+# Menghasilkan maksimal 2 huruf inisial dari nama lengkap
 def compute_initials(nama: str) -> str:
     """Menghasilkan maksimal 2 huruf inisial dari nama lengkap."""
     parts = [p for p in str(nama or "").strip().split() if p]
@@ -75,6 +91,7 @@ def compute_initials(nama: str) -> str:
     return "FN"
 
 
+# Mem-parsing kolom Keranjang.listIdProduk menjadi list string ID produk
 def parse_product_list(raw_val: Any) -> List[str]:
     """Mem-parsing kolom Keranjang.listIdProduk menjadi list string ID produk."""
     if isinstance(raw_val, list):
@@ -90,6 +107,7 @@ def parse_product_list(raw_val: Any) -> List[str]:
     return [x.strip() for x in str(raw_val).split(",") if x.strip()]
 
 
+# Mengambil path lokal `/static/uploads/...` yang tertanam di HTML catatan
 def extract_upload_paths_from_html(html_text: str) -> List[str]:
     """Mengambil path lokal `/static/uploads/...` yang tertanam di HTML catatan."""
     if not html_text:
@@ -97,6 +115,7 @@ def extract_upload_paths_from_html(html_text: str) -> List[str]:
     return re.findall(r"/static/uploads/[^\s\"'<>]+", str(html_text))
 
 
+# Menghapus berkas fisik lampiran lokal yang berada secara aman di bawah `static/uploads/` beserta subdirektori user jika sudah kosong
 def delete_local_upload_files(paths: List[str], root_dir: Optional[str] = None) -> int:
     """
     Menghapus berkas fisik lampiran lokal yang berada secara aman di bawah `static/uploads/`
@@ -142,6 +161,7 @@ ONLINE_TTL_SECONDS = 300
 _PRESENCE_LOCK = threading.Lock()
 
 
+# Mengembalikan path file instance/online_presence.json dan memastikan folder instance/ tersedia
 def _presence_file_path(root_dir: Optional[str] = None) -> Path:
     base_root = Path(root_dir) if root_dir else Path(__file__).resolve().parents[2]
     inst_dir = base_root / "instance"
@@ -149,6 +169,7 @@ def _presence_file_path(root_dir: Optional[str] = None) -> Path:
     return inst_dir / "online_presence.json"
 
 
+# Membaca peta timestamp aktivitas terakhir pengguna dari file presence JSON
 def _load_presence_map(root_dir: Optional[str] = None) -> Dict[str, float]:
     path = _presence_file_path(root_dir)
     if not path.is_file():
@@ -162,6 +183,7 @@ def _load_presence_map(root_dir: Optional[str] = None) -> Dict[str, float]:
     return {}
 
 
+# Menyimpan peta timestamp aktivitas terakhir pengguna ke file presence JSON
 def _save_presence_map(data: Dict[str, float], root_dir: Optional[str] = None) -> None:
     path = _presence_file_path(root_dir)
     try:
@@ -170,6 +192,7 @@ def _save_presence_map(data: Dict[str, float], root_dir: Optional[str] = None) -
         pass
 
 
+# Mencatat aktivitas terakhir pengguna agar status online (titik hijau) tampil real-time
 def mark_user_online(id_pengguna: str, root_dir: Optional[str] = None) -> None:
     """Mencatat aktivitas terakhir pengguna agar status online (titik hijau) tampil real-time."""
     uid = str(id_pengguna or "").strip()
@@ -184,6 +207,7 @@ def mark_user_online(id_pengguna: str, root_dir: Optional[str] = None) -> None:
         _save_presence_map(data, root_dir)
 
 
+# Menandai pengguna langsung offline (titik abu-abu) saat logout / sesi habis
 def mark_user_offline(id_pengguna: str, root_dir: Optional[str] = None) -> None:
     """Menandai pengguna langsung offline (titik abu-abu) saat logout / sesi habis."""
     uid = str(id_pengguna or "").strip()
@@ -196,6 +220,7 @@ def mark_user_offline(id_pengguna: str, root_dir: Optional[str] = None) -> None:
             _save_presence_map(data, root_dir)
 
 
+# Mengembalikan himpunan idPengguna yang sedang aktif dalam jendela ttl_seconds terakhir
 def get_online_user_ids(ttl_seconds: int = ONLINE_TTL_SECONDS, root_dir: Optional[str] = None) -> Set[str]:
     """Mengembalikan himpunan idPengguna yang sedang aktif dalam jendela ttl_seconds terakhir."""
     now = time.time()
@@ -204,6 +229,7 @@ def get_online_user_ids(ttl_seconds: int = ONLINE_TTL_SECONDS, root_dir: Optiona
     return {uid for uid, ts in data.items() if (now - ts) <= ttl_seconds}
 
 
+# Memeriksa apakah pengguna tertentu sedang online
 def is_user_online(id_pengguna: str, ttl_seconds: int = ONLINE_TTL_SECONDS, root_dir: Optional[str] = None) -> bool:
     """Memeriksa apakah pengguna tertentu sedang online."""
     uid = str(id_pengguna or "").strip()
@@ -212,6 +238,7 @@ def is_user_online(id_pengguna: str, ttl_seconds: int = ONLINE_TTL_SECONDS, root
     return uid in get_online_user_ids(ttl_seconds=ttl_seconds, root_dir=root_dir)
 
 
+# Mengembalikan URL lokal foto profil pengguna bila tersedia di static/uploads/avatars/
 def get_user_avatar_url(id_pengguna: str, root_dir: Optional[str] = None) -> Optional[str]:
     """Mengembalikan URL lokal foto profil pengguna bila tersedia di static/uploads/avatars/."""
     safe_uid = re.sub(r"[^A-Za-z0-9_\-]", "", str(id_pengguna or "").strip())
@@ -229,6 +256,7 @@ def get_user_avatar_url(id_pengguna: str, root_dir: Optional[str] = None) -> Opt
     return None
 
 
+# Menghapus berkas foto profil lama milik id_pengguna dari static/uploads/avatars/
 def delete_user_avatar_files(id_pengguna: str, root_dir: Optional[str] = None) -> int:
     """Menghapus berkas foto profil lama milik id_pengguna dari static/uploads/avatars/."""
     safe_uid = re.sub(r"[^A-Za-z0-9_\-]", "", str(id_pengguna or "").strip())
@@ -250,6 +278,7 @@ def delete_user_avatar_files(id_pengguna: str, root_dir: Optional[str] = None) -
     return removed
 
 
+# Mem-parsing isiTugas (plain text lama atau JSON terstruktur dengan substeps, tenggat waktu, pengingat, dan catatan tambahan) menjadi...
 def parse_todo_payload(raw_val: Any) -> Dict[str, Any]:
     """
     Mem-parsing isiTugas (plain text lama atau JSON terstruktur dengan substeps,
@@ -303,6 +332,7 @@ def parse_todo_payload(raw_val: Any) -> Dict[str, Any]:
     }
 
 
+# Mengemas isi tugas + metadata opsional ke format simpan TugasToDo
 def encode_todo_payload(
     title: str,
     tenggat: str = "",
@@ -334,6 +364,7 @@ def encode_todo_payload(
     )
 
 
+# Mem-parsing kolom JadwalKalender.judulKegiatan (format lama maupun format bermetadata `[HH:MM|category] Judul • Deskripsi`) tanpa me...
 def parse_schedule_title(raw_val: Any) -> Dict[str, str]:
     """
     Mem-parsing kolom JadwalKalender.judulKegiatan (format lama maupun format
@@ -365,6 +396,7 @@ def parse_schedule_title(raw_val: Any) -> Dict[str, str]:
     }
 
 
+# Mengemas judul jadwal, jam selesai, kategori, & deskripsi ke kolom judulKegiatan (VARCHAR 150)
 def encode_schedule_title(
     title: str,
     end_time: str = "",
@@ -389,6 +421,7 @@ def encode_schedule_title(
     return f"{prefix}{body}"[:max_len]
 
 
+# Memastikan baris Konfigurasi ada di MySQL untuk id_pengguna dan mengembalikannya
 def ensure_default_config(conn, id_pengguna: str) -> Dict[str, Any]:
     """
     Memastikan baris Konfigurasi ada di MySQL untuk id_pengguna dan mengembalikannya.
@@ -425,12 +458,104 @@ def ensure_default_config(conn, id_pengguna: str) -> Dict[str, Any]:
         }
 
 
+# Peta NIM/NIP akademik asli untuk akun seed bawaan (USR001-USR005 & ADM001)
+SEEDED_USER_NIM_MAP: Dict[str, str] = {
+    "USR001": "103112400109",
+    "USR002": "103112400104",
+    "USR003": "103112400094",
+    "USR004": "103112400110",
+    "USR005": "103112400117",
+    "ADM001": "ADM-ROOT-001",
+}
+
+# Konstanta produk & durasi validasi langganan Premium (1 bulan = 30 hari kalender)
+PREMIUM_SUBSCRIPTION_PRODUCT_ID = "PRD005"
+PREMIUM_SUBSCRIPTION_DAYS = 30
+
+
+# Mengembalikan nomor NIM/NIP tampilan (memetakan akun seed USR001-USR005 ke NIM asli; akun baru langsung pakai idPengguna)
+def resolve_display_nim(id_pengguna: str) -> str:
+    """Mengembalikan NIM/NIP tampilan agar akun seed tidak tampil sebagai ID internal USR001."""
+    uid = str(id_pengguna or "").strip()
+    return SEEDED_USER_NIM_MAP.get(uid.upper(), uid)
+
+
+# Memvalidasi status langganan Premium 1 bulan (PRD005) berdasarkan tanggal transaksi lunas + 30 hari
+def get_user_subscription_info(conn, id_pengguna: str) -> Dict[str, Any]:
+    """
+    Memvalidasi masa berlaku paket FlowNote Premium Subscription 1 Bulan (PRD005).
+    Langganan dianggap aktif hanya jika transaksi lunas terbaru masih berada dalam rentang 30 hari.
+    """
+    now = now_wib()
+    latest_sub_dt: Optional[datetime] = None
+
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT t.tglTransaksi, k.listIdProduk
+            FROM TransaksiPoS t
+            JOIN Keranjang k ON t.idKeranjang = k.idKeranjang
+            WHERE t.idPengguna = %s AND LOWER(t.statusPembayaran) = 'lunas'
+            ORDER BY t.tglTransaksi DESC;
+            """,
+            (id_pengguna,),
+        )
+        for row in cursor.fetchall():
+            pids = parse_product_list(row.get("listIdProduk"))
+            if PREMIUM_SUBSCRIPTION_PRODUCT_ID in pids:
+                tgl = row.get("tglTransaksi")
+                if isinstance(tgl, datetime):
+                    latest_sub_dt = tgl
+                    break
+
+    if not latest_sub_dt:
+        return {
+            "is_active": False,
+            "is_expired": False,
+            "started_at": None,
+            "expires_at": None,
+            "days_left": 0,
+            "expires_display": "",
+            "status_note": "Upgrade ke Premium (30 hari) untuk membuka akses tak terbatas ke seluruh template di Digital Store.",
+        }
+
+    expires_at = latest_sub_dt + timedelta(days=PREMIUM_SUBSCRIPTION_DAYS)
+    expires_display = format_tanggal_id(expires_at, with_time=False)
+
+    if now <= expires_at:
+        remaining_secs = (expires_at - now).total_seconds()
+        days_left = max(1, int((remaining_secs + 86399) // 86400))
+        return {
+            "is_active": True,
+            "is_expired": False,
+            "started_at": latest_sub_dt,
+            "expires_at": expires_at,
+            "days_left": days_left,
+            "expires_display": expires_display,
+            "status_note": f"Langganan 1 bulan aktif hingga {expires_display} ({days_left} hari tersisa). Seluruh template Digital Store terbuka penuh.",
+        }
+
+    return {
+        "is_active": False,
+        "is_expired": True,
+        "started_at": latest_sub_dt,
+        "expires_at": expires_at,
+        "days_left": 0,
+        "expires_display": expires_display,
+        "status_note": f"Masa berlaku langganan 1 bulan telah berakhir pada {expires_display}. Perpanjang di Digital Store untuk membuka kembali semua template.",
+    }
+
+
+# Mengembalikan himpunan idProduk yang sah dimiliki user (template satuan seumur hidup; PRD005 divalidasi aktif 30 hari)
 def get_user_owned_product_ids(conn, id_pengguna: str) -> Set[str]:
     """
     Mengembalikan himpunan idProduk yang sah dimiliki user berdasarkan
     TransaksiPoS berstatus 'Lunas' yang terhubung ke Keranjang.
+    Khusus paket langganan 1 bulan (PRD005), kepemilikan hanya aktif selama <= 30 hari sejak tglTransaksi.
     """
     owned: Set[str] = set()
+    sub_info = get_user_subscription_info(conn, id_pengguna)
+
     with conn.cursor() as cursor:
         cursor.execute(
             """
@@ -443,10 +568,17 @@ def get_user_owned_product_ids(conn, id_pengguna: str) -> Set[str]:
         )
         for row in cursor.fetchall():
             for pid in parse_product_list(row.get("listIdProduk")):
+                if pid == PREMIUM_SUBSCRIPTION_PRODUCT_ID:
+                    continue
                 owned.add(pid)
+
+    if sub_info["is_active"]:
+        owned.add(PREMIUM_SUBSCRIPTION_PRODUCT_ID)
+
     return owned
 
 
+# Mengambil daftar notifikasi real-time milik pengguna dari MySQL: 1
 def get_user_notifications(
     conn,
     id_pengguna: str,
@@ -596,12 +728,14 @@ def get_user_notifications(
     return items
 
 
+# Menghitung total notifikasi aktif belum dibaca milik pengguna
 def get_user_notif_count(conn, id_pengguna: str, read_ids: Optional[Set[str]] = None) -> int:
     """Menghitung total notifikasi aktif belum dibaca milik pengguna."""
     items = get_user_notifications(conn, id_pengguna, read_ids=read_ids)
     return sum(1 for item in items if item.get("is_unread"))
 
 
+# Mengambil data konteks global untuk Jinja2 (sidebar notebooks, tema MySQL, template store yang dimiliki, status premium, dan badge n...
 def build_global_template_context(id_pengguna: str) -> Dict[str, Any]:
     """
     Mengambil data konteks global untuk Jinja2 (sidebar notebooks, tema MySQL,

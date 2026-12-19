@@ -7,17 +7,14 @@ import os
 import time
 from datetime import timedelta
 
-# Pastikan zona waktu server (terutama Linux/PythonAnywhere) sinkron dengan WIB
-os.environ.setdefault("TZ", "Asia/Jakarta")
-if hasattr(time, "tzset"):
-    time.tzset()
-
+# Catatan: Zona waktu WIB (+07:00) ditangani secara lintas-OS melalui now_wib() & MySQL SET time_zone='+07:00'
 from flask import Flask, send_from_directory, session, request, redirect, url_for, jsonify
 from werkzeug.middleware.proxy_fix import ProxyFix
 from config.settings import Config
 from app.utils.db_services import build_global_template_context, mark_user_online, mark_user_offline
 
 
+# Inisialisasi instance aplikasi Flask dengan arsitektur BCE: - Boundary: template_folder diset ke direktori 'boundary' - Static: stat...
 def create_app():
     """
     Inisialisasi instance aplikasi Flask dengan arsitektur BCE:
@@ -36,6 +33,7 @@ def create_app():
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
+    # Batasi sesi non-remember agar otomatis kedaluwarsa bila idle > 30 menit
     @app.before_request
     def enforce_ephemeral_session_idle():
         """Batasi sesi non-remember agar otomatis kedaluwarsa bila idle > 30 menit."""
@@ -56,6 +54,7 @@ def create_app():
             mark_user_online(user["idPengguna"])
         return None
 
+    # Menyuntikkan konteks global (tema, sidebar notebook, template dimiliki, & jumlah notifikasi) ke seluruh template Jinja2
     @app.context_processor
     def inject_flownote_context():
         user = session.get("user")
@@ -100,6 +99,7 @@ def create_app():
     app.register_blueprint(search_bp)
     app.register_blueprint(share_bp)
 
+    # [GET /favicon.ico] Menyajikan berkas favicon resmi FlowNote di root URL
     @app.route('/favicon.ico')
     def favicon():
         """Menyajikan berkas favicon resmi FlowNote di root URL."""

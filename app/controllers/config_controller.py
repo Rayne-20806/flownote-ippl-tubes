@@ -18,6 +18,8 @@ from app.utils.helpers import (
 from app.utils.db_services import (
     ensure_default_config,
     get_user_owned_product_ids,
+    get_user_subscription_info,
+    resolve_display_nim,
     compute_initials,
     get_user_notifications,
     get_user_avatar_url,
@@ -28,15 +30,18 @@ from app.entities.konfigurasi import Konfigurasi
 config_bp = Blueprint("config", __name__)
 
 
+# Kelas ConfigController: Controller untuk menangani use case UC-03 / UC-09: Pengaturan Preferensi Sistem
 class ConfigController:
     """
     Controller untuk menangani use case UC-03 / UC-09: Pengaturan Preferensi Sistem.
     Terhubung langsung ke tabel Konfigurasi, Pengguna, MahasiswaDosen, dan JadwalKalender.
     """
 
+    # Konstruktor: menginisialisasi objek controller ConfigController
     def __init__(self) -> None:
         pass
 
+    # Mengambil data profil lengkap & pengaturan preferensi aktif milik pengguna
     def getPengaturan(self, idPengguna: str) -> Optional[Dict[str, Any]]:
         """Mengambil data profil lengkap & pengaturan preferensi aktif milik pengguna."""
         conn = None
@@ -82,14 +87,15 @@ class ConfigController:
                 notif_aktif = True if total_j == 0 else (active_j > 0)
 
             owned_ids = get_user_owned_product_ids(conn, idPengguna)
-            is_premium = "PRD005" in owned_ids
+            sub_info = get_user_subscription_info(conn, idPengguna)
+            is_premium = sub_info["is_active"]
 
             return {
                 "profile": {
                     "idPengguna": user["idPengguna"],
                     "nama_lengkap": user["namaLengkap"],
                     "email_institusi": user["email"],
-                    "nim": user["idPengguna"],
+                    "nim": resolve_display_nim(user["idPengguna"]),
                     "departemen_fakultas": user.get("prodi") or ("Administrator Sistem" if user["tipeAkun"] == "Admin" else "Informatika"),
                     "initials": compute_initials(user["namaLengkap"]),
                     "avatar_url": get_user_avatar_url(user["idPengguna"]),
@@ -104,7 +110,15 @@ class ConfigController:
                     "autosave_enabled": cfg_entity.getAutoSaveAktif(),
                     "notifications_enabled": notif_aktif,
                     "is_premium": is_premium,
-                    "license_tier": "FlowNote Premium" if is_premium else "FlowNote Basic",
+                    "is_premium_expired": sub_info["is_expired"],
+                    "premium_expires_display": sub_info["expires_display"],
+                    "premium_days_left": sub_info["days_left"],
+                    "premium_status_note": sub_info["status_note"],
+                    "license_tier": (
+                        "FlowNote Premium (Aktif)"
+                        if is_premium
+                        else ("FlowNote Basic (Langganan Berakhir)" if sub_info["is_expired"] else "FlowNote Basic")
+                    ),
                     "app_version": "v2.0.4",
                     "compliance": "ISO/IEC 27001",
                 },
@@ -116,6 +130,7 @@ class ConfigController:
             if conn:
                 conn.close()
 
+    # Memperbarui tema tampilan (Light / Dark) ke MySQL
     def updateTema(self, idPengguna: str, tema: str) -> bool:
         """Memperbarui tema tampilan (Light / Dark) ke MySQL."""
         normalized = "Dark" if str(tema).strip().lower() == "dark" else "Light"
@@ -136,6 +151,7 @@ class ConfigController:
             if conn:
                 conn.close()
 
+    # Memperbarui preferensi bahasa antarmuka
     def updateBahasa(self, idPengguna: str, bahasa: str) -> bool:
         """Memperbarui preferensi bahasa antarmuka."""
         val = str(bahasa or "Indonesia").strip()[:20] or "Indonesia"
@@ -156,6 +172,7 @@ class ConfigController:
             if conn:
                 conn.close()
 
+    # Mengaktifkan atau menonaktifkan auto-save pada editor catatan
     def updateAutoSave(self, idPengguna: str, aktif: bool) -> bool:
         """Mengaktifkan atau menonaktifkan auto-save pada editor catatan."""
         conn = None
@@ -175,6 +192,7 @@ class ConfigController:
             if conn:
                 conn.close()
 
+    # Mengaktifkan atau menonaktifkan pengingat jadwal di tabel JadwalKalender
     def toggleNotifikasi(self, idPengguna: str, aktif: bool) -> bool:
         """Mengaktifkan atau menonaktifkan pengingat jadwal di tabel JadwalKalender."""
         conn = None
@@ -193,6 +211,7 @@ class ConfigController:
             if conn:
                 conn.close()
 
+    # Memperbarui nama lengkap dan prodi pengguna; email institusi dikunci sesuai SKPL
     def updateProfil(
         self, idPengguna: str, namaLengkap: str, email: str, prodi: str
     ) -> tuple[bool, str]:
@@ -272,6 +291,7 @@ def settings_page():
     )
 
 
+# [GET /api/settings] Mengembalikan JSON profil dan preferensi milik pengguna login
 @config_bp.route("/api/settings", methods=["GET"])
 def api_get_settings():
     """Mengembalikan JSON profil dan preferensi milik pengguna login."""
@@ -282,6 +302,7 @@ def api_get_settings():
     return api_response(True, "Pengaturan berhasil diambil.", data)
 
 
+# [PUT/POST /api/settings/profile] Menyimpan perubahan nama & prodi pengguna; menolak upaya penggantian email terkunci
 @config_bp.route("/api/settings/profile", methods=["PUT", "POST"])
 def api_update_profile():
     """Menyimpan perubahan nama & prodi pengguna; menolak upaya penggantian email terkunci."""
@@ -306,6 +327,7 @@ def api_update_profile():
     return api_response(True, msg, data)
 
 
+# Memvalidasi magic bytes header gambar agar berkas bukan skrip/eksekutabel tersamar
 def _is_valid_raster_image(raw_head: bytes, ext: str) -> bool:
     """Memvalidasi magic bytes header gambar agar berkas bukan skrip/eksekutabel tersamar."""
     if ext == ".png":
@@ -317,6 +339,7 @@ def _is_valid_raster_image(raw_head: bytes, ext: str) -> bool:
     return False
 
 
+# [POST /api/settings/avatar] Mengunggah & memvalidasi foto profil pengguna ke static/uploads/avatars/
 @config_bp.route("/api/settings/avatar", methods=["POST"])
 def api_upload_avatar():
     """Mengunggah & memvalidasi foto profil pengguna ke static/uploads/avatars/."""
@@ -360,6 +383,7 @@ def api_upload_avatar():
     return api_response(True, "Foto profil berhasil diperbarui!", {"avatar_url": avatar_url}, status_code=200)
 
 
+# [DELETE /api/settings/avatar] Menghapus foto profil khusus dan mengembalikan tampilan ke inisial nama
 @config_bp.route("/api/settings/avatar", methods=["DELETE"])
 def api_delete_avatar():
     """Menghapus foto profil khusus dan mengembalikan tampilan ke inisial nama."""
@@ -375,6 +399,7 @@ def api_delete_avatar():
     )
 
 
+# [PUT/POST /api/settings/theme] Memperbarui modeTema ('Light' / 'Dark') pada tabel Konfigurasi
 @config_bp.route("/api/settings/theme", methods=["PUT", "POST"])
 def api_update_theme():
     """Memperbarui modeTema ('Light' / 'Dark') pada tabel Konfigurasi."""
@@ -388,6 +413,7 @@ def api_update_theme():
     return api_response(True, f"Mode tema {normalized} berhasil disimpan.", {"theme": normalized})
 
 
+# [PUT/POST /api/settings/preferences] Memperbarui autoSaveAktif, notifikasiAktif, dan bahasa pengguna
 @config_bp.route("/api/settings/preferences", methods=["PUT", "POST"])
 def api_update_preferences():
     """Memperbarui autoSaveAktif, notifikasiAktif, dan bahasa pengguna."""
@@ -412,6 +438,7 @@ def api_update_preferences():
     return api_response(True, "Preferensi sistem berhasil diperbarui.", data["pref"] if data else None)
 
 
+# [GET /api/notifications] Mengembalikan daftar notifikasi real-time milik pengguna login dari MySQL
 @config_bp.route("/api/notifications", methods=["GET"])
 def api_get_notifications():
     """Mengembalikan daftar notifikasi real-time milik pengguna login dari MySQL."""
@@ -439,6 +466,7 @@ def api_get_notifications():
             conn.close()
 
 
+# [POST /api/notifications/read] Menandai satu atau seluruh notifikasi aktif sebagai sudah dibaca di sesi pengguna
 @config_bp.route("/api/notifications/read", methods=["POST"])
 def api_mark_notifications_read():
     """Menandai satu atau seluruh notifikasi aktif sebagai sudah dibaca di sesi pengguna."""

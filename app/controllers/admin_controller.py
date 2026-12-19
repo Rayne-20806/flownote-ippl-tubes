@@ -24,6 +24,7 @@ admin_bp = Blueprint("admin", __name__)
 ALLOWED_STORE_EXT = {".pdf", ".fnote", ".notion", ".markdown", ".docx", ".latex"}
 
 
+# Mengambil seluruh data produk katalog Digital Store dari tabel ProdukDigital untuk panel Admin
 def _fetch_admin_products():
     conn = None
     items = []
@@ -57,6 +58,7 @@ def _fetch_admin_products():
             conn.close()
 
 
+# RBAC ketat: hanya akun Admin yang diizinkan mengakses panel & API Admin
 @admin_bp.before_request
 def require_admin_auth():
     """RBAC ketat: hanya akun Admin yang diizinkan mengakses panel & API Admin."""
@@ -71,12 +73,14 @@ def require_admin_auth():
         return redirect(url_for("auth.dashboard"))
 
 
+# [GET /admin] [GET /admin/] Rute root /admin yang otomatis mengarahkan Admin ke halaman Manajemen Database (/admin/database)
 @admin_bp.route("/admin", methods=["GET"])
 @admin_bp.route("/admin/", methods=["GET"])
 def admin_root():
     return redirect("/admin/database")
 
 
+# [GET /admin/database] Panel Manajemen Database MySQL (UC-14) dengan data nyata dari MySQL
 @admin_bp.route("/admin/database", methods=["GET"])
 def admin_database():
     """Panel Manajemen Database MySQL (UC-14) dengan data nyata dari MySQL."""
@@ -91,6 +95,7 @@ def admin_database():
     )
 
 
+# [GET /admin/store] Panel Kelola Produk Digital Store (UC-15) terhubung MySQL ProdukDigital
 @admin_bp.route("/admin/store", methods=["GET"])
 def admin_store():
     """Panel Kelola Produk Digital Store (UC-15) terhubung MySQL ProdukDigital."""
@@ -106,12 +111,14 @@ def admin_store():
     )
 
 
+# [GET /api/admin/store/products] Endpoint API untuk mengambil daftar lengkap produk Digital Store pada panel Admin
 @admin_bp.route("/api/admin/store/products", methods=["GET"])
 def api_admin_list_products():
     items = _fetch_admin_products()
     return api_response(True, "Katalog admin diambil.", {"products": items})
 
 
+# [POST /api/admin/store/products] Menambah produk baru ke tabel ProdukDigital + simpan file template bila ada
 @admin_bp.route("/api/admin/store/products", methods=["POST"])
 def api_admin_create_product():
     """Menambah produk baru ke tabel ProdukDigital + simpan file template bila ada."""
@@ -176,6 +183,7 @@ def api_admin_create_product():
             conn.close()
 
 
+# [PUT/PATCH /api/admin/store/products/<idProduk>] Memperbarui produk di tabel ProdukDigital
 @admin_bp.route("/api/admin/store/products/<idProduk>", methods=["PUT", "PATCH"])
 def api_admin_update_product(idProduk: str):
     """Memperbarui produk di tabel ProdukDigital."""
@@ -236,6 +244,7 @@ def api_admin_update_product(idProduk: str):
             conn.close()
 
 
+# [DELETE /api/admin/store/products/<idProduk>] Menghapus produk dari tabel ProdukDigital beserta berkas template unggahannya
 @admin_bp.route("/api/admin/store/products/<idProduk>", methods=["DELETE"])
 def api_admin_delete_product(idProduk: str):
     """Menghapus produk dari tabel ProdukDigital beserta berkas template unggahannya."""
@@ -259,6 +268,7 @@ def api_admin_delete_product(idProduk: str):
             conn.close()
 
 
+# [GET /api/admin/store/report] Mengunduh laporan rekapitulasi katalog produk store & transaksi PoS dalam format PDF (atau JSON jika ?format=json)
 @admin_bp.route("/api/admin/store/report", methods=["GET"])
 def api_admin_store_report():
     """Mengunduh laporan rekapitulasi katalog produk store & transaksi PoS dalam format PDF (atau JSON jika ?format=json)."""

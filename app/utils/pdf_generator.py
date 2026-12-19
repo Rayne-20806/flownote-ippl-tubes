@@ -3,16 +3,26 @@
 # Menghasilkan file PDF v1.4 standar (RFC / ISO-32000) tanpa dependensi eksternal
 # ==============================================================================
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List
 
+WIB_TZ = timezone(timedelta(hours=7))
 
+
+# Mengembalikan waktu saat ini dalam zona waktu WIB (+07:00) untuk stempel dokumen PDF
+def _now_wib() -> datetime:
+    """Mengembalikan waktu WIB (+07:00) agar timestamp dokumen PDF selalu akurat di cloud maupun lokal."""
+    return datetime.now(WIB_TZ).replace(tzinfo=None)
+
+
+# Escape karakter khusus PDF string literal (\, (, )) dan normalisasi ASCII
 def _pdf_escape(text: str) -> str:
     """Escape karakter khusus PDF string literal (\\, (, )) dan normalisasi ASCII."""
     safe = str(text or "").encode("latin-1", "replace").decode("latin-1")
     return safe.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
+# Memformat angka nominal biaya menjadi teks Rupiah untuk ditampilkan pada dokumen PDF
 def _format_rp(amount: float) -> str:
     try:
         val = int(round(float(amount or 0)))
@@ -21,6 +31,7 @@ def _format_rp(amount: float) -> str:
     return f"Rp {val:,}".replace(",", ".")
 
 
+# Membuat dokumen PDF E-Receipt resmi FlowNote Digital Store
 def generate_receipt_pdf(receipt_data: Dict[str, Any]) -> bytes:
     """
     Membuat dokumen PDF E-Receipt resmi FlowNote Digital Store.
@@ -34,7 +45,7 @@ def generate_receipt_pdf(receipt_data: Dict[str, Any]) -> bytes:
     if isinstance(tgl, datetime):
         tgl_str = tgl.strftime("%d %b %Y %H:%M WIB")
     else:
-        tgl_str = str(tgl) or datetime.now().strftime("%d %b %Y %H:%M WIB")
+        tgl_str = str(tgl) or _now_wib().strftime("%d %b %Y %H:%M WIB")
 
     customer_name = receipt_data.get("namaLengkap", "Mahasiswa Telkom")
     customer_email = receipt_data.get("email", "-")
@@ -159,6 +170,7 @@ def generate_receipt_pdf(receipt_data: Dict[str, Any]) -> bytes:
     return bytes(pdf)
 
 
+# Menghasilkan file PDF A4 sederhana dari konten catatan akademik FlowNote v2.0
 def generate_note_pdf(note_data: Dict[str, Any]) -> bytes:
     """
     Menghasilkan file PDF A4 sederhana dari konten catatan akademik FlowNote v2.0.
@@ -235,6 +247,7 @@ def generate_note_pdf(note_data: Dict[str, Any]) -> bytes:
     return bytes(pdf)
 
 
+# Menghasilkan berkas PDF A4 ringkasan daftar catatan pengguna (FR-002 / Ekspor Ringkasan)
 def generate_notes_summary_pdf(notes: List[Dict[str, Any]], user_name: str = "Pengguna FlowNote") -> bytes:
     """
     Menghasilkan berkas PDF A4 ringkasan daftar catatan pengguna (FR-002 / Ekspor Ringkasan).
@@ -242,12 +255,13 @@ def generate_notes_summary_pdf(notes: List[Dict[str, Any]], user_name: str = "Pe
     """
     import textwrap
 
-    generated_at = datetime.now().strftime("%d %b %Y %H:%M WIB")
+    generated_at = _now_wib().strftime("%d %b %Y %H:%M WIB")
     header_title = "RINGKASAN CATATAN AKADEMIK - FLOWNOTE v2.0"
     header_sub = f"Pemilik: {_pdf_escape(user_name)} | Total: {len(notes)} Catatan | Diekspor: {generated_at}"
 
     pages_ops: List[List[str]] = []
 
+    # Menyiapkan kanvas halaman PDF baru beserta header/footer standar FlowNote
     def _new_page(is_first: bool) -> List[str]:
         ops_p: List[str] = []
         if is_first:
@@ -359,6 +373,7 @@ def generate_notes_summary_pdf(notes: List[Dict[str, Any]], user_name: str = "Pe
     return bytes(pdf)
 
 
+# Menghasilkan Laporan Katalog Digital Store & Statistik PoS resmi (PDF A4) untuk Panel Administrator FlowNote v2.0 (UC-15)
 def generate_admin_store_report_pdf(
     products: List[Dict[str, Any]],
     stats: Dict[str, Any],
@@ -367,7 +382,7 @@ def generate_admin_store_report_pdf(
     Menghasilkan Laporan Katalog Digital Store & Statistik PoS resmi (PDF A4)
     untuk Panel Administrator FlowNote v2.0 (UC-15).
     """
-    generated_at = datetime.now().strftime("%d %b %Y %H:%M WIB")
+    generated_at = _now_wib().strftime("%d %b %Y %H:%M WIB")
     active_cnt = sum(1 for p in products if str(p.get("status", "")).lower() == "aktif")
     draft_cnt = len(products) - active_cnt
 
@@ -378,6 +393,7 @@ def generate_admin_store_report_pdf(
 
     pages_ops: List[List[str]] = []
 
+    # Menyiapkan kanvas halaman PDF baru beserta header/footer standar FlowNote
     def _new_page(is_first: bool) -> List[str]:
         ops_p: List[str] = []
         if is_first:
@@ -410,6 +426,7 @@ def generate_admin_store_report_pdf(
             ])
         return ops_p
 
+    # Menggambar baris header tabel berlatar warna burgundy pada laporan katalog PDF Admin
     def _draw_table_header(ops_p: List[str], y_pos: int) -> None:
         ops_p.append(f"0.482 0.247 0.294 rg 40 {y_pos - 6} 515 22 re f")
         ops_p.append("1 1 1 rg")

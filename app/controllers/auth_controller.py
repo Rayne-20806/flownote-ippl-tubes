@@ -18,20 +18,24 @@ from app.utils.db_services import (
     parse_schedule_title,
     mark_user_online,
     mark_user_offline,
+    now_wib,
     MONTHS_SHORT_ID,
 )
 
 # Blueprint Flask untuk modul Autentikasi Pengguna
 auth_bp = Blueprint('auth', __name__)
 
+# Kelas AuthController: Controller untuk menangani use case autentikasi (UC-01: Registrasi, UC-02: Login)
 class AuthController:
     """
     Controller untuk menangani use case autentikasi (UC-01: Registrasi, UC-02: Login).
     Menerapkan pemrosesan logika bisnis, hashing password dengan Bcrypt, dan query database MySQL.
     """
+    # Konstruktor: menginisialisasi objek controller AuthController
     def __init__(self) -> None:
         pass
 
+    # Mendaftarkan akun Pengguna baru ke dalam basis data MySQL dengan pesan status jelas
     def register_akun(
         self,
         namaLengkap: str,
@@ -109,6 +113,7 @@ class AuthController:
             print(f"[AuthController.register] Error: {e}")
             return False, "Terjadi kesalahan saat memproses pendaftaran akun."
 
+    # Wrapper kompatibilitas untuk pendaftaran akun baru yang mengembalikan bool
     def register(
         self,
         namaLengkap: str,
@@ -129,6 +134,7 @@ class AuthController:
         )
         return ok
 
+    # Memvalidasi kredensial email / nama lengkap & password pengguna sesuai SKPL (FR-013, UC-08)
     def login(self, emailOrUsername: str, passwordPlain: str) -> Optional[Dict[str, Any]]:
         """
         Memvalidasi kredensial email / nama lengkap & password pengguna sesuai SKPL (FR-013, UC-08).
@@ -203,10 +209,12 @@ class AuthController:
             if conn:
                 conn.close()
 
+    # Menghapus sesi login pengguna aktif
     def logout(self, idPengguna: str) -> bool:
         """Menghapus sesi login pengguna aktif."""
         return True
 
+    # Memperbarui passwordHash akun pengguna terdaftar di tabel Pengguna (Lupa Password)
     def reset_password(self, emailOrUsername: str, newPasswordPlain: str) -> tuple[bool, str]:
         """
         Memperbarui passwordHash akun pengguna terdaftar di tabel Pengguna (Lupa Password).
@@ -266,6 +274,7 @@ class AuthController:
             if conn:
                 conn.close()
 
+    # Memverifikasi hak akses khusus admin
     def verifikasiAksesAdmin(self, idPengguna: str, kodeAkses: str) -> bool:
         """Memverifikasi hak akses khusus admin."""
         conn = None
@@ -304,6 +313,7 @@ def index():
     return redirect(url_for('auth.login'))
 
 
+# [GET/POST /login] Rute autentikasi Login Pengguna (UC-02)
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     """
@@ -359,6 +369,7 @@ def login():
         ), 401
 
 
+# [GET/POST /register] Rute registrasi akun baru pengguna (UC-01)
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
     """
@@ -476,6 +487,7 @@ def register():
         ), 400
 
 
+# [GET/POST /forgot-password] Rute pemulihan / reset kata sandi pengguna (Terhubung langsung ke MySQL Pengguna)
 @auth_bp.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
     """
@@ -533,6 +545,7 @@ def forgot_password():
         ), 400
 
 
+# [GET /logout] Menghapus sesi login pengguna, menandai offline real-time, dan redirect ke halaman login
 @auth_bp.route('/logout', methods=['GET'])
 def logout():
     """Menghapus sesi login pengguna, menandai offline real-time, dan redirect ke halaman login."""
@@ -543,6 +556,7 @@ def logout():
     return redirect(url_for('auth.login'))
 
 
+# [GET /dashboard] Halaman Beranda utama FlowNote v2.0 terhubung langsung ke data MySQL per pengguna
 @auth_bp.route('/dashboard', methods=['GET'])
 def dashboard():
     """
@@ -555,7 +569,7 @@ def dashboard():
     user_id = user['idPengguna']
     first_name = str(user.get('namaLengkap') or 'Student').split()[0]
 
-    hour = datetime.now().hour
+    hour = now_wib().hour
     if 4 <= hour < 12:
         greeting_label = "Good Morning"
     elif 12 <= hour < 17:
@@ -563,7 +577,7 @@ def dashboard():
     else:
         greeting_label = "Good Evening"
 
-    today_str = format_tanggal_id(datetime.now())
+    today_str = format_tanggal_id(now_wib())
 
     recent_notes = []
     total_notes_count = 0
@@ -637,7 +651,7 @@ def dashboard():
                 """,
                 (user_id,),
             )
-            now_dt = datetime.now()
+            now_dt = now_wib()
             for row in cursor.fetchall():
                 dt = row.get('tglDibuat')
                 parsed_td = parse_todo_payload(row.get('isiTugas'))
@@ -679,7 +693,7 @@ def dashboard():
             sched_rows = cursor.fetchall()
 
             has_today_schedule = False
-            today_date = datetime.now().date()
+            today_date = now_wib().date()
             for row in sched_rows:
                 dt = row.get('tanggalJadwal')
                 parsed_sched = parse_schedule_title(row.get('judulKegiatan'))

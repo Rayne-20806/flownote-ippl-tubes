@@ -23,6 +23,7 @@ PRODUCT_IMAGE_BY_ID = {
 DEFAULT_PRODUCT_IMAGE = "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=600&q=80"
 
 
+# Memformat angka nominal harga menjadi string mata uang Rupiah (contoh: Rp 25.000)
 def format_rupiah(amount: float) -> str:
     try:
         val = int(round(float(amount or 0)))
@@ -31,6 +32,7 @@ def format_rupiah(amount: float) -> str:
     return f"Rp {val:,}".replace(",", ".")
 
 
+# Menentukan kategori, badge, & gambar pratinjau katalog berdasarkan nama atau ID produk
 def _infer_product_meta(nama: str, pid: str) -> Dict[str, str]:
     low = str(nama or "").lower()
     if "thesis" in low or "skripsi" in low or "riset" in low:
@@ -46,6 +48,7 @@ def _infer_product_meta(nama: str, pid: str) -> Dict[str, str]:
     return {"category": "Academic Planner", "cartBadge": "Academic", "badge": "Terlaris" if pid == "PRD001" else "Template", "badgeType": "hot" if pid == "PRD001" else "academic"}
 
 
+# Mengubah baris tabel ProdukDigital menjadi dictionary siap tampil beserta status kepemilikan user
 def serialize_product(row: Dict[str, Any], owned_ids: Optional[set] = None) -> Dict[str, Any]:
     entity = ProdukDigital(
         idProduk=row["idProduk"],
@@ -87,14 +90,17 @@ def serialize_product(row: Dict[str, Any], owned_ids: Optional[set] = None) -> D
     }
 
 
+# Kelas StoreController: Controller untuk menangani Katalog Marketplace Digital Store (UC-09 & UC-10)
 class StoreController:
     """
     Controller untuk menangani Katalog Marketplace Digital Store (UC-09 & UC-10).
     """
 
+    # Konstruktor: menginisialisasi objek controller StoreController
     def __init__(self) -> None:
         pass
 
+    # Mengambil daftar template digital dari MySQL ProdukDigital
     def getKatalogProduk(
         self, kategori: Optional[str] = None, idPengguna: Optional[str] = None, include_unavailable: bool = False
     ) -> List[Dict[str, Any]]:
@@ -120,6 +126,7 @@ class StoreController:
             if conn:
                 conn.close()
 
+    # Mengambil rincian produk digital berdasarkan idProduk
     def getDetailProduk(self, idProduk: str, idPengguna: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """Mengambil rincian produk digital berdasarkan idProduk."""
         conn = None
@@ -137,6 +144,7 @@ class StoreController:
             if conn:
                 conn.close()
 
+    # Mencari template digital di MySQL berdasarkan nama atau deskripsi
     def cariProduk(self, keyword: str, idPengguna: Optional[str] = None) -> List[Dict[str, Any]]:
         """Mencari template digital di MySQL berdasarkan nama atau deskripsi."""
         q = str(keyword or "").strip()
@@ -168,6 +176,7 @@ class StoreController:
 store_controller = StoreController()
 
 
+# Memastikan seluruh rute modul Store hanya diakses pengguna login
 @store_bp.before_request
 def require_login():
     """Memastikan seluruh rute modul Store hanya diakses pengguna login."""
@@ -177,6 +186,7 @@ def require_login():
         return redirect(url_for("auth.login"))
 
 
+# [GET /store] Menampilkan halaman katalog Digital Store (UC-09) dari MySQL
 @store_bp.route("/store", methods=["GET"])
 def catalog():
     """Menampilkan halaman katalog Digital Store (UC-09) dari MySQL."""
@@ -195,6 +205,7 @@ def catalog():
     )
 
 
+# [GET /api/store/products] JSON daftar produk katalog dengan filter keyword & kategori
 @store_bp.route("/api/store/products", methods=["GET"])
 def api_store_products():
     """JSON daftar produk katalog dengan filter keyword & kategori."""
@@ -210,6 +221,7 @@ def api_store_products():
     return api_response(True, "Katalog produk diambil.", {"products": items})
 
 
+# [GET /api/store/products/<idProduk>] JSON detail produk digital
 @store_bp.route("/api/store/products/<idProduk>", methods=["GET"])
 def api_store_product_detail(idProduk: str):
     """JSON detail produk digital."""

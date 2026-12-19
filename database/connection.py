@@ -9,6 +9,7 @@ from pymysql.cursors import DictCursor
 from config.settings import Config
 
 
+# Membuka dan mengembalikan objek koneksi database MySQL baru
 def get_db_connection(autocommit: bool = True):
     """
     Membuka dan mengembalikan objek koneksi database MySQL baru.
@@ -24,9 +25,12 @@ def get_db_connection(autocommit: bool = True):
         autocommit=autocommit,
         charset="utf8mb4",
         connect_timeout=10,
+        # Sinkronkan zona waktu sesi MySQL (NOW()/CURRENT_TIMESTAMP) ke WIB (+07:00)
+        init_command="SET time_zone = '+07:00'",
     )
 
 
+# Context manager transaksi atomik (autocommit=False)
 @contextmanager
 def db_transaction():
     """

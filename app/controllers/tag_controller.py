@@ -12,6 +12,7 @@ from app.utils.db_services import format_relative_id
 tag_bp = Blueprint("tag", __name__)
 
 
+# Menormalisasi format penulisan nama tag agar konsisten diawali tanda '#' tanpa spasi berlebih
 def _normalize_tag(nama: str) -> str:
     clean = str(nama or "").strip()
     if not clean:
@@ -21,15 +22,18 @@ def _normalize_tag(nama: str) -> str:
     return clean[:50]
 
 
+# Kelas TagController: Controller untuk menangani use case UC-05: Pelabelan Tag pada Catatan
 class TagController:
     """
     Controller untuk menangani use case UC-05: Pelabelan Tag pada Catatan.
     Seluruh mutasi tag memverifikasi kepemilikan terhadap tabel Catatan (idPengguna).
     """
 
+    # Konstruktor: menginisialisasi objek controller TagController
     def __init__(self) -> None:
         pass
 
+    # Menautkan tag baru ke dalam catatan milik idPengguna
     def pasangTag(
         self,
         idCatatan: str,
@@ -88,6 +92,7 @@ class TagController:
             if conn:
                 conn.close()
 
+    # Menghapus satu baris tag dari catatan jika dimiliki oleh idPengguna
     def hapusTag(self, idTag: str, idPengguna: str) -> Tuple[bool, str]:
         """Menghapus satu baris tag dari catatan jika dimiliki oleh idPengguna."""
         conn = None
@@ -116,6 +121,7 @@ class TagController:
             if conn:
                 conn.close()
 
+    # Menghapus seluruh kemunculan nama tag di semua catatan milik idPengguna
     def hapusGroupTag(self, idPengguna: str, raw_name: str) -> Tuple[bool, str]:
         """Menghapus seluruh kemunculan nama tag di semua catatan milik idPengguna."""
         tag_norm = _normalize_tag(raw_name)
@@ -139,6 +145,7 @@ class TagController:
             print(f"[TagController.hapusGroupTag] Error: {exc}")
             return False, "Gagal menghapus tag."
 
+    # Mengubah nama label tag lintas catatan milik idPengguna
     def renameGroupTag(self, idPengguna: str, old_name: str, new_name: str) -> Tuple[bool, str]:
         """Mengubah nama label tag lintas catatan milik idPengguna."""
         old_norm = _normalize_tag(old_name)
@@ -182,6 +189,7 @@ class TagController:
             print(f"[TagController.renameGroupTag] Error: {exc}")
             return False, "Gagal mengubah nama tag."
 
+    # Melebur tag asal ke dalam tag target secara atomik di semua catatan milik idPengguna
     def mergeTags(self, idPengguna: str, source_tag: str, target_tag: str) -> Tuple[bool, str]:
         """Melebur tag asal ke dalam tag target secara atomik di semua catatan milik idPengguna."""
         src = _normalize_tag(source_tag)
@@ -190,6 +198,7 @@ class TagController:
             return False, "Tag asal dan target harus berbeda dan tidak boleh kosong."
         return self.renameGroupTag(idPengguna, src, tgt)
 
+    # Mengambil daftar tag aktif pada suatu catatan
     def getTagByCatatan(self, idCatatan: str, idPengguna: str = None) -> List[Dict[str, Any]]:
         """Mengambil daftar tag aktif pada suatu catatan."""
         conn = None
@@ -220,6 +229,7 @@ class TagController:
             if conn:
                 conn.close()
 
+    # Mengambil taksonomi tag agregat milik user + statistik + daftar catatan untuk selector
     def getDaftarTagAgregat(self, idPengguna: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], List[Dict[str, Any]]]:
         """Mengambil taksonomi tag agregat milik user + statistik + daftar catatan untuk selector."""
         conn = None
@@ -313,6 +323,7 @@ class TagController:
 tag_controller = TagController()
 
 
+# Memastikan seluruh rute modul Tag hanya diakses pengguna aktif
 @tag_bp.before_request
 def require_login():
     """Memastikan seluruh rute modul Tag hanya diakses pengguna aktif."""
@@ -322,6 +333,7 @@ def require_login():
         return redirect(url_for("auth.login"))
 
 
+# [GET /tags] Menampilkan halaman utama Kelola Tag & Label milik user (UC-05)
 @tag_bp.route("/tags", methods=["GET"])
 def tags_page():
     """Menampilkan halaman utama Kelola Tag & Label milik user (UC-05)."""
@@ -338,6 +350,7 @@ def tags_page():
     )
 
 
+# [GET /api/tags] JSON daftar taksonomi tag & statistik milik user login
 @tag_bp.route("/api/tags", methods=["GET"])
 def api_list_tags():
     """JSON daftar taksonomi tag & statistik milik user login."""
@@ -346,6 +359,7 @@ def api_list_tags():
     return api_response(True, "Daftar tag diambil.", {"tags": tags, "stats": stats, "notes": user_notes})
 
 
+# [POST /api/tags] Memasang tag baru ke catatan milik user login
 @tag_bp.route("/api/tags", methods=["POST"])
 def api_add_tag():
     """Memasang tag baru ke catatan milik user login."""
@@ -382,6 +396,7 @@ def api_add_tag():
     return api_response(True, msg, {"tag": created}, status_code=201)
 
 
+# [PUT/PATCH /api/tags/<path:tag_ref>] Mengubah nama tag di seluruh catatan milik user
 @tag_bp.route("/api/tags/<path:tag_ref>", methods=["PUT", "PATCH"])
 def api_rename_tag(tag_ref: str):
     """Mengubah nama tag di seluruh catatan milik user."""
@@ -395,6 +410,7 @@ def api_rename_tag(tag_ref: str):
     return api_response(True, msg, {"newName": _normalize_tag(new_name)})
 
 
+# [DELETE /api/tags/<path:tag_ref>] Menghapus tag berdasarkan idTag spesifik (mode=single) atau seluruh group nama tag
 @tag_bp.route("/api/tags/<path:tag_ref>", methods=["DELETE"])
 def api_delete_tag(tag_ref: str):
     """Menghapus tag berdasarkan idTag spesifik (mode=single) atau seluruh group nama tag."""
@@ -410,6 +426,7 @@ def api_delete_tag(tag_ref: str):
     return api_response(True, msg)
 
 
+# [POST /api/tags/merge] Melebur dua tag milik user secara atomik
 @tag_bp.route("/api/tags/merge", methods=["POST"])
 def api_merge_tags():
     """Melebur dua tag milik user secara atomik."""

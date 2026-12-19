@@ -12,15 +12,18 @@ from app.utils.db_services import format_relative_id, strip_html, parse_todo_pay
 search_bp = Blueprint("search", __name__)
 
 
+# Kelas SearchController: Controller untuk menangani pencarian global catatan dan filter berdasarkan tag/notebook
 class SearchController:
     """
     Controller untuk menangani pencarian global catatan dan filter berdasarkan tag/notebook.
     Selalu menjaga isolasi data per idPengguna (SKPL UC-04/UC-05/UC-06).
     """
 
+    # Konstruktor: menginisialisasi objek controller SearchController
     def __init__(self) -> None:
         pass
 
+    # Mencari catatan milik idPengguna berdasarkan kecocokan judul, isi konten, atau tag
     def cariCatatan(self, idPengguna: str, kataKunci: str) -> List[Dict[str, Any]]:
         """Mencari catatan milik idPengguna berdasarkan kecocokan judul, isi konten, atau tag."""
         q = str(kataKunci or "").strip()
@@ -71,6 +74,7 @@ class SearchController:
             if conn:
                 conn.close()
 
+    # Menampilkan daftar catatan milik idPengguna yang memiliki tag tertentu
     def filterByTag(self, idPengguna: str, namaTag: str) -> List[Dict[str, Any]]:
         """Menampilkan daftar catatan milik idPengguna yang memiliki tag tertentu."""
         clean_tag = str(namaTag or "").strip().lstrip("#")
@@ -112,6 +116,7 @@ class SearchController:
                 conn.close()
 
 
+    # Pencarian lintas entitas (Catatan, Notebook, Tag, Tugas To-Do) untuk topbar floating search
     def cariGlobal(self, idPengguna: str, kataKunci: str) -> Dict[str, Any]:
         """Pencarian lintas entitas (Catatan, Notebook, Tag, Tugas To-Do) untuk topbar floating search."""
         q = str(kataKunci or "").strip()
@@ -215,6 +220,7 @@ class SearchController:
 search_controller = SearchController()
 
 
+# [GET /api/search] Endpoint pencarian global catatan, notebook, tag, & tugas milik pengguna login
 @search_bp.route("/api/search", methods=["GET"])
 def api_search_notes():
     """Endpoint pencarian global catatan, notebook, tag, & tugas milik pengguna login."""

@@ -1616,3 +1616,127 @@
     color: var(--color-burgundy);
     font-weight: 600;
 }
+
+/* ==============================================================================
+   3. TEMA VISUAL TEMPLATE DIGITAL STORE DI KANVAS EDITOR (Terang & Gelap)
+   ============================================================================== */
+.fn-tpl-banner {
+    border-radius: 10px;
+    padding: 1.15rem 1.35rem;
+    margin-bottom: 1.35rem;
+    border: 1px solid var(--color-border);
+    border-left-width: 4px;
+    background-color: var(--color-cream);
+}
+
+.fn-tpl-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    margin-bottom: 0.45rem;
+}
+
+.fn-tpl-title {
+    margin: 0 0 0.3rem 0 !important;
+    font-size: 1.35rem !important;
+    line-height: 1.25;
+}
+
+.fn-tpl-subtitle {
+    margin: 0 !important;
+    font-size: 0.88rem;
+    color: var(--color-muted-rose);
+}
+
+/* Nuansa berbeda & elegan untuk setiap kategori template */
+.fn-tpl-academic {
+    background-color: #FAF3F4;
+    border-left-color: #7B3F4B;
+}
+.fn-tpl-academic .fn-tpl-badge {
+    background-color: #F3E2E5;
+    color: #7B3F4B;
+}
+
+.fn-tpl-finance {
+    background-color: #F1F7F2;
+    border-left-color: #2E7D32;
+}
+.fn-tpl-finance .fn-tpl-badge {
+    background-color: #DFEFE1;
+    color: #2E7D32;
+}
+
+.fn-tpl-habit {
+    background-color: #FCF7EE;
+    border-left-color: #9A6715;
+}
+.fn-tpl-habit .fn-tpl-badge {
+    background-color: #F6E8CC;
+    color: #9A6715;
+}
+
+.fn-tpl-thesis {
+    background-color: #F2F4F8;
+    border-left-color: #3B4E7A;
+}
+.fn-tpl-thesis .fn-tpl-badge {
+    background-color: #E2E7F2;
+    color: #3B4E7A;
+}
+
+.fn-tpl-custom {
+    background-color: #F8F3EC;
+    border-left-color: #5A2C35;
+}
+.fn-tpl-custom .fn-tpl-badge {
+    background-color: #EFE4D8;
+    color: #5A2C35;
+}
+
+.fn-tpl-pdf-card {
+    padding: 0.9rem 1.15rem;
+    border-radius: 8px;
+    border: 1px dashed var(--color-burgundy);
+    background-color: var(--color-cream);
+    margin-bottom: 1.1rem;
+}
+
+.fn-tpl-pdf-card a {
+    color: var(--color-burgundy);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.fn-tpl-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.85rem 0 1.2rem 0;
+    font-size: 0.88rem;
+}
+
+.fn-tpl-table th,
+.fn-tpl-table td {
+    border: 1px solid var(--color-border);
+    padding: 0.55rem 0.75rem;
+    text-align: left;
+}
+
+.fn-tpl-table th {
+    background-color: var(--color-cream);
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+/* Adaptasi Mode Gelap (Dark Theme) agar tetap nyaman dibaca */
+[data-theme="dark"] .fn-tpl-academic { background-color: rgba(123, 63, 75, 0.18); }
+[data-theme="dark"] .fn-tpl-finance  { background-color: rgba(46, 125, 50, 0.16); }
+[data-theme="dark"] .fn-tpl-habit    { background-color: rgba(154, 103, 21, 0.16); }
+[data-theme="dark"] .fn-tpl-thesis   { background-color: rgba(59, 78, 122, 0.20); }
+[data-theme="dark"] .fn-tpl-custom   { background-color: rgba(90, 44, 53, 0.20); }
+[data-theme="dark"] .fn-tpl-badge    { background-color: rgba(255, 255, 255, 0.12); color: #F7EFE9; }
+[data-theme="dark"] .fn-tpl-table th { background-color: rgba(255, 255, 255, 0.06); }

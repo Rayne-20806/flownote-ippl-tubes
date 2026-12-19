@@ -15,14 +15,17 @@ share_bp = Blueprint("share", __name__)
 STRICT_NOT_FRIEND_MSG = "Pengguna harus berada di daftar teman kamu sebelum dapat berbagi catatan"
 
 
+# Kelas ShareNotesController: Controller untuk menangani use case UC-13: Berbagi Catatan & Manajemen Hak Akses
 class ShareNotesController:
     """
     Controller untuk menangani use case UC-13: Berbagi Catatan & Manajemen Hak Akses.
     """
 
+    # Konstruktor: menginisialisasi objek controller ShareNotesController
     def __init__(self) -> None:
         pass
 
+    # Memberikan hak akses (Read-Only) suatu catatan kepada teman terdaftar
     def bagikanCatatan(
         self,
         idCatatan: str,
@@ -129,6 +132,7 @@ class ShareNotesController:
             if conn:
                 conn.close()
 
+    # Mencabut izin akses kolaborasi dari catatan milik idPemilik
     def cabutAkses(self, idAkses: str, idPemilik: str) -> Tuple[bool, str]:
         """Mencabut izin akses kolaborasi dari catatan milik idPemilik."""
         conn = None
@@ -153,6 +157,7 @@ class ShareNotesController:
             if conn:
                 conn.close()
 
+    # Mengubah izin akses kolaborator atas catatan milik idPemilik
     def updateHakAkses(self, idAkses: str, idPemilik: str, hakAksesBaru: str) -> Tuple[bool, str]:
         """Mengubah izin akses kolaborator atas catatan milik idPemilik."""
         conn = None
@@ -178,6 +183,7 @@ class ShareNotesController:
             if conn:
                 conn.close()
 
+    # Mengambil daftar teman yang telah diberi akses terhadap idCatatan
     def getDaftarAksesCatatan(self, idCatatan: str, idPemilik: str) -> List[Dict[str, Any]]:
         """Mengambil daftar teman yang telah diberi akses terhadap idCatatan."""
         conn = None
@@ -223,6 +229,7 @@ class ShareNotesController:
             if conn:
                 conn.close()
 
+    # Mengambil daftar catatan milik pengguna lain yang dibagikan ke idPengguna
     def getCatatanDibagikanKeSaya(self, idPengguna: str) -> List[Dict[str, Any]]:
         """Mengambil daftar catatan milik pengguna lain yang dibagikan ke idPengguna."""
         conn = None
@@ -266,6 +273,7 @@ class ShareNotesController:
             if conn:
                 conn.close()
 
+    # Menghitung metrik statistik berbagi & kolaborasi nyata milik idPengguna
     def getStatistikKolaborasi(self, idPengguna: str) -> Dict[str, Any]:
         """Menghitung metrik statistik berbagi & kolaborasi nyata milik idPengguna."""
         conn = None
@@ -312,6 +320,7 @@ class ShareNotesController:
 share_controller = ShareNotesController()
 
 
+# Memastikan seluruh rute Share Notes hanya diakses pengguna aktif
 @share_bp.before_request
 def require_login():
     """Memastikan seluruh rute Share Notes hanya diakses pengguna aktif."""
@@ -319,6 +328,7 @@ def require_login():
         return api_response(False, "Sesi login diperlukan.", status_code=401)
 
 
+# [GET /api/notes/<idCatatan>/shares] Mengambil daftar teman yang telah memiliki akses terhadap idCatatan
 @share_bp.route("/api/notes/<idCatatan>/shares", methods=["GET"])
 def api_get_note_shares(idCatatan: str):
     """Mengambil daftar teman yang telah memiliki akses terhadap idCatatan."""
@@ -327,6 +337,7 @@ def api_get_note_shares(idCatatan: str):
     return api_response(True, "Daftar akses catatan diambil.", {"members": members})
 
 
+# [POST /api/notes/<idCatatan>/share] Membagikan catatan ke teman terdaftar dengan hak akses Read-Only
 @share_bp.route("/api/notes/<idCatatan>/share", methods=["POST"])
 def api_share_note(idCatatan: str):
     """Membagikan catatan ke teman terdaftar dengan hak akses Read-Only."""
@@ -338,6 +349,7 @@ def api_share_note(idCatatan: str):
     return api_response(ok, msg, data, status_code=code)
 
 
+# [DELETE /api/shares/<idAkses>] Mencabut izin akses catatan dibagikan
 @share_bp.route("/api/shares/<idAkses>", methods=["DELETE"])
 def api_revoke_share(idAkses: str):
     """Mencabut izin akses catatan dibagikan."""
@@ -348,6 +360,7 @@ def api_revoke_share(idAkses: str):
     return api_response(True, msg)
 
 
+# [GET /api/shared-with-me] Mengambil daftar catatan yang dibagikan teman ke user login
 @share_bp.route("/api/shared-with-me", methods=["GET"])
 def api_shared_with_me():
     """Mengambil daftar catatan yang dibagikan teman ke user login."""
